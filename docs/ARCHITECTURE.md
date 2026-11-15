@@ -3220,6 +3220,13 @@ and foreign writes reject, and unverified compensation quarantines. Current game
 instances deliberately have no live copper-cut adapter and reject metadata-only
 cuts. E08 remains responsible for user trace-cut/repair actions and their adapter.
 The P02 mutation double is not claimed as real CircuitJS trace-cut gameplay.
+E08 stage 1 (2026-11-15): `PcbConductorGraph.Snapshot` also carries player jumpers
+(`Jumper`: two pads, identity `jumper/<first>/<second>`, pads in lexical order). A jumper
+adds connectivity between the pad junctions it joins and never edits the pristine graph;
+cut edges and jumpers are independent. `PcbConductorState.encode` writes the unchanged
+`P02-CUTS/1` text when there is no jumper and `P02-CUTS/2` (cut ids prefixed `C`, jumpers
+as `J` first-pad TAB second-pad) when there is one, so every state has one encoding. There
+is still no live solver adapter, so the game keeps refusing live cuts and jumpers.
 
 At settled runtime boundaries `PcbConductorProjection` audits actual CircuitJS
 post/wire islands against physical pad connectivity. Existing component, private

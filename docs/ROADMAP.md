@@ -27,7 +27,7 @@ customer retest. Sessions can be saved and restored.
 
 ## Milestone status
 
-43 complete · 0 in progress · 1 parked · 29 unstarted.
+43 complete · 1 in progress · 1 parked · 28 unstarted.
 
 | Lane | Complete | In progress / parked | Unstarted |
 |---|---|---|---|
@@ -35,7 +35,7 @@ customer retest. Sessions can be saved and restored.
 | Architecture (A) | A01–A11 | | |
 | Physical board (P) | P01–P09 | | |
 | Workbench and instruments (U) | U01–U07 | | U08–U12 |
-| Electrical content (E) | E01–E07 | | E08–E14 |
+| Electrical content (E) | E01–E07 | E08 (in progress) | E09–E14 |
 | Diagnostics (D) | D01 | | |
 | Board-scale qualification (Q) | Q15, Q30, Q60 | Q100 (parked) | |
 | Releases | REL-A, REL-B | | REL-1 |
@@ -47,7 +47,16 @@ customer retest. Sessions can be saved and restored.
 scopes are bounded: fixed seed corpora, the reference PC, and EASY/MEDIUM only.
 None of them is an all-seeds or all-hosts guarantee.
 
-### Parked
+### In progress and parked
+
+**E08 · Player jumpers, copper cuts and restoration.** **In progress (started 2026-11-15, owner chose the LED player slice).** Scope: a new EASY
+board variant of the LED indicator with a hidden broken trace; a player jumper tool (solder a wire between two
+pads), a cut tool and removal of jumpers; saves and replay carry them. Stages: (1) the copper snapshot gains
+jumpers, encoded as `P02-CUTS/2` only when one exists (done); (2) a live solver adapter and invariant changes;
+(3) the broken-trace fault, family and validators; (4) player tools, rendering and save/replay; (5) gates and
+browser play. Known limits: only traces with a declared solver link can be cut (not the shared ground), and
+this changes the save format, so older saves will not load.
+
 
 **REL-B · Advanced desktop beta.** **Accepted by the owner on 2026-11-15.** It was
 parked on 2026-11-13 when the 30-root RB56 MEDIUM qualification passed only 28/30;

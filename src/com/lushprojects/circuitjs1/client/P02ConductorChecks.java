@@ -11,9 +11,10 @@ import java.util.Vector;
 /** Bounded layer/identity contracts plus an independent integer-lattice contact oracle. */
 final class P02ConductorChecks {
     private static int assertions;
+    private static final String lf=String.valueOf((char)10);
     static int verify() {
         assertions=0;
-        sharedTrunk(); partialSharedTrunks(); surfaceContracts(); layersAndHoles(); smdPoses(); fullLayerLayout(); oracleCases(); ownership();
+        sharedTrunk(); partialSharedTrunks(); surfaceContracts(); layersAndHoles(); smdPoses(); fullLayerLayout(); oracleCases(); ownership(); jumpers();
         return assertions;
     }
     static void check(boolean value, String message) {
@@ -68,6 +69,52 @@ final class P02ConductorChecks {
             }
         check(id != null,"shared source provenance retained"); return id;
     }
+    /** E08: player jumpers add connectivity without editing the pristine copper graph. */
+    private static void jumpers() {
+        final Fixture f=branch(); final PcbConductorGraph graph=f.graph();
+        final String edge=trunk(graph);
+        final PcbConductorGraph.Snapshot pristine=graph.pristine(), cut=pristine.withCut(edge,true);
+        check(!cut.padsConnected("A.1","B.1") && cut.getJumpers().isEmpty(),"fixture cut separates A from B");
+        PcbConductorGraph.Snapshot bridged=cut.withJumper("B.1","A.1");
+        check(bridged.padsConnected("A.1","B.1") && bridged.padsConnected("A.1","C.1"),
+            "a jumper restores the cut connectivity through the remaining copper");
+        check(bridged.hasJumper("A.1","B.1") && bridged.hasJumper("B.1","A.1"),"jumper identity ignores pad order");
+        check(bridged.getJumpers().iterator().next().id().equals("jumper/A.1/B.1"),"canonical jumper identity");
+        check(!cut.padsConnected("A.1","B.1") && pristine.getJumpers().isEmpty(),"jumper does not mutate prior snapshots");
+        check(bridged.getCutEdgeIds().contains(edge),"a jumper does not restore the cut copper itself");
+        check(bridged.withCut(edge,false).hasJumper("A.1","B.1"),"restoring copper keeps the player jumper");
+        check(bridged.withoutJumper("A.1","B.1").padsConnected("A.1","B.1") == false,"removing a jumper reopens the cut");
+        String encoded=PcbConductorState.encode(bridged);
+        check(encoded.startsWith("P02-CUTS/2"+lf),"jumper states use the version 2 encoding");
+        check(PcbConductorState.encode(pristine).startsWith("P02-CUTS/1"+lf) &&
+            PcbConductorState.encode(cut).startsWith("P02-CUTS/1"+lf),"states without jumpers keep version 1 bytes");
+        check(encoded.equals(PcbConductorState.encode(PcbConductorState.decode(graph,encoded))),"jumper state round trip");
+        final String jumperOnly=PcbConductorState.encode(pristine.withJumper("A.1","C.1"));
+        check(PcbConductorState.decode(graph,jumperOnly).hasJumper("C.1","A.1"),"jumper-only state round trip");
+        rejects(new Runnable(){ public void run(){ pristine.withJumper("A.1","A.1"); }},"a jumper needs two pads");
+        rejects(new Runnable(){ public void run(){ pristine.withJumper("A.1","Z.1"); }},"unknown pad rejected");
+        rejects(new Runnable(){ public void run(){ pristine.withJumper("A.1","B.1").withJumper("B.1","A.1"); }},"duplicate jumper rejected");
+        rejects(new Runnable(){ public void run(){ pristine.withoutJumper("A.1","B.1"); }},"missing jumper removal rejected");
+        rejects(new Runnable(){ public void run(){
+            PcbConductorState.decode(graph,"P02-CUTS/2"+lf+PcbConductorGraph.field(graph.toCanonical())+lf);
+        }},"version 2 without a jumper is not canonical");
+        rejects(new Runnable(){ public void run(){
+            PcbConductorState.decode(graph,jumperOnly+"JB.1"+(char)9+"A.1"+lf);
+        }},"unordered or duplicate persisted jumper rejected");
+        rejects(new Runnable(){ public void run(){
+            PcbConductorState.decode(graph,jumperOnly.replace("JA.1"+(char)9+"C.1","JA.1"+(char)9+"Q.1"));
+        }},"persisted jumper to an unknown pad rejected");
+        // A jumper between different nets really shorts them; the net label does not forbid it.
+        Fixture two=new Fixture();
+        two.pad("P","X",100,100,PcbBoardSide.TOP,false); two.pad("Q","X",260,100,PcbBoardSide.TOP,false);
+        two.pad("R","Y",100,220,PcbBoardSide.TOP,false); two.pad("S","Y",260,220,PcbBoardSide.TOP,false);
+        two.route("p-q","X","P","Q",PcbCopperLayer.TOP,new int[]{100,260},new int[]{100,100});
+        two.route("r-s","Y","R","S",PcbCopperLayer.TOP,new int[]{100,260},new int[]{220,220});
+        PcbConductorGraph.Snapshot shorted=two.graph().pristine().withJumper("Q.1","S.1");
+        check(shorted.padsConnected("P.1","R.1") && !two.graph().pristine().padsConnected("P.1","R.1"),
+            "a cross-net jumper short joins the two islands");
+    }
+
     private static void sharedTrunk() {
         final Fixture f=branch(); final PcbConductorGraph graph=f.graph();
         final String edge=trunk(graph);

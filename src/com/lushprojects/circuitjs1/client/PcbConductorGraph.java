@@ -201,14 +201,45 @@ final class PcbConductorGraph {
         return pristineSnapshot;
     }
 
+    /**
+     * A player repair wire soldered between two pads. Its identity is the ordered pad
+     * pair, so the same repair has one canonical identity in saves and replay. It adds
+     * connectivity but never edits the pristine copper graph.
+     */
+    static final class Jumper {
+        final String firstPad, secondPad;
+        Jumper(String a, String b) {
+            requireId(a); requireId(b);
+            if (a.equals(b)) throw new IllegalArgumentException("A jumper needs two different pads");
+            if (a.indexOf((char)9) >= 0 || b.indexOf((char)9) >= 0)
+                throw new IllegalArgumentException("Invalid jumper pad identity");
+            boolean ordered = a.compareTo(b) < 0;
+            firstPad = ordered ? a : b; secondPad = ordered ? b : a;
+        }
+        String id() { return "jumper/" + firstPad + "/" + secondPad; }
+    }
+
     /** Immutable connectivity. Island numbers are scratch, not saved or exposed identities. */
     static final class Snapshot {
         private final PcbConductorGraph graph;
         private final Set<String> cuts;
+        private final Map<String,Jumper> jumpers;
         private final Map<String,Integer> islands = new HashMap<String,Integer>();
         private final Map<Integer,String> firstPadByIsland = new HashMap<Integer,String>();
         Snapshot(PcbConductorGraph graph, Set<String> cutIds) {
+            this(graph, cutIds, Collections.<Jumper>emptyList());
+        }
+        Snapshot(PcbConductorGraph graph, Set<String> cutIds, Iterable<Jumper> jumperList) {
             this.graph = graph;
+            TreeMap<String,Jumper> jumperCopy = new TreeMap<String,Jumper>();
+            for (Jumper jumper : jumperList) {
+                if (jumper == null || !graph.terminals.containsKey(jumper.firstPad) ||
+                        !graph.terminals.containsKey(jumper.secondPad))
+                    throw new IllegalArgumentException("Unknown jumper pad");
+                if (jumperCopy.put(jumper.id(), jumper) != null)
+                    throw new IllegalArgumentException("Duplicate jumper");
+            }
+            jumpers = Collections.unmodifiableMap(jumperCopy);
             TreeSet<String> copy = new TreeSet<String>();
             for (String id : cutIds) {
                 Edge edge = graph.edges.get(id);
@@ -222,6 +253,11 @@ final class PcbConductorGraph {
             for (Edge edge : graph.edges.values()) if (!cuts.contains(edge.id)) {
                 adjacent.get(edge.first).add(edge.second);
                 adjacent.get(edge.second).add(edge.first);
+            }
+            // A jumper joins the pad junctions it is soldered to, whatever the copper does.
+            for (Jumper jumper : jumperCopy.values()) {
+                String a = graph.terminals.get(jumper.firstPad), b = graph.terminals.get(jumper.secondPad);
+                adjacent.get(a).add(b); adjacent.get(b).add(a);
             }
             int island = 0;
             for (String id : graph.junctions.keySet()) {
@@ -252,6 +288,21 @@ final class PcbConductorGraph {
         }
         PcbConductorGraph getGraph() { return graph; }
         Set<String> getCutEdgeIds() { return cuts; }
+        /** Player jumpers in canonical (identity) order. */
+        java.util.Collection<Jumper> getJumpers() { return jumpers.values(); }
+        boolean hasJumper(String first, String second) { return jumpers.containsKey(new Jumper(first, second).id()); }
+        Snapshot withJumper(String first, String second) {
+            Jumper jumper = new Jumper(first, second);
+            if (jumpers.containsKey(jumper.id())) throw new IllegalArgumentException("Jumper already soldered");
+            ArrayList<Jumper> next = new ArrayList<Jumper>(jumpers.values()); next.add(jumper);
+            return new Snapshot(graph, cuts, next);
+        }
+        Snapshot withoutJumper(String first, String second) {
+            String id = new Jumper(first, second).id();
+            if (!jumpers.containsKey(id)) throw new IllegalArgumentException("No such jumper");
+            ArrayList<Jumper> next = new ArrayList<Jumper>(jumpers.values()); next.remove(jumpers.get(id));
+            return new Snapshot(graph, cuts, next);
+        }
         boolean hasEdge(String id) {
             if (!graph.edges.containsKey(id)) throw new IllegalArgumentException("Unknown copper edge");
             return !cuts.contains(id);
@@ -269,7 +320,7 @@ final class PcbConductorGraph {
             Edge edge = graph.edges.get(id);
             if (edge == null || edge.kind != Kind.TRACE) throw new IllegalArgumentException("Invalid copper cut");
             if (cut) next.add(id); else next.remove(id);
-            return new Snapshot(graph, next);
+            return new Snapshot(graph, next, jumpers.values());
         }
         void requirePristineNetConnectivity(TroubleshootBoard board) {
             for (String net : board.getNetIds()) {
