@@ -102,14 +102,26 @@ Checks on the final source:
 
 ## Status after the fix
 
-The population check that parked REL-B passes again. REL-B is **unparked but not
-accepted**: in October the beta stayed held after its 30/30 as well. Accepting it
-still needs a fresh release check on this build: the Player save, replay and
-restore gate and a finite repair and retest path on RB56 MEDIUM.
+The population check that parked REL-B passes again (30/30, dependency v29).
+
+**Update, 2026-11-15: REL-B accepted by the owner.** The owner chose to accept on
+the evidence in hand rather than run the remaining check:
+
+- 30/30 RB56 MEDIUM release roots (v29, Developer build).
+- Full native gate on the final source (v30): 215 suites, 47 min, including the RB56
+  matrix.
+- An Opus subagent, with player-only access, played exact seed
+  `-3798151323707447735` in the Player build, diagnosed an open pull-up (REN) from
+  measurements, replaced it and passed the customer retest.
+
+Not run for acceptance: the Player save, replay and restore gate on this build, and
+the 30-root population on v30. The v30 change (E02 regulator admits a reversed
+passive ENABLE) is narrow, but it is a model change on a board family REL-B ships.
 
 ## Remaining ways forward
 
-1. Run the release check above on this build and accept REL-B if it passes.
+1. Run the save/replay/restore gate and a v30 30-root population when convenient;
+   neither blocks the accepted beta.
 2. Let a random (not replayed) launch move to the next candidate seed when a job
    runs out of budget, so players do not see a failed preparation.
 3. Any change to the 90 s / 640 / 5 s limits needs an explicit owner decision.

@@ -67,5 +67,6 @@ the Space loupe was checked with synthetic key events. Details:
 
 ## Next action
 
-Run the REL-B release check on this build (save/replay/restore and repair/retest on RB56
-MEDIUM) and accept REL-B if it passes; otherwise start E08 (jumpers and trace cuts).
+REL-B was accepted by the owner on 2026-11-15 without the save/replay/restore gate (see
+the roadmap). Next unstarted milestone: E08 (jumpers and trace cuts), which changes the
+mutation and save formats.
