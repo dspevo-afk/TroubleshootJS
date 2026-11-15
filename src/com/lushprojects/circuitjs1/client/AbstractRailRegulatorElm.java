@@ -814,8 +814,14 @@ abstract class AbstractRailRegulatorElm extends CircuitElm {
         // passive INPUT-to-RETURN leakage.  It does not regulate, deliver
         // reverse current, or grant a reverse-voltage rating.  The same
         // absolute terminal envelope is checked below for either polarity.
-        if (enableVoltage < -UNSUPPORTED_VOLTAGE_TOLERANCE)
-            throw new IllegalArgumentException("Negative E02 enable source is unsupported");
+        // A negative ENABLE only holds the regulator off (enable fraction 0).
+        // The declared 1 Mohm ENABLE-to-RETURN leak dissipates a reversed
+        // passive stimulus, such as an ohmmeter source on a floating enable
+        // node. It is bounded by the same absolute envelope as the output and
+        // claims no clamp diode or reverse rating.
+        if (enableVoltage < -(contract.getMaximumInputVolts() + UNSUPPORTED_VOLTAGE_TOLERANCE))
+            throw new IllegalArgumentException("Negative E02 enable exceeds declared absolute envelope:" +
+                " enable=" + enableVoltage + " maximum=" + contract.getMaximumInputVolts());
         // The disabled output law is the existing symmetric 1 Mohm leakage
         // path to RETURN. A reversed passive stimulus is dissipated by that
         // path; it does not turn an unpowered regulator into a supply.

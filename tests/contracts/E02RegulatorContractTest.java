@@ -211,6 +211,8 @@ public final class E02RegulatorContractTest {
     private static void verifyUnsupportedOperatingRegions() {
         verifyDisabledBipolarStimulus(false, RailRegulationContract.linear5V());
         verifyDisabledBipolarStimulus(true, RailRegulationContract.averagedSwitching5V());
+        verifyReversedEnableStimulus(false, RailRegulationContract.linear5V());
+        verifyReversedEnableStimulus(true, RailRegulationContract.averagedSwitching5V());
         reject(new Runnable() { public void run() {
             new E02FiniteSourceElm(0, 0, -1.0, 1.0);
         }});
@@ -341,6 +343,57 @@ public final class E02RegulatorContractTest {
             rejected = expected.getMessage().contains("backfeed voltage");
         } finally { harness.close(); }
         check(rejected, "disabled negative output beyond the absolute envelope remains rejected; refusal=" + refusal);
+    }
+
+    /**
+     * An ohmmeter with its red lead on RETURN and black on a floating ENABLE
+     * drives ENABLE negative. The regulator stays off and the 1 Mohm leak
+     * absorbs the stimulus, even with INPUT powered.
+     */
+    private static void verifyReversedEnableStimulus(boolean averaged,
+            RailRegulationContract contract) {
+        Harness harness = new Harness(averaged, contract);
+        try {
+            harness.fixture.enable.setVoltage(0);
+            int originalSize = harness.fixture.elements.size();
+            E02FiniteSourceElm probe = connectEnableSource(harness, 1.0, 1000);
+            probe.setPosition(probe.x2, probe.y2, probe.x, probe.y);
+            harness.analyzeAndSettle();
+            AbstractRailRegulatorElm regulator = harness.fixture.regulator;
+            // Independent KCL: -1 V through 1 kohm into the fixture's 0 V,
+            // 1 ohm enable source in parallel with the declared 1 Mohm leak.
+            double expectedEnable = -.001 / (.001 + 1.0 + .000001);
+            near(regulator.getEnableVoltage(), expectedEnable, 1e-9,
+                "reversed passive enable load-line voltage");
+            near(regulator.getEnableLeakCurrent(), expectedEnable * .000001, 1e-15,
+                "reversed enable follows its passive 1 Mohm law");
+            check(!regulator.isEnabled() && Math.abs(regulator.getOutputVoltage()) < 1e-6 &&
+                    Math.abs(regulator.getOutputCurrent()) < 1e-9,
+                "negative enable holds a powered regulator off: output=" +
+                    regulator.getOutputVoltage());
+            while (harness.fixture.elements.size() > originalSize)
+                harness.fixture.elements.remove(harness.fixture.elements.size() - 1).delete();
+            harness.fixture.enable.setVoltage(5.0);
+            harness.analyzeAndSettle();
+            near(regulator.getOutputVoltage(), contract.getNominalOutputVolts(), .1,
+                "removing the reversed enable stimulus restores regulation");
+        } finally { harness.close(); }
+
+        boolean rejected = false;
+        String refusal = "none";
+        RailRegulationContract voltageBoundary = voltageBoundaryContract(averaged);
+        Harness boundary = new Harness(averaged, voltageBoundary);
+        try {
+            boundary.fixture.enable.setVoltage(0);
+            E02FiniteSourceElm probe = connectEnableSource(boundary,
+                voltageBoundary.getMaximumInputVolts() + 6, .1);
+            probe.setPosition(probe.x2, probe.y2, probe.x, probe.y);
+            boundary.analyzeAndSettle();
+        } catch (IllegalArgumentException expected) {
+            refusal = expected.getMessage();
+            rejected = refusal.contains("enable exceeds declared absolute envelope");
+        } finally { boundary.close(); }
+        check(rejected, "negative enable beyond the absolute envelope remains rejected; refusal=" + refusal);
     }
 
     private static RailRegulationContract voltageBoundaryContract(boolean averaged) {
@@ -656,18 +709,26 @@ public final class E02RegulatorContractTest {
         }
     }
 
+    private static E02FiniteSourceElm connectEnableSource(Harness harness,
+            double voltage, double resistance) {
+        return connectSource(harness, voltage, resistance, AbstractRailRegulatorElm.ENABLE_POST);
+    }
+
     private static E02FiniteSourceElm connectOutputSource(Harness harness,
             double voltage, double resistance) {
+        return connectSource(harness, voltage, resistance, AbstractRailRegulatorElm.OUTPUT_POST);
+    }
+
+    private static E02FiniteSourceElm connectSource(Harness harness,
+            double voltage, double resistance, int regulatorPost) {
         E02FiniteSourceElm source = new E02FiniteSourceElm(640, 192,
                 voltage, resistance);
         source.drag(640, 64);
         harness.fixture.elements.add(source);
         WireElm output = new WireElm(source.getPost(1).x, source.getPost(1).y);
         output.setPosition(source.getPost(1).x, source.getPost(1).y,
-                harness.fixture.regulator.getPost(
-                        AbstractRailRegulatorElm.OUTPUT_POST).x,
-                harness.fixture.regulator.getPost(
-                        AbstractRailRegulatorElm.OUTPUT_POST).y);
+                harness.fixture.regulator.getPost(regulatorPost).x,
+                harness.fixture.regulator.getPost(regulatorPost).y);
         harness.fixture.elements.add(output);
         WireElm returned = new WireElm(source.getPost(0).x, source.getPost(0).y);
         returned.setPosition(source.getPost(0).x, source.getPost(0).y,

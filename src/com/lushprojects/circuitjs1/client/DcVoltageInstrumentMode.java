@@ -87,13 +87,24 @@ final class DcVoltageInstrumentMode extends AbstractInstrumentModeStrategy {
         controller.setInstrumentDisplayForStrategy(getInitialDisplay());
     }
 
+    /**
+     * The bench meter resolves 10 uV, like a 4.5-digit DMM on its lowest
+     * range. Smaller solver residues read as zero rather than pV or nV figures.
+     * The primary value keeps the exact solved voltage.
+     */
+    static final double DISPLAY_RESOLUTION_VOLTS = 1e-5;
+
+    static String displayText(double volts) {
+        return Math.abs(volts) < DISPLAY_RESOLUTION_VOLTS ? "0 V" : CircuitElm.getVoltageText(volts);
+    }
+
     private String format(ProbeTarget red, ProbeTarget black) {
         if (red == null || black == null || latest == null)
             return getInitialDisplay();
         switch (latest.getStatus()) {
         case OK:
         case NO_SIGNAL:
-            return CircuitElm.getVoltageText(latest.getValue());
+            return displayText(latest.getValue());
         case OVER_RANGE:
             return "OL V";
         case REFERENCE_REJECTED:

@@ -50,7 +50,12 @@ Dependency interpretation moves from v28 to v29. REL-B is unparked but not accep
 
 A Haiku subagent playtest of exact seed `-3798151323707447735` did not reach a diagnosis.
 The Board view panel now stays open (manual popover) so both probes can be placed without
-reopening it. Details and checks:
+reopening it (`341992bb`). An Opus playtest then solved the board (open pull-up REN on the
+regulator enable) but hit "Runtime recovery failed" twice when an ohmmeter drove the floating
+enable node negative. Fixed: E02 regulator admits a reversed passive ENABLE (dependency v30),
+the reload button works, DC V shows 0 V below 10 uV, a stale probe message clears, and the
+meter follows the Space loupe. Full gate PASS (215 suites). Limits: jsdom UI tests not run;
+the Space loupe was checked with synthetic key events. Details:
 [playability-pass README](task-evidence/playability-pass/README.md).
 
 ## Resources

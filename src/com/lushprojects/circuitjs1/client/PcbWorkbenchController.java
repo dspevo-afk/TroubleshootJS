@@ -324,7 +324,9 @@ class PcbWorkbenchController implements WorkbenchCapabilityContext {
     private void presentBenchInstrument() {
         if (!attachedToSidebar) return;
         if (!renderHost.isProduction()) { suspendBenchInstrument(benchInstrumentOwner); return; }
-        PcbViewport.Transform camera = renderer.getViewport().permanent();
+        // The meter sits on the bench, so it follows the same camera as the board,
+        // including the Space loupe's magnification.
+        PcbViewport.Transform camera = renderer.getViewport().current();
         Rectangle home = renderer.getMeterHome(), area = renderer.getViewport().getArea();
         projectBenchInstrument(benchInstrumentOwner, sim.cv.getElement(), camera.scale, camera.x, camera.y,
             area.x, area.y, area.width, area.height, home.x, home.y, home.width, home.height);
@@ -604,6 +606,8 @@ class PcbWorkbenchController implements WorkbenchCapabilityContext {
         if (!(target instanceof BoardPadProbeTarget) || !id.equals(((BoardPadProbeTarget)target).getPadId())) {
             viewFeedback.setText("That terminal is outside this view or covered. Pan or zoom to it."); return;
         }
+        // A placed probe answers any earlier refusal, so clear it.
+        viewFeedback.setText("");
         sim.instrumentController.handlePointerInput(button, target); sim.repaint();
     }
     private static native JavaScriptObject installViewListeners(PcbWorkbenchController owner,

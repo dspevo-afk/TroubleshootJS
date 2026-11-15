@@ -1026,6 +1026,12 @@ MouseOutHandler, MouseWheelHandler {
 	boardPowerButton.setVisible(false);
 	boardPowerButton.addClickHandler(new ClickHandler() {
 	    public void onClick(ClickEvent event) {
+		// A failed runtime cannot be resumed in place; the button's
+		// "reload board" label is the recovery action.
+		if (isGeneratedRuntimeFailed()) {
+		    Window.Location.reload();
+		    return;
+		}
 		setBoardPowerState(boardPowerController.getState() == BoardPowerState.POWERED ?
 		    BoardPowerState.UNPOWERED : BoardPowerState.POWERED);
 	    }
@@ -5835,6 +5841,10 @@ MouseOutHandler, MouseWheelHandler {
 	    (generatedChallengeController == null || !generatedChallengeController.isOperationInProgress());
 	}
 
+	boolean isGeneratedRuntimeFailed() {
+	return generatedBoardInstance != null && failedGeneratedRuntimeOwner == generatedBoardInstance;
+	}
+
 	void markGeneratedRuntimeFailure(GeneratedBoardInstance owner, Throwable failure) {
 	if (owner != generatedBoardInstance)
 	    return;
@@ -5861,7 +5871,8 @@ MouseOutHandler, MouseWheelHandler {
 	if (resetButton != null)
 	    resetButton.setEnabled(generatedBoardInstance == null || isGeneratedRuntimeSettled());
 	if (boardPowerButton != null)
-	    boardPowerButton.setEnabled(enabled && !isActiveMeasurementCleanupBlocked());
+	    boardPowerButton.setEnabled(isGeneratedRuntimeFailed() ||
+		(enabled && !isActiveMeasurementCleanupBlocked()));
 	if (controlledIndicatorChallengeButton != null)
 	    controlledIndicatorChallengeButton.setEnabled(canOpenControlledIndicatorChallenge());
 	if (controlBoardChallengeButton != null)
@@ -6054,9 +6065,10 @@ MouseOutHandler, MouseWheelHandler {
 	boolean generatedBoardActive = generatedBoardInstance != null;
 	boolean cleanupBlocked = isActiveMeasurementCleanupBlocked();
 	boardPowerButton.setVisible(generatedBoardActive);
-	boardPowerButton.setEnabled(isChallengeInteractionEnabled() && !cleanupBlocked);
+	boardPowerButton.setEnabled(isGeneratedRuntimeFailed() ||
+	    (isChallengeInteractionEnabled() && !cleanupBlocked));
 	if (generatedBoardActive)
-	    boardPowerButton.setText(failedGeneratedRuntimeOwner == generatedBoardInstance ?
+	    boardPowerButton.setText(isGeneratedRuntimeFailed() ?
 		"Runtime recovery failed: reload board" : cleanupBlocked ?
 		"Measurement cleanup failed: power blocked; reload board" :
 		boardPowerController.getState() == BoardPowerState.POWERED ?

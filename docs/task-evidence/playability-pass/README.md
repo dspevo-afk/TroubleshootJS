@@ -48,10 +48,34 @@ board; Escape in the list leaves it open; red on J1 terminal 1 and black on J1
 terminal 2 read 12 V. `u04_ui_contract.mjs` updated for the manual popover, NOT RUN
 (jsdom missing). Static JS only; no Java changed.
 
+## Fourth round (Opus playtest of RB56 MEDIUM)
+
+An Opus subagent played the same seed with player-only access and solved it: the
+pull-up REN on regulator U1's enable was open, and after replacing it with a 10k part the
+customer retest passed. The board died twice on the way, and its report led to these fixes:
+
+| Defect | Fix |
+|---|---|
+| "Runtime recovery failed: reload board" after an OHM probe on U1 ENABLE or removing REN with probes there. Cause: the E02 regulator threw "Negative E02 enable source is unsupported" when the ohmmeter drove the floating enable node below RETURN | A negative enable holds the regulator off; the existing 1 Mohm enable leak absorbs it, within the same absolute envelope as the output. Interpretation epoch v30 |
+| The same exception made those OHM readings fall back to "--- Ohm" instead of a value or OL | Same fix |
+| The "reload board" button was disabled, so it did nothing | It stays enabled after a runtime failure and reloads the page |
+| DC V showed solver residue such as "0.018 pV" | Readings below 10 uV show "0 V" |
+| "Select a meter mode first." stayed in the Board view panel after a probe was placed | Cleared when a probe is placed |
+| Owner report: holding Space for the loupe magnified the board but left the meter fixed on the left | The meter is projected with the current camera, so it zooms and moves with the bench during the loupe |
+
+Reported and not changed: meter display lag after a probe moves, clicking the active
+mode key turns the meter off (documented toggle rule), the shop's lead-spacing choice
+gives no hint, the Component button can sit off the end of the toolbar at 800 px,
+and the install label names the part's function ("5 V control rail / REN").
+
 ## Checks
 
 | Check | Result |
 |---|---|
+| Rounds 3 and 4: `scripts/build.ps1` Player and Developer, final source | PASS |
+| Rounds 3 and 4: 14 focused suites (E02 regulator, knee, bounded tangent, in-circuit resistance, D01, P07 x3, RB56 and REL-B identity, E04, sensor control, RB100 pilot, Q30 step sensitivity) | PASS. The E02 regulator suite gained a reversed-ENABLE case (independent KCL value, held-off output, restore, over-envelope rejection) |
+| Rounds 3 and 4: full native gate, browser idle | PASS: 215 Java suites plus independent oracles, 47 min |
+| Round 4: browser, real clicks, Player build, same RB56 MEDIUM seed | PASS. OHM on U1 RETURN to REN.2 reads 998.903 kOhm (was a crash); across the open REN reads 1.003 MOhm; removing REN with probes in place leaves the board live; DC V on KA reads "0 V". The Space loupe was driven with synthetic key events on the canvas, because the browser tool cannot hold a key: the meter scaled 138 to 414 px with the bench, and returned to its place on release. Not a physical key hold |
 | `scripts/build.ps1` (JDK 8, GWT 2.7) | PASS |
 | 23 focused Java suites touching the changed classes (Task43, physical serviceability, U06 session save, REL-B identity, E07, Q15, Q30 service flow, RB56 temporal, sensor control, A09, D01, U03, U05 and others) | PASS. The first run stopped on Q15's 60 s child budget while a relay board was simulating in the browser; the six suites it had not reached passed with the browser idle |
 | Full native gate (no `-Suite`), browser idle | PASS: 215 Java suites plus independent oracles, 52 min; RB56 matrix 138 s |

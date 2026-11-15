@@ -3432,6 +3432,17 @@ load-line and power checks cover reversed passive stimulus: the output absorbs
 energy and draws none from INPUT. This static model envelope does not claim a
 real device reverse-voltage rating or a protection diode. Active negative output
 and either off-state polarity beyond the absolute envelope remain unsupported.
+Interpretation epoch v30 applies the same rule to ENABLE: a negative
+ENABLE-minus-RETURN holds the regulator off, and the declared 1 Mohm ENABLE leak
+absorbs the reversed passive stimulus within the same maximum-input magnitude.
+An ohmmeter on a floating enable node (open pull-up) produces this case; it
+previously stopped the board with "Runtime recovery failed".
+When a generated runtime fails, the board power button keeps its "Runtime
+recovery failed: reload board" label and stays enabled; clicking it reloads the
+page. The DC V display reads 0 V below its 10 uV resolution
+(`DcVoltageInstrumentMode.DISPLAY_RESOLUTION_VOLTS`); the primary value is exact.
+`PcbWorkbenchController.presentBenchInstrument` projects the bench meter with the
+viewport's current transform, so the Space loupe magnifies the meter with the board.
 
 `SensorControlGenerator` composes one selected 5 V E02 role with a finite raw
 input, sensor source, reference divider and loaded decision output. Even seeds
