@@ -13,7 +13,7 @@ final class PcbConductorState {
         void rollback();
     }
     private final PcbConductorGraph graph;
-    private final Projection projection;
+    private Projection projection;
     private PcbConductorGraph.Snapshot current;
     private boolean changing, quarantined;
 
@@ -21,6 +21,12 @@ final class PcbConductorState {
         if (graph == null) throw new IllegalArgumentException("Missing pristine copper");
         this.graph = graph; this.projection = projection; this.current = graph.pristine();
     }
+    /** The runtime adapter exists only once a simulator owns the board; bind it exactly once. */
+    void bindProjection(Projection adapter) {
+        if (adapter == null || projection != null) throw new IllegalStateException("Copper projection already bound");
+        projection = adapter;
+    }
+    boolean hasProjection() { return projection != null; }
     PcbConductorGraph getPristine() { return graph; }
     PcbConductorGraph.Snapshot getCurrent() {
         if (quarantined) throw new IllegalStateException("Copper state is quarantined");

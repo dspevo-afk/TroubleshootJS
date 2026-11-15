@@ -8,9 +8,13 @@ class BoardModificationController {
     private final GeneratedBoardInstance instance;
     private final HashMap<String, Boolean> connected = new HashMap<String, Boolean>();
 
+    private final CopperRepairController copperRepair;
+
     BoardModificationController(CirSim sim, GeneratedBoardInstance instance) {
         this.sim = sim;
         this.instance = instance;
+        this.copperRepair = instance.isCopperRepairEnabled() ? new CopperRepairController(sim, instance, this) : null;
+        if (copperRepair != null) instance.bindCopperProjection(copperRepair);
         for (GeneratedComponentConnectionBinding binding : instance.getConnectionBindings().getAll())
             connected.put(binding.getPadId(), Boolean.TRUE);
     }
@@ -24,6 +28,9 @@ class BoardModificationController {
     }
 
     GeneratedBoardInstance getInstanceForRuntimeValidation() { return instance; }
+
+    /** Null on boards whose family does not consume player copper repair. */
+    CopperRepairController getCopperRepair() { return copperRepair; }
 
     /** A disconnect can cut another part's current path, so inspect all installed energy owners. */
     boolean isDetachmentReady() {
@@ -303,7 +310,7 @@ class BoardModificationController {
         }
     }
 
-    private void insertInCanonicalOrder(CircuitElm element) {
+    void insertInCanonicalOrder(CircuitElm element) {
         removeAllOccurrences(element);
         Vector<CircuitElm> canonical = instance.getSimulationElements();
         int canonicalIndex = canonical.indexOf(element);
@@ -317,7 +324,7 @@ class BoardModificationController {
         sim.elmList.add(element);
     }
 
-    private void removeAllOccurrences(CircuitElm element) {
+    void removeAllOccurrences(CircuitElm element) {
         while (sim.elmList.remove(element)) {
         }
     }
@@ -343,7 +350,7 @@ class BoardModificationController {
         }
     }
 
-    private void requireSafeMutation() {
+    void requireSafeMutation() {
         if (sim.getGeneratedBoardInstance() != instance || sim.activeMeasurementOverlay ||
                 !sim.isChallengeInteractionEnabled() ||
                 !sim.getBoardPowerController().isElectricallyUnpowered() ||
@@ -388,7 +395,7 @@ class BoardModificationController {
         }
     }
 
-    private void finishMutation(boolean changed) {
+    void finishMutation(boolean changed) {
         finishMutation(changed, true);
     }
 

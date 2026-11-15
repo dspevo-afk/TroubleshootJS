@@ -1,0 +1,155 @@
+package com.lushprojects.circuitjs1.client;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.TreeSet;
+
+/**
+ * Player copper repair (E08): solders jumper wires between two pads and removes them again
+ * on the live CircuitJS graph. This is the one solver adapter for {@link PcbConductorState};
+ * a board's family opts in with {@link GeneratedBoardInstance#enableCopperRepair()}.
+ *
+ * <p>A jumper is one real {@link WireElm} between the two pad posts, registered as a
+ * generated runtime element and inserted in canonical order, so the generated-runtime
+ * invariant and the physical/solver island audit treat it like any other board copper.
+ * A removed jumper keeps its registration and is re-inserted when the same pad pair is
+ * soldered again, so a pad pair never owns two elements. Cut edges are refused until a family
+ * declares the solver link a given trace edge realizes.</p>
+ */
+final class CopperRepairController implements PcbConductorState.Projection {
+    private final CirSim sim;
+    private final GeneratedBoardInstance instance;
+    private final BoardModificationController modifications;
+    private final Map<String, WireElm> wires = new HashMap<String, WireElm>();
+
+    CopperRepairController(CirSim sim, GeneratedBoardInstance instance,
+            BoardModificationController modifications) {
+        this.sim = sim; this.instance = instance; this.modifications = modifications;
+    }
+
+    boolean hasJumper(String firstPad, String secondPad) {
+        return instance.getCurrentConductorSnapshot().hasJumper(firstPad, secondPad);
+    }
+
+    /** Solders a jumper; returns false when the pair already has one. */
+    boolean addJumper(String firstPad, String secondPad) {
+        modifications.requireSafeMutation();
+        modifications.requireDetachmentReady();
+        PcbConductorGraph.Snapshot current = instance.getCurrentConductorSnapshot();
+        if (current.hasJumper(firstPad, secondPad)) return false;
+        instance.replaceCopper(current, current.withJumper(firstPad, secondPad));
+        modifications.finishMutation(true);
+        return true;
+    }
+
+    /** Desolders a jumper; returns false when the pair has none. */
+    boolean removeJumper(String firstPad, String secondPad) {
+        modifications.requireSafeMutation();
+        modifications.requireDetachmentReady();
+        PcbConductorGraph.Snapshot current = instance.getCurrentConductorSnapshot();
+        if (!current.hasJumper(firstPad, secondPad)) return false;
+        instance.replaceCopper(current, current.withoutJumper(firstPad, secondPad));
+        modifications.finishMutation(true);
+        return true;
+    }
+
+    public PcbConductorState.Prepared prepare(PcbConductorGraph.Snapshot before,
+            PcbConductorGraph.Snapshot next) {
+        if (!before.getCutEdgeIds().equals(next.getCutEdgeIds()))
+            throw new BoardModificationRejectedException("This trace cannot be cut on this board");
+        TreeSet<String> prior = jumperIds(before), wanted = jumperIds(next);
+        TreeSet<String> added = new TreeSet<String>(wanted), removed = new TreeSet<String>(prior);
+        added.removeAll(prior); removed.removeAll(wanted);
+        if (added.size() + removed.size() != 1)
+            throw new IllegalStateException("One jumper change per copper mutation");
+        if (!added.isEmpty()) {
+            PcbConductorGraph.Jumper jumper = find(next, added.first());
+            return new Change(jumper, wires.get(jumper.id()) != null ? wires.get(jumper.id()) :
+                newWire(jumper), true);
+        }
+        PcbConductorGraph.Jumper jumper = find(before, removed.first());
+        WireElm wire = wires.get(jumper.id());
+        if (wire == null) throw new IllegalStateException("Jumper has no solver wire");
+        return new Change(jumper, wire, false);
+    }
+
+    private static TreeSet<String> jumperIds(PcbConductorGraph.Snapshot snapshot) {
+        TreeSet<String> ids = new TreeSet<String>();
+        for (PcbConductorGraph.Jumper jumper : snapshot.getJumpers()) ids.add(jumper.id());
+        return ids;
+    }
+
+    private static PcbConductorGraph.Jumper find(PcbConductorGraph.Snapshot snapshot, String id) {
+        for (PcbConductorGraph.Jumper jumper : snapshot.getJumpers()) if (jumper.id().equals(id)) return jumper;
+        throw new IllegalStateException("Unknown jumper: " + id);
+    }
+
+    /** Side-effect free: builds the wire but registers and inserts nothing. */
+    private WireElm newWire(PcbConductorGraph.Jumper jumper) {
+        Point first = postOf(jumper.firstPad), second = postOf(jumper.secondPad);
+        if (first.x == second.x && first.y == second.y)
+            throw new BoardModificationRejectedException("Those pads are already one solder joint");
+        WireElm wire = new WireElm(first.x, first.y);
+        wire.drag(second.x, second.y);
+        return wire;
+    }
+
+    private Point postOf(String padId) {
+        CircuitMeasurementEndpoint endpoint = instance.getSimulationBindings().getEndpoint(padId);
+        if (!(endpoint instanceof CircuitPostMeasurementEndpoint))
+            throw new IllegalStateException("Pad has no CircuitJS post: " + padId);
+        CircuitPostMeasurementEndpoint post = (CircuitPostMeasurementEndpoint) endpoint;
+        return post.getElement().getPost(post.getPostIndex());
+    }
+
+    private final class Change implements PcbConductorState.Prepared {
+        private final PcbConductorGraph.Jumper jumper;
+        private final String id;
+        private final WireElm wire;
+        private final boolean solder;
+        private boolean registered, applied;
+
+        Change(PcbConductorGraph.Jumper jumper, WireElm wire, boolean solder) {
+            this.jumper = jumper; this.id = jumper.id(); this.wire = wire; this.solder = solder;
+        }
+
+        public void apply() {
+            applied = true;
+            if (solder) {
+                if (!instance.ownsRuntimeSimulationElement(wire)) {
+                    instance.registerRuntimeSimulationElement(wire);
+                    registered = true;
+                }
+                wires.put(id, wire);
+                modifications.insertInCanonicalOrder(wire);
+            } else {
+                modifications.removeAllOccurrences(wire);
+            }
+        }
+
+        public void verify(PcbConductorGraph.Snapshot expected) {
+            int count = 0;
+            for (CircuitElm active : sim.elmList) if (active == wire) count++;
+            // The expected snapshot decides, so the same check proves apply and rollback.
+            int wanted = expected.hasJumper(jumper.firstPad, jumper.secondPad) ? 1 : 0;
+            if (count != wanted)
+                throw new IllegalStateException("Jumper wire disagrees with the copper state: " + id);
+            modifications.verifyStructuralState();
+        }
+
+        public void rollback() {
+            if (!applied) return;
+            applied = false;
+            if (solder) {
+                modifications.removeAllOccurrences(wire);
+                if (registered) {
+                    instance.unregisterRuntimeSimulationElement(wire);
+                    wires.remove(id);
+                    registered = false;
+                }
+            } else {
+                modifications.insertInCanonicalOrder(wire);
+            }
+        }
+    }
+}

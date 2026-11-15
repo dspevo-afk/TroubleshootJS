@@ -672,6 +672,7 @@ final class PhysicalSpecificationDeveloperVerifier {
         $Suite -contains 'Rb56DependencyCaptureContractTest' -or
         $Suite -contains 'Rb56InstrumentAdmissionContractTest' -or
         $Suite -contains 'InCircuitResistanceContractTest' -or
+        $Suite -contains 'E08JumperContractTest' -or
         $Suite -contains 'Rb56InCircuitReverseContractTest' -or
         $Suite -contains 'Rb56PhysicalOwnerContractTest' -or
         $Suite -contains 'Rb56NormalPackingCensusContractTest' -or
@@ -1053,6 +1054,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
         @{ Name = 'Rb56DependencyCaptureContractTest'; Marker = 'RB56 dependency capture contracts ' },
         @{ Name = 'Rb56InstrumentAdmissionContractTest'; Marker = 'RB56 instrument admission contracts ' },
         @{ Name = 'InCircuitResistanceContractTest'; Marker = 'in-circuit resistance contracts ' },
+        @{ Name = 'E08JumperContractTest'; Marker = 'E08 jumper contracts ' },
         @{ Name = 'Rb56InCircuitReverseContractTest'; Marker = 'RB56 in-circuit reverse resistance assertions=' },
         @{ Name = 'Rb56GeometryContractTest'; Marker = 'RB56 geometry contracts ' },
         @{ Name = 'E05PowerContractTest'; Marker = 'E05 power contracts ' },

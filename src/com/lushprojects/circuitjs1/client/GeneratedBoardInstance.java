@@ -17,6 +17,7 @@ class GeneratedBoardInstance {
     private final GeneratedChallengeBehaviorContract behaviorContract;
     private final PcbBoardLayout pcbLayout;
     private final PcbConductorState conductorState;
+    private boolean copperRepairEnabled;
     private final BoardPhysicalSpecifications physicalSpecifications;
     private final PhysicalBoardRuntime physicalRuntime;
     private final GeneratedFaultBinding faultBinding;
@@ -366,6 +367,24 @@ class GeneratedBoardInstance {
 
     PcbBoardLayout getPcbLayout() {
         return pcbLayout;
+    }
+    /**
+     * Opt-in by a family that consumes player copper repair. Without it the instance keeps
+     * refusing live cuts and jumpers, and saves keep requiring pristine copper.
+     */
+    void enableCopperRepair() {
+        if (conductorState == null) throw new IllegalStateException("This board has no physical copper");
+        copperRepairEnabled = true;
+    }
+    boolean isCopperRepairEnabled() { return copperRepairEnabled; }
+    void bindCopperProjection(PcbConductorState.Projection projection) {
+        if (!copperRepairEnabled || conductorState == null)
+            throw new IllegalStateException("Copper repair is not enabled for this board");
+        conductorState.bindProjection(projection);
+    }
+    void replaceCopper(PcbConductorGraph.Snapshot expected, PcbConductorGraph.Snapshot next) {
+        if (conductorState == null) throw new IllegalStateException("This board has no physical copper");
+        conductorState.replace(expected, next);
     }
     PcbConductorGraph getPristineConductorGraph() {
         return conductorState == null ? null : conductorState.getPristine();

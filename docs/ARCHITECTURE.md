@@ -3227,6 +3227,16 @@ cut edges and jumpers are independent. `PcbConductorState.encode` writes the unc
 `P02-CUTS/1` text when there is no jumper and `P02-CUTS/2` (cut ids prefixed `C`, jumpers
 as `J` first-pad TAB second-pad) when there is one, so every state has one encoding. There
 is still no live solver adapter, so the game keeps refusing live cuts and jumpers.
+E08 stage 2: `CopperRepairController` is the live `PcbConductorState.Projection`, created by
+`BoardModificationController` only for a board whose family called
+`GeneratedBoardInstance.enableCopperRepair()`. A jumper is one real `WireElm` between the two
+pad posts, registered as a runtime generated element and inserted in canonical order, so the
+generated-runtime invariant and the physical/solver island audit cover it unchanged. A
+desoldered jumper stays registered and the same pad pair reuses its wire. Soldering needs an
+unpowered, settled board with discharged storage; pads that share one solver post are refused.
+Cut edges are still refused (no trace has a declared solver link yet). Jumpers are not yet saved:
+the session format still requires pristine copper. `E08JumperContractTest` proves this on a real
+LED board with the meter as the independent oracle.
 
 At settled runtime boundaries `PcbConductorProjection` audits actual CircuitJS
 post/wire islands against physical pad connectivity. Existing component, private

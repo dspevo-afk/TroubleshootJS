@@ -52,7 +52,8 @@ None of them is an all-seeds or all-hosts guarantee.
 **E08 · Player jumpers, copper cuts and restoration.** **In progress (started 2026-11-15, owner chose the LED player slice).** Scope: a new EASY
 board variant of the LED indicator with a hidden broken trace; a player jumper tool (solder a wire between two
 pads), a cut tool and removal of jumpers; saves and replay carry them. Stages: (1) the copper snapshot gains
-jumpers, encoded as `P02-CUTS/2` only when one exists (done); (2) a live solver adapter and invariant changes;
+jumpers, encoded as `P02-CUTS/2` only when one exists (done); (2) a live solver adapter for jumpers (done;
+cuts need declared solver links);
 (3) the broken-trace fault, family and validators; (4) player tools, rendering and save/replay; (5) gates and
 browser play. Known limits: only traces with a declared solver link can be cut (not the shared ground), and
 this changes the save format, so older saves will not load.
