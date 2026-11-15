@@ -56,7 +56,8 @@ final class QuickPlayDeveloperVerifier {
 
     private static void verifyEligibleFamilies() {
         Vector<String> families = QuickPlayFamilyRegistry.getNormalPlayerFamilyIds();
-        require(families.size() == 10 &&
+        require(families.size() == 11 &&
+            QuickPlayFamilyRegistry.isNormalPlayerEligible(QuickPlayFamilyRegistry.LED_TRACE_REPAIR) &&
             QuickPlayFamilyRegistry.isNormalPlayerEligible("LED_INDICATOR") &&
             QuickPlayFamilyRegistry.isNormalPlayerEligible("DIODE_PROTECTED_INDICATOR") &&
             QuickPlayFamilyRegistry.isNormalPlayerEligible("PARALLEL_DUAL_INDICATOR") &&
@@ -148,11 +149,11 @@ final class QuickPlayDeveloperVerifier {
         expected.add(ControlledIndicatorBlockContributions.FAMILY_ID);
         expected.add(Rb30Plan.FAMILY_ID);
         expected.add(Rb56Plan.FAMILY_ID);
-        require(catalog.size() == 13 && catalog.equals(expected),
+        require(catalog.size() == 14 && catalog.equals(expected),
             "Quick Play enabled catalog order or normal family census changed");
         Vector<String> registered = PlayerFamilyCatalog.registeredFamilies();
         Vector<String> expectedRegistered = new Vector<String>(expected);
-        require(registered.size() == 13 && registered.equals(expectedRegistered) &&
+        require(registered.size() == 14 && registered.equals(expectedRegistered) &&
             PlayerFamilyCatalog.isNormalPlayerEnabled(Rb30Plan.FAMILY_ID) &&
             PlayerFamilyCatalog.isNormalPlayerEnabled(Rb56Plan.FAMILY_ID) &&
             PlayerFamilyCatalog.candidateProfile(Rb56Plan.FAMILY_ID) == DifficultyProfile.MEDIUM,

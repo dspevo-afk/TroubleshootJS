@@ -1408,7 +1408,19 @@ class PcbWorkbenchController implements WorkbenchCapabilityContext {
         return instance.getPhysicalBoardRuntime().getInstalledPart(componentId);
     }
 
+    private static boolean isJumper(WorkbenchOperation operation) {
+        return operation != null && WorkbenchOperation.SOLDER_JUMPER.equals(operation.getId());
+    }
+
+    /** A jumper needs the board's copper repair, unpowered and with storage discharged. */
+    private boolean isJumperAvailable() {
+        return isCurrentPhysicalActionable() && modifications.getCopperRepair() != null &&
+            sim.getBoardPowerController().isElectricallyUnpowered() &&
+            modifications.isDetachmentReady();
+    }
+
     public boolean isAvailable(WorkbenchOperation operation) {
+        if (isJumper(operation)) return isJumperAvailable();
         if (!isCurrentPhysicalActionable() || !modifications.isDetachmentReadyFor(operation))
             return false;
         WorkbenchCapabilityStrategy capability = getCapability(operation == null ? null :
@@ -1417,6 +1429,15 @@ class PcbWorkbenchController implements WorkbenchCapabilityContext {
     }
 
     public boolean dispatch(WorkbenchOperation operation) {
+        if (isJumper(operation)) {
+            if (!isJumperAvailable()) return false;
+            try {
+                return modifications.getCopperRepair().addJumper(operation.getPadId(),
+                    operation.getSecondPadId());
+            } catch (BoardModificationRejectedException refused) {
+                return false;
+            }
+        }
         if (!isCurrentPhysicalActionable() || !modifications.isDetachmentReadyFor(operation))
             return false;
         WorkbenchCapabilityStrategy capability = getCapability(operation == null ? null :

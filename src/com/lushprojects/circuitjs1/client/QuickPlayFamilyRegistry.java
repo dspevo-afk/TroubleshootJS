@@ -9,6 +9,7 @@ import java.util.Vector;
 final class QuickPlayFamilyRegistry {
     static final String RELAY_OUTPUT = "RELAY_OUTPUT";
     static final String LED_INDICATOR = "LED_INDICATOR";
+    static final String LED_TRACE_REPAIR = LedIndicatorGenerator.TRACE_REPAIR_FAMILY_ID;
     static final String DIODE_PROTECTED_INDICATOR = "DIODE_PROTECTED_INDICATOR";
     static final String PARALLEL_DUAL_INDICATOR = "PARALLEL_DUAL_INDICATOR";
     static final String RC_DELAY = "RC_DELAY";
@@ -30,12 +31,14 @@ final class QuickPlayFamilyRegistry {
         result.add(RELAY_OUTPUT);
         result.add(SENSOR_CONTROL);
         result.add(Rb15Plan.FAMILY_ID);
+        result.add(LED_TRACE_REPAIR);
         return result;
     }
 
     static boolean isNormalPlayerEligible(String familyId) {
         return Rb15Plan.FAMILY_ID.equals(familyId) || SENSOR_CONTROL.equals(familyId) ||
             RELAY_OUTPUT.equals(familyId) || LED_INDICATOR.equals(familyId) ||
+            LED_TRACE_REPAIR.equals(familyId) ||
             DIODE_PROTECTED_INDICATOR.equals(familyId) ||
             PARALLEL_DUAL_INDICATOR.equals(familyId) || RC_DELAY.equals(familyId) ||
             TIMER_555.equals(familyId) ||
@@ -47,6 +50,8 @@ final class QuickPlayFamilyRegistry {
         if (RELAY_OUTPUT.equals(familyId)) return new RelayOutputGenerator().generate(seed);
         if (LED_INDICATOR.equals(familyId))
             return new LedIndicatorGenerator().generate(seed);
+        if (LED_TRACE_REPAIR.equals(familyId))
+            return new LedIndicatorGenerator().generateTraceRepair(seed);
         if (DIODE_PROTECTED_INDICATOR.equals(familyId))
             return new DiodeProtectedIndicatorGenerator().generate(seed);
         if (PARALLEL_DUAL_INDICATOR.equals(familyId))

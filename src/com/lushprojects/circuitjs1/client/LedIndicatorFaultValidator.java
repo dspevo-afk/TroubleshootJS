@@ -16,6 +16,10 @@ class LedIndicatorFaultValidator implements GeneratedFaultValidator {
             verifyConnectorOpen(instance);
             return;
         }
+        if (type == GeneratedFaultType.TRACE_CRACK) {
+            verifyTraceCrack(instance);
+            return;
+        }
         if (modifications.getComponentState("R1") != ComponentPhysicalState.INSTALLED)
             throw new IllegalStateException("Faulted LED challenge was modified before validation");
         ResistorElm resistor = resistor(instance);
@@ -46,6 +50,18 @@ class LedIndicatorFaultValidator implements GeneratedFaultValidator {
         if (type == GeneratedFaultType.RESISTOR_INCORRECT_VALUE &&
                 instance.getOperationalStates().isIlluminated("LED1"))
             throw new IllegalStateException("Incorrect resistor value did not make LED behavior abnormal");
+    }
+
+    /** A cracked trace breaks the series path: no current, a dark LED, every part intact. */
+    private void verifyTraceCrack(GeneratedBoardInstance instance) {
+        CircuitElm element = instance.getComponentBindings().getSingleElement("LED1");
+        if (!(element instanceof LEDElm))
+            throw new IllegalStateException("Faulted LED binding is not a LEDElm");
+        if (Math.abs(((LEDElm) element).getCurrent()) >= MAX_FAULTED_LED_CURRENT ||
+                Math.abs(resistor(instance).getCurrent()) >= MAX_FAULTED_LED_CURRENT)
+            throw new IllegalStateException("Cracked trace did not open the series path");
+        if (instance.getOperationalStates().isIlluminated("LED1"))
+            throw new IllegalStateException("A board with a cracked trace is still lit");
     }
 
     private void verifyConnectorOpen(GeneratedBoardInstance instance) {

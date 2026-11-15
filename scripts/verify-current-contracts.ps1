@@ -673,6 +673,7 @@ final class PhysicalSpecificationDeveloperVerifier {
         $Suite -contains 'Rb56InstrumentAdmissionContractTest' -or
         $Suite -contains 'InCircuitResistanceContractTest' -or
         $Suite -contains 'E08JumperContractTest' -or
+        $Suite -contains 'E08TraceRepairContractTest' -or
         $Suite -contains 'Rb56InCircuitReverseContractTest' -or
         $Suite -contains 'Rb56PhysicalOwnerContractTest' -or
         $Suite -contains 'Rb56NormalPackingCensusContractTest' -or
@@ -999,7 +1000,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
         @{ Name = 'PcbNormalPackingCensusContractTest'; Marker = 'PCB normal packing census base-families-0-2 ' },
         @{ Name = 'PcbNormalPackingCensusContractTestGroup2'; Marker = 'PCB normal packing census base-families-3-5 ' },
         @{ Name = 'PcbNormalPackingCensusContractTestGroup3'; Marker = 'PCB normal packing census base-families-6-9 ' },
-        @{ Name = 'PcbNormalPackingCensusContractTestGroup4'; Marker = 'PCB normal packing census controlled-indicator-all-roots ' },
+        @{ Name = 'PcbNormalPackingCensusContractTestGroup4'; Marker = 'PCB normal packing census trace-repair-and-controlled-indicator-all-roots ' },
         @{ Name = 'PcbNormalPackingCensusContractTestGroup5'; Marker = 'PCB normal packing census rb30-root-0 ' },
         @{ Name = 'PcbNormalPackingCensusContractTestGroup6'; Marker = 'PCB normal packing census rb30-root-17 ' },
         @{ Name = 'PcbNormalPackingCensusContractTestGroup7'; Marker = 'PCB normal packing census rb30-root-13 ' },
@@ -1055,6 +1056,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
         @{ Name = 'Rb56InstrumentAdmissionContractTest'; Marker = 'RB56 instrument admission contracts ' },
         @{ Name = 'InCircuitResistanceContractTest'; Marker = 'in-circuit resistance contracts ' },
         @{ Name = 'E08JumperContractTest'; Marker = 'E08 jumper contracts ' },
+        @{ Name = 'E08TraceRepairContractTest'; Marker = 'E08 trace repair contracts ' },
         @{ Name = 'Rb56InCircuitReverseContractTest'; Marker = 'RB56 in-circuit reverse resistance assertions=' },
         @{ Name = 'Rb56GeometryContractTest'; Marker = 'RB56 geometry contracts ' },
         @{ Name = 'E05PowerContractTest'; Marker = 'E05 power contracts ' },
@@ -1267,7 +1269,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
             $smallFamilies = @('LED_INDICATOR', 'DIODE_PROTECTED_INDICATOR',
                 'PARALLEL_DUAL_INDICATOR', 'RC_DELAY', 'TIMER_555', 'NPN_LOW_SIDE_SWITCH',
                 'NMOS_LOW_SIDE_SWITCH', 'RELAY_OUTPUT', 'SENSOR_CONTROL',
-                'RB15_CONTROL', 'COMPOSED_CONTROLLED_INDICATOR')
+                'RB15_CONTROL', 'LED_TRACE_REPAIR', 'COMPOSED_CONTROLLED_INDICATOR')
             $physicalGroups = @(
                 @{ Args = @('--small-catalog'); Families = $smallFamilies; Budget = 180000 },
                 @{ Args = @('--family', 'RB30_CONTROL'); Families = @('RB30_CONTROL'); Budget = 600000 },
@@ -1306,7 +1308,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
                 }
             }
             $outputs[$testClass] = [String]::Join([Environment]::NewLine, $physicalOutputs)
-            $coverage = 'PASS: physical matrix partition coverage families=12 accepted=240 exactReplays=240 smallChildBudgetMs=180000 mediumChildBudgetMs=600000'
+            $coverage = 'PASS: physical matrix partition coverage families=13 accepted=260 exactReplays=260 smallChildBudgetMs=180000 mediumChildBudgetMs=600000'
             Write-Host $coverage
             $receipts.Add($coverage)
             continue
@@ -1330,8 +1332,8 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
             $expectedFamilies = @('LED_INDICATOR', 'DIODE_PROTECTED_INDICATOR',
                 'PARALLEL_DUAL_INDICATOR', 'RC_DELAY', 'TIMER_555', 'NPN_LOW_SIDE_SWITCH',
                 'NMOS_LOW_SIDE_SWITCH', 'RELAY_OUTPUT', 'SENSOR_CONTROL',
-                'RB15_CONTROL', 'COMPOSED_CONTROLLED_INDICATOR', 'RB30_CONTROL',
-                'RB56_CONTROL')
+                'RB15_CONTROL', 'LED_TRACE_REPAIR', 'COMPOSED_CONTROLLED_INDICATOR',
+                'RB30_CONTROL', 'RB56_CONTROL')
             if ($families.Count -ne $expectedFamilies.Count -or
                     [String]::Join(',', $families) -ne
                     [String]::Join(',', $expectedFamilies)) {

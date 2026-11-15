@@ -43,7 +43,10 @@ final class DifficultyAssessment {
                     proof.getAdmittedCandidateCount() != hypotheses || proof.getAdmittedPhysicalOwnerCount() != physicalOwners)
                 throw new IllegalArgumentException("Incomplete or foreign difficulty evidence");
             low = Math.min(low, proof.getMeasuredExecutionDepth()); high = Math.max(high, proof.getMeasuredExecutionDepth());
-            if (proof.getCompletedSemanticActions() != expectedWitnessActions)
+            // A jumper repair has no separate part-removal action to witness.
+            int proofWitnessActions = proof.getExecutedRepairActionIds().contains(
+                WorkbenchOperation.SOLDER_JUMPER) ? expectedWitnessActions - 1 : expectedWitnessActions;
+            if (proof.getCompletedSemanticActions() != proofWitnessActions)
                 throw new IllegalArgumentException("Incomplete executed legal-action witness");
             shortest = Math.min(shortest, proof.getCompletedSemanticActions());
             longest = Math.max(longest, proof.getCompletedSemanticActions());

@@ -560,6 +560,14 @@ final class GeneratedRuntimeInvariant {
             return;
         for (CircuitElm element : binding.getPrivateSimulationElements())
             require(containsIdentity(canonical, element), "Fault private element is outside canonical graph");
+        if (binding.getEffect() instanceof TraceCrackFaultEffect) {
+            // A trace crack owns copper, not a part: its pads must exist on this board.
+            TraceCrackFaultEffect crack = (TraceCrackFaultEffect) binding.getEffect();
+            require(instance.getBoard().getPad(crack.getFirstPadId()) != null &&
+                    instance.getBoard().getPad(crack.getSecondPadId()) != null,
+                "Selected trace crack names a pad this board does not have");
+            return;
+        }
         String targetComponentId = binding.getFault().getTargetComponentId();
         require(instance.getBoard().getComponent(targetComponentId) != null,
             "Selected generated fault targets an unknown component");

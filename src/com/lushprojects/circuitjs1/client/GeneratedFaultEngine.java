@@ -134,6 +134,15 @@ class GeneratedFaultEngine {
         return new GeneratedFaultCandidate(binding, compatible);
     }
 
+    /** E08: a hairline crack at a series switch where one trace joins two pads. */
+    static GeneratedFaultCandidate traceCrack(String id, String familyId, long seed,
+            String pathId, SwitchElm switchElement, String firstPadId, String secondPadId) {
+        GeneratedFault fault = new GeneratedFault(id, GeneratedFaultType.TRACE_CRACK, pathId,
+            familyId, seed);
+        return new GeneratedFaultCandidate(new GeneratedFaultBinding(fault,
+            new TraceCrackFaultEffect(switchElement, firstPadId, secondPadId)), true);
+    }
+
     static GeneratedFaultCandidate incompatible(GeneratedFault fault,
             GeneratedFaultEffect effect) {
         return new GeneratedFaultCandidate(new GeneratedFaultBinding(fault, effect), false);

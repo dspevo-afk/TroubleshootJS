@@ -467,7 +467,10 @@ class GeneratedChallengeController {
             throw new IllegalArgumentException("Challenge definition is incompatible with board");
         if (definition.getBehaviorContract() != instance.getBehaviorContract())
             throw new IllegalArgumentException("Challenge behavior contract is not owned by board");
-        if (instance.getBoard().getComponent(definition.getFault().getTargetComponentId()) == null)
+        // A trace crack names a copper path, not a component; admission checks its pads instead.
+        if (!(definition.getFaultBinding() != null &&
+                definition.getFaultBinding().getEffect() instanceof TraceCrackFaultEffect) &&
+                instance.getBoard().getComponent(definition.getFault().getTargetComponentId()) == null)
             throw new IllegalArgumentException("Challenge target component is missing");
         if (definition.getFaultBinding() != instance.getFaultBinding())
             throw new IllegalArgumentException("Challenge fault binding is not owned by board");

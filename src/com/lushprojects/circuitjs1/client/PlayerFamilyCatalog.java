@@ -9,7 +9,7 @@ final class PlayerFamilyCatalog {
     static final String EXECUTION_DECLARATION_VERSION = "PLAYER_FAMILY_EXECUTION@1";
     private static final String[] BUILT_IN_ROUTES = {
         "led", "diode", "parallel", "rc", "timer", "npn", "nmos", "relay",
-        "sensor-control", "control-board", "controlled-indicator"
+        "sensor-control", "control-board", "led-trace", "controlled-indicator"
     };
     private static final RegistrationBoundary CURRENT = currentRegistration();
 
@@ -146,6 +146,7 @@ final class PlayerFamilyCatalog {
             if (capability != null) return capability.displayName();
             if (!isBaseFamily(id)) throw new IllegalArgumentException("Unknown player family");
             if (QuickPlayFamilyRegistry.LED_INDICATOR.equals(id)) return "Indicator board";
+            if (QuickPlayFamilyRegistry.LED_TRACE_REPAIR.equals(id)) return "Cracked-trace indicator";
             if (QuickPlayFamilyRegistry.DIODE_PROTECTED_INDICATOR.equals(id)) return "Protected indicator";
             if (QuickPlayFamilyRegistry.PARALLEL_DUAL_INDICATOR.equals(id)) return "Dual indicator";
             if (QuickPlayFamilyRegistry.RC_DELAY.equals(id)) return "Timing board";

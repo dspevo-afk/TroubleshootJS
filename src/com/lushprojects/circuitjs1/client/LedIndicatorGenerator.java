@@ -5,6 +5,9 @@ import java.util.Vector;
 
 class LedIndicatorGenerator {
     static final String DIRECT_SERIES_VARIANT = "DIRECT_SERIES";
+    /** E08: the LED indicator with a hairline-cracked trace, repaired with a player jumper. */
+    static final String TRACE_REPAIR_FAMILY_ID = "LED_TRACE_REPAIR";
+    static final String TRACE_REPAIR_VARIANT = "DIRECT_SERIES_TRACE";
     private static final double LED_FORWARD_VOLTAGE = 2.1;
     private static final double TARGET_CURRENT = .010;
     private static final double[] SUPPLY_VOLTAGES = { 5, 9, 12 };
@@ -22,12 +25,28 @@ class LedIndicatorGenerator {
         return generate(seed, type);
     }
 
+    GeneratedBoardInstance generateTraceRepair(long seed) {
+        return generate(seed, null, true, null);
+    }
+
+    /** Builds the board for one exact hypothesis of the trace-repair population. */
+    GeneratedBoardInstance generateTraceRepairHypothesis(long seed, String hypothesisKey) {
+        return generate(seed, null, true, hypothesisKey);
+    }
+
     private GeneratedBoardInstance generate(long seed, GeneratedFaultType forcedType) {
+        return generate(seed, forcedType, false, null);
+    }
+
+    private GeneratedBoardInstance generate(long seed, GeneratedFaultType forcedType,
+            boolean traceRepair, String hypothesisKey) {
+        final String familyId = traceRepair ? TRACE_REPAIR_FAMILY_ID : "LED_INDICATOR";
+        final String variantId = traceRepair ? TRACE_REPAIR_VARIANT : DIRECT_SERIES_VARIANT;
         Random random = new Random(seed);
         int valueIndex = random.nextInt(SUPPLY_VOLTAGES.length);
         double supplyVoltage = SUPPLY_VOLTAGES[valueIndex];
         double resistorValue = RESISTOR_VALUES[valueIndex];
-        TroubleshootBoard board = createBoard();
+        TroubleshootBoard board = createBoard(familyId);
         BoardPhysicalSpecifications physicalSpecifications = new BoardPhysicalSpecifications();
         physicalSpecifications.addPhysicalDefinition("J1",
             new BasicPhysicalSpecification("J1_CONNECTOR"),
@@ -50,7 +69,8 @@ class LedIndicatorGenerator {
 
         SwitchElm connectorFaultSwitch = new SwitchElm(240, 160);
         connectorFaultSwitch.drag(272, 160);
-        WireElm vinTrace = new WireElm(272, 160);
+        // The trace-repair variant lays each crackable trace as a series switch instead of a wire.
+        CircuitElm vinTrace = traceRepair ? new SwitchElm(272, 160) : new WireElm(272, 160);
         vinTrace.drag(320, 160);
         WireElm r1Lead1Link = new WireElm(320, 160);
         r1Lead1Link.drag(400, 240);
@@ -64,7 +84,7 @@ class LedIndicatorGenerator {
         ResistorReplacementCatalog resistorCatalog = new ResistorReplacementCatalog();
         WireElm r1Lead2Link = new WireElm(512, 240);
         r1Lead2Link.drag(560, 160);
-        WireElm ledNodeTrace = new WireElm(560, 160);
+        CircuitElm ledNodeTrace = traceRepair ? new SwitchElm(560, 160) : new WireElm(560, 160);
         ledNodeTrace.drag(640, 160);
         WireElm ledAnodeLink = new WireElm(640, 160);
         ledAnodeLink.drag(688, 240);
@@ -113,20 +133,39 @@ class LedIndicatorGenerator {
         operationalStates.bindLed("LED1", led);
         Vector<GeneratedFaultCandidate> faultCandidates =
             new Vector<GeneratedFaultCandidate>();
-        faultCandidates.add(GeneratedFaultEngine.resistorOpen("LED_R1_OPEN", "LED_INDICATOR",
+        faultCandidates.add(GeneratedFaultEngine.resistorOpen("LED_R1_OPEN", familyId,
             seed, "R1", r1FaultIsolation));
         faultCandidates.add(GeneratedFaultEngine.resistorIncorrectValue(
-            "LED_R1_INCORRECT_VALUE", "LED_INDICATOR", seed, "R1", resistor,
+            "LED_R1_INCORRECT_VALUE", familyId, seed, "R1", resistor,
             resistorValue, resistorValue * 100));
-        faultCandidates.add(GeneratedFaultEngine.ledOpen("LED_LED1_OPEN", "LED_INDICATOR",
+        faultCandidates.add(GeneratedFaultEngine.ledOpen("LED_LED1_OPEN", familyId,
             seed, "LED1", ledFaultIsolation));
         faultCandidates.add(GeneratedFaultEngine.connectorOpenPath("LED_J1_OPEN_PATH",
-            "LED_INDICATOR", seed, "J1", connectorFaultSwitch, false));
-        GeneratedFaultEngine.clearAll(faultCandidates);
+            familyId, seed, "J1", connectorFaultSwitch, false));
         Vector<GeneratedFaultCandidate> normalCandidates = new Vector<GeneratedFaultCandidate>();
-        normalCandidates.add(faultCandidates.get(0));
-        normalCandidates.add(faultCandidates.get(1));
-        GeneratedFaultCandidate selectedFault = forcedType == null ?
+        if (traceRepair) {
+            // The crack hypotheses come first; the part faults stay in the population as
+            // decoys so the player cannot assume a crack from the family alone.
+            faultCandidates.clear();
+            faultCandidates.add(GeneratedFaultEngine.traceCrack("LED_TRACE_VIN_R1_CRACK", familyId,
+                seed, "VIN_R1_TRACE", (SwitchElm) vinTrace, "J1.1", "R1.1"));
+            faultCandidates.add(GeneratedFaultEngine.traceCrack("LED_TRACE_R1_LED_CRACK", familyId,
+                seed, "R1_LED_TRACE", (SwitchElm) ledNodeTrace, "R1.2", "LED1.A"));
+            faultCandidates.add(GeneratedFaultEngine.resistorOpen("LED_R1_OPEN", familyId,
+                seed, "R1", r1FaultIsolation));
+            faultCandidates.add(GeneratedFaultEngine.ledOpen("LED_LED1_OPEN", familyId,
+                seed, "LED1", ledFaultIsolation));
+            normalCandidates.add(faultCandidates.get(0));
+            normalCandidates.add(faultCandidates.get(1));
+        } else {
+            normalCandidates.add(faultCandidates.get(0));
+            normalCandidates.add(faultCandidates.get(1));
+        }
+        GeneratedFaultEngine.clearAll(faultCandidates);
+        GeneratedFaultCandidate selectedFault = hypothesisKey != null ?
+            GeneratedFaultEngine.selectHypothesis(hypothesisKey, faultCandidates) :
+            traceRepair ? GeneratedFaultEngine.select(seed, normalCandidates) :
+            forcedType == null ?
             selectNormalFault(seed, faultCandidates, normalCandidates) :
             GeneratedFaultEngine.select(forcedType, faultCandidates);
         for (GeneratedFaultCandidate candidate : faultCandidates)
@@ -226,19 +265,22 @@ class LedIndicatorGenerator {
         String description = "Generated LED indicator, seed " + seed + ", " + supplyVoltage +
             " V";
         connectionBindings.declareConnectorHarness("J1", connectorFaultSwitch, 1, supply, 0);
-        return new GeneratedBoardInstance(board, elements, seed, "LED_INDICATOR",
-            DIRECT_SERIES_VARIANT, description, componentBindings, powerBindings,
+        return new GeneratedBoardInstance(board, elements, seed, familyId,
+            variantId, description, componentBindings, powerBindings,
             connectionBindings, behaviorContract,
-            ProceduralPcbLayout.generate(board, seed, "LED_INDICATOR"),
+            ProceduralPcbLayout.generate(board, seed, familyId),
             physicalSpecifications, faultBinding,
-            operationalStates, new GeneratedChallengeDefinition("LED_INDICATOR_NO_LIGHT",
-                "LED_INDICATOR", DIRECT_SERIES_VARIANT, seed, scenarios, fault,
+            operationalStates, new GeneratedChallengeDefinition(
+                traceRepair ? "LED_TRACE_REPAIR_NO_LIGHT" : "LED_INDICATOR_NO_LIGHT",
+                familyId, variantId, seed, scenarios, fault,
                 faultBinding, behaviorContract), new LedIndicatorFamilyState(),
-            physicalRuntime, null, false, faultCandidates, null, new LedIndicatorDiagnosticProvider(seed));
+            physicalRuntime, null, false, faultCandidates, null,
+            traceRepair ? new LedTraceRepairDiagnosticProvider(seed) :
+                new LedIndicatorDiagnosticProvider(seed));
     }
 
-    private TroubleshootBoard createBoard() {
-        TroubleshootBoard board = new TroubleshootBoard("LED_INDICATOR");
+    private TroubleshootBoard createBoard(String familyId) {
+        TroubleshootBoard board = new TroubleshootBoard(familyId);
         board.addNet(new BoardNet("VIN"));
         board.addNet(new BoardNet("LED_NODE"));
         board.addNet(new BoardNet("GND"));

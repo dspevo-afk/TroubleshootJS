@@ -34,8 +34,15 @@ final class PcbConductorProjection {
             units += primary.size(); excluded.addAll(primary);
             excluded.addAll(bindings.getAuxiliaryElements(component));
         }
-        for (GeneratedFaultCandidate candidate : instance.getFaultCandidates())
-            excluded.addAll(candidate.getPrivateSimulationElements());
+        // A hairline trace crack is finer than any modeled copper edge: the copper graph still
+        // joins its pads, so the crack's series switch counts as copper in this audit while
+        // the solver itself keeps it open (and a jumper bypasses it).
+        Set<CircuitElm> crackLinks = new HashSet<CircuitElm>();
+        for (GeneratedFaultCandidate candidate : instance.getFaultCandidates()) {
+            if (candidate.getFault().getType() == GeneratedFaultType.TRACE_CRACK)
+                crackLinks.addAll(candidate.getPrivateSimulationElements());
+            else excluded.addAll(candidate.getPrivateSimulationElements());
+        }
         // Detachable leads and external sources are not permanent board copper.
         for (GeneratedComponentConnectionBinding binding : instance.getConnectionBindings().getAll())
             excluded.add(binding.getConnectionElement());
@@ -48,7 +55,9 @@ final class PcbConductorProjection {
         Map<Integer,Integer> parent=new HashMap<Integer,Integer>();
         for (CircuitElm element : active) {
             if (excluded.contains(element) || instance.getExternalPowerBindings().isBackingElement(element)) continue;
-            if (element instanceof WireElm && element.getPostCount() == 2)
+            if (crackLinks.contains(element) && element.getPostCount() == 2)
+                union(parent,element.getNode(0),element.getNode(1));
+            else if (element instanceof WireElm && element.getPostCount() == 2)
                 union(parent,element.getNode(0),element.getNode(1));
             else if (element instanceof GroundElm) union(parent,0,element.getNode(0));
         }

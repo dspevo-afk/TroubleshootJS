@@ -16,6 +16,9 @@ final class GeneratedFaultServiceabilityCatalog {
     private static final String[] REPAIR_REPLACE = {
         WorkbenchOperation.CATALOG_INSTALL
     };
+    private static final String[] REPAIR_JUMPER = {
+        WorkbenchOperation.SOLDER_JUMPER
+    };
     private static final String[] WORKFLOW_LEAD = {
         WorkbenchOperation.RECONNECT_LEAD
     };
@@ -39,6 +42,13 @@ final class GeneratedFaultServiceabilityCatalog {
             return new GeneratedFaultServiceability(
                 GeneratedFaultLocus.connectorContact(componentId, "1"),
                 OBSERVE_CONNECTOR, ISOLATE_REMOVE, new String[0],
+                GeneratedBoardOperationIds.CUSTOMER_RETEST);
+        case TRACE_CRACK:
+            // A copper crack has a stable trace path (the fault's target id) rather than a
+            // part. The player isolates it with ordinary measurements and bypasses it.
+            return new GeneratedFaultServiceability(
+                GeneratedFaultLocus.traceSegment(componentId),
+                OBSERVE_COMPONENT, new String[0], REPAIR_JUMPER,
                 GeneratedBoardOperationIds.CUSTOMER_RETEST);
         case LOAD_PATH_OPEN:
             // Option B: preserve the solver effect for forced developer routes,

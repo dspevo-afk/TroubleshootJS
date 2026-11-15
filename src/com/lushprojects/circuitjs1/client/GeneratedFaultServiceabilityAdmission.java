@@ -103,9 +103,10 @@ final class GeneratedFaultServiceabilityAdmission {
             throw new IllegalArgumentException("Selected fault has no physical serviceability contract");
         GeneratedFaultLocus locus = serviceability.getLocus();
         validateLocusIdentity(locus);
-        if (locus.getType() == GeneratedFaultLocusType.TRACE_SEGMENT)
-            throw new IllegalArgumentException("Trace fault has no admitted physical path owner: " +
-                locus.getPathId());
+        if (locus.getType() == GeneratedFaultLocusType.TRACE_SEGMENT) {
+            validateTraceFault(instance, binding, serviceability);
+            return;
+        }
         BoardComponent component = instance.getBoard().getComponent(locus.getComponentId());
         PhysicalBoardSlot slot = instance.getPhysicalBoardRuntime().getSlot(locus.getComponentId());
         if (component == null || slot == null || slot.getInstalledPart() == null)
@@ -138,6 +139,33 @@ final class GeneratedFaultServiceabilityAdmission {
                 instance.getOperationCatalog().find(GeneratedBoardOperationIds.CUSTOMER_RETEST) == null)
             throw new IllegalArgumentException("Fault has no Task 39 customer retest operation");
         validateExecutableRuntimeContracts(instance, binding, serviceability);
+    }
+
+    /**
+     * E08: a trace fault is admitted only as a real solver crack on a board whose family has
+     * copper repair, with exactly one repair: a jumper between two pads of this board. A
+     * metadata-only trace locus (an unowned path with no solver effect) stays rejected.
+     */
+    private static void validateTraceFault(GeneratedBoardInstance instance,
+            GeneratedFaultBinding binding, GeneratedFaultServiceability serviceability) {
+        GeneratedFaultLocus locus = serviceability.getLocus();
+        GeneratedFaultEffect effect = binding.getEffect();
+        if (!(effect instanceof TraceCrackFaultEffect) || !instance.isCopperRepairEnabled())
+            throw new IllegalArgumentException("Trace fault has no admitted physical path owner: " +
+                locus.getPathId());
+        TraceCrackFaultEffect crack = (TraceCrackFaultEffect) effect;
+        if (instance.getBoard().getPad(crack.getFirstPadId()) == null ||
+                instance.getBoard().getPad(crack.getSecondPadId()) == null)
+            throw new IllegalArgumentException("Trace crack names a pad this board does not have: " +
+                locus.getPathId());
+        Vector<String> repairs = serviceability.getRepairActionIds();
+        if (repairs.size() != 1 || !WorkbenchOperation.SOLDER_JUMPER.equals(repairs.firstElement()))
+            throw new IllegalArgumentException("Trace crack must be repairable by a jumper alone: " +
+                locus.getPathId());
+        if (!GeneratedBoardOperationIds.CUSTOMER_RETEST.equals(
+                serviceability.getCustomerRetestOperationId()) ||
+                instance.getOperationCatalog().find(GeneratedBoardOperationIds.CUSTOMER_RETEST) == null)
+            throw new IllegalArgumentException("Fault has no Task 39 customer retest operation");
     }
 
     /**
@@ -251,6 +279,12 @@ final class GeneratedFaultServiceabilityAdmission {
             throw new IllegalArgumentException("Task 40 runtime workbench is not installed");
         validate(instance, binding);
         GeneratedFaultServiceability serviceability = binding.getServiceability();
+        if (serviceability.getLocus().getType() == GeneratedFaultLocusType.TRACE_SEGMENT) {
+            BoardModificationController modifications = sim.getBoardModificationController();
+            if (modifications == null || modifications.getCopperRepair() == null)
+                throw new IllegalArgumentException("Trace fault has no executable copper repair");
+            return;
+        }
         requireControllerObservationSupport(sim, sim.pcbWorkbenchController, instance,
             serviceability);
         for (String actionId : serviceability.getIsolationActionIds())

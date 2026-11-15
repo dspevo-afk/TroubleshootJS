@@ -57,7 +57,9 @@ final class GeneratedFaultServiceability {
     /** A candidate is not admitted merely because its solver effect exists. */
     boolean isAdmissible() {
         return locus != null && !observationActionIds.isEmpty() &&
-            !isolationActionIds.isEmpty() && !repairActionIds.isEmpty() &&
+            (!isolationActionIds.isEmpty() ||
+                locus.getType() == GeneratedFaultLocusType.TRACE_SEGMENT) &&
+            !repairActionIds.isEmpty() &&
             hasExecutableObservationContract() && hasExecutableRepairContract() &&
             hasExecutableWorkflowIds() &&
             GeneratedBoardOperationIds.CUSTOMER_RETEST.equals(customerRetestOperationId);

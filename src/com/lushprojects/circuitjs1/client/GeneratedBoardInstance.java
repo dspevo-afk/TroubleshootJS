@@ -208,6 +208,11 @@ class GeneratedBoardInstance {
         this.faultCandidates = faultCandidates == null ?
             new Vector<GeneratedFaultCandidate>() :
             new Vector<GeneratedFaultCandidate>(faultCandidates);
+        // A family that declares a copper-crack hypothesis consumes player copper repair.
+        for (GeneratedFaultCandidate candidate : this.faultCandidates)
+            if (candidate != null && candidate.getFault().getType() == GeneratedFaultType.TRACE_CRACK &&
+                    conductorState != null)
+                copperRepairEnabled = true;
         this.operationalStates = operationalStates;
         this.challengeDefinition = challengeDefinition;
         this.familyState = familyState;

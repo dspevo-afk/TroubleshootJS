@@ -3237,6 +3237,20 @@ unpowered, settled board with discharged storage; pads that share one solver pos
 Cut edges are still refused (no trace has a declared solver link yet). Jumpers are not yet saved:
 the session format still requires pristine copper. `E08JumperContractTest` proves this on a real
 LED board with the meter as the independent oracle.
+E08 stage 3: the family `LED_TRACE_REPAIR` ("Cracked-trace indicator", an EASY base family) is
+`LedIndicatorGenerator.generateTraceRepair`. Its two crackable traces (J1.1 to R1.1, R1.2 to LED1.A) are
+series `SwitchElm`s instead of wires; the population is two `TRACE_CRACK` faults plus the R1 and LED opens
+as decoys (the normal seed draws one of the two cracks). `TraceCrackFaultEffect` owns the open switch and
+the two pads a jumper must join. The fault's locus is `TRACE_SEGMENT`, admitted only for this effect on a
+board with copper repair; its one repair is `WorkbenchOperation.SOLDER_JUMPER`, which is now a
+fault-clearing repair in `GeneratedActionVocabulary`. A crack is finer than any copper edge, so the copper
+graph is unchanged and `PcbConductorProjection.audit` counts crack switches as copper while the solver
+keeps them open; `GeneratedBoardVerifier` skips the net-voltage equality only for the cracked net. The
+diagnostic proof repairs a crack hypothesis with the jumper (no part removal), so the difficulty witness
+expects one action fewer for it. `GeneratedBoardInstance` enables copper repair by itself when its
+population has a crack. `E08TraceRepairContractTest` proves all eight probe seeds on the actual solver
+(open across the crack, audit and invariant, jumper repair accepted by the repair validator), and the
+production generation job prepares the board (diagnostic proof included) in the browser.
 
 At settled runtime boundaries `PcbConductorProjection` audits actual CircuitJS
 post/wire islands against physical pad connectivity. Existing component, private

@@ -9,7 +9,7 @@ public final class QuickPlayPhysicalMatrixContractTest {
     private static int checks;
     private static final int TARGET = 20;
     private static final int MAX_ROOTS = 48;
-    private static final int SMALL_CATALOG_FAMILY_COUNT = 11;
+    private static final int SMALL_CATALOG_FAMILY_COUNT = 12;
     private static final String[] CATALOG_FAMILIES = {
         QuickPlayFamilyRegistry.LED_INDICATOR,
         QuickPlayFamilyRegistry.DIODE_PROTECTED_INDICATOR,
@@ -21,6 +21,7 @@ public final class QuickPlayPhysicalMatrixContractTest {
         QuickPlayFamilyRegistry.RELAY_OUTPUT,
         QuickPlayFamilyRegistry.SENSOR_CONTROL,
         Rb15Plan.FAMILY_ID,
+        QuickPlayFamilyRegistry.LED_TRACE_REPAIR,
         ControlledIndicatorBlockContributions.FAMILY_ID,
         Rb30Plan.FAMILY_ID,
         Rb56Plan.FAMILY_ID
@@ -108,7 +109,7 @@ public final class QuickPlayPhysicalMatrixContractTest {
     private static Vector<String> selectedFamilies(String[] args) {
         Vector<String> registered = PlayerFamilyCatalog.registeredFamilies();
         Vector<String> catalog = PlayerFamilyCatalog.families();
-        check(registered.size() == 13 && registered.contains(Rb56Plan.FAMILY_ID) &&
+        check(registered.size() == 14 && registered.contains(Rb56Plan.FAMILY_ID) &&
             catalog.contains(Rb56Plan.FAMILY_ID) &&
             PlayerFamilyCatalog.isNormalPlayerEnabled(Rb56Plan.FAMILY_ID),
             "RB56 is registered and present in the normal-player catalog");

@@ -25,6 +25,7 @@ final class GeneratedActionVocabulary {
             WorkbenchOperation.RECONNECT_LEAD.equals(actionId) ||
             WorkbenchOperation.RESTORE.equals(actionId) ||
             WorkbenchOperation.CATALOG_INSTALL.equals(actionId) ||
+            WorkbenchOperation.SOLDER_JUMPER.equals(actionId) ||
             WorkbenchOperation.INSTALL.equals(actionId);
     }
 
@@ -41,9 +42,10 @@ final class GeneratedActionVocabulary {
             WorkbenchOperation.LIFT_LEAD.equals(actionId);
     }
 
-    /** Only a catalog replacement clears a generated fault in the v1 contract. */
+    /** A catalog replacement or (E08) a soldered jumper clears a generated fault. */
     static boolean isFaultClearingRepair(String actionId) {
-        return WorkbenchOperation.CATALOG_INSTALL.equals(actionId);
+        return WorkbenchOperation.CATALOG_INSTALL.equals(actionId) ||
+            WorkbenchOperation.SOLDER_JUMPER.equals(actionId);
     }
 
     static boolean isKnownPlanWorkflow(String actionId) {

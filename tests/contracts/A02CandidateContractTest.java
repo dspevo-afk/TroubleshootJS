@@ -224,7 +224,9 @@ public final class A02CandidateContractTest {
             "SENSOR_CONTROL/0/RESISTOR_OPEN/RREF",
             "SENSOR_CONTROL/0/RESISTOR_OPEN/RFB",
             "RB15_CONTROL/0/RELAY_COIL_OPEN/K1", "RB15_CONTROL/0/RELAY_CONTACT_OPEN/K1",
-            "RB15_CONTROL/0/BASE_RESISTOR_OPEN/RDRIVE"
+            "RB15_CONTROL/0/BASE_RESISTOR_OPEN/RDRIVE",
+            "LED_TRACE_REPAIR/0/TRACE_CRACK/VIN_R1_TRACE", "LED_TRACE_REPAIR/0/TRACE_CRACK/R1_LED_TRACE",
+            "LED_TRACE_REPAIR/0/RESISTOR_OPEN/R1", "LED_TRACE_REPAIR/0/LED_OPEN/LED1"
         };
         try {
             java.lang.reflect.Method normal = Task41DeveloperVerifier.class
@@ -252,7 +254,7 @@ public final class A02CandidateContractTest {
                         .getHypothesisKey()), "current corpus regenerated a different hypothesis");
                 } finally { dispose(regenerated); }
             }
-            require(actual.size() == expected.length, "current corpus size changed");
+            require(actual.size() == expected.length, "current corpus size changed: " + actual);
             for (String fixture : expected)
             require(actual.contains(fixture), "missing current corpus fixture: " + fixture);
         } catch (Exception failure) {

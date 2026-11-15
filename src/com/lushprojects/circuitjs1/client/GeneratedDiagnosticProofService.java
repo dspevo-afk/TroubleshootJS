@@ -725,6 +725,13 @@ final class GeneratedDiagnosticProofService {
             checkpointAndRequireCandidate();
             require(activeCandidate != null && activeHypothesis != null && activeTrace != null,
                 "Missing diagnostic repair context");
+            if (isTraceCrack(activeCandidate)) {
+                // A cracked trace has no part to remove: the board is only switched off and settled.
+                GeneratedRuntimeDeveloperSettlement.settle(sim, activeCandidate,
+                    "production-diagnostic-trace-isolate");
+                checkpointAndRequireCandidate();
+                return;
+            }
             repairComponentId = activeCandidate.getFaultLocus().getComponentId();
             repairOriginalPart = activeCandidate.getPhysicalBoardRuntime().getInstalledPart(repairComponentId);
             require(repairOriginalPart != null && repairOriginalPart.isInstalled(),
@@ -748,6 +755,17 @@ final class GeneratedDiagnosticProofService {
 
         private void runReplaceAndSettle() {
             checkpointAndRequireCandidate();
+            if (isTraceCrack(activeCandidate)) {
+                TraceCrackFaultEffect crack = (TraceCrackFaultEffect) activeCandidate.getFaultBinding()
+                    .getEffect();
+                dispatch(sim, WorkbenchOperation.forJumper(crack.getFirstPadId(), crack.getSecondPadId()));
+                activeTrace.recordRepairAction(WorkbenchOperation.SOLDER_JUMPER);
+                checkpointAndRequireCandidate();
+                GeneratedRuntimeDeveloperSettlement.settle(sim, activeCandidate,
+                    "production-diagnostic-jumper");
+                checkpointAndRequireCandidate();
+                return;
+            }
             require(repairComponentId != null && repairCatalogId != null && activeTrace != null,
                 "Missing diagnostic replacement context");
             checkpointAndRequireCandidate();
@@ -1688,6 +1706,11 @@ final class GeneratedDiagnosticProofService {
         require(GeneratedDiagnosticRepairSemantics.forServiceability(hypothesis.getServiceability())
                 .isEquivalentTo(GeneratedDiagnosticRepairSemantics.forServiceability(candidate.getFaultServiceability())),
             "Diagnostic replay changed the legal physical repair semantics");
+    }
+
+    private static boolean isTraceCrack(GeneratedBoardInstance candidate) {
+        return candidate != null && candidate.getFaultBinding() != null &&
+            candidate.getFaultBinding().getEffect() instanceof TraceCrackFaultEffect;
     }
 
     private static void dispatch(CirSim sim, WorkbenchOperation operation) {

@@ -17,5 +17,7 @@ enum GeneratedFaultType {
     LOAD_PATH_OPEN,
     NMOS_DS_OPEN,
     NMOS_DS_SHORT,
-    NMOS_GATE_OPEN
+    NMOS_GATE_OPEN,
+    /** E08: a hairline crack in one copper trace; repaired by a player jumper. */
+    TRACE_CRACK
 }

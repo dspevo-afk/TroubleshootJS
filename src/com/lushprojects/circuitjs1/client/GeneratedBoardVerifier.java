@@ -26,12 +26,26 @@ class GeneratedBoardVerifier {
                 throw new IllegalStateException("Missing simulation binding for board pad: " + padId);
             verifyEndpointIsOwned(endpoint, activeElements, padId);
         }
-        for (String netId : board.getNetIds())
+        for (String netId : board.getNetIds()) {
+            // A cracked trace splits its net electrically while the copper graph still joins the
+            // pads, so the two sides may legitimately read different voltages until bridged.
+            if (isCrackedNet(instance, board, netId)) continue;
             verifyNetVoltage(bindings.getEndpointsForNet(netId), board.getNet(netId).getPadIds(),
                 netId);
+        }
         if (verifyHealthyFamily && instance.getBehaviorContract() != null &&
             (modifications == null || modifications.isFullyRestored()))
             instance.getBehaviorContract().verifyHealthy(instance, powerState);
+    }
+
+    private static boolean isCrackedNet(GeneratedBoardInstance instance, TroubleshootBoard board,
+            String netId) {
+        GeneratedFaultBinding fault = instance.getFaultBinding();
+        if (fault == null || !fault.isApplied() ||
+                !(fault.getEffect() instanceof TraceCrackFaultEffect)) return false;
+        TraceCrackFaultEffect crack = (TraceCrackFaultEffect) fault.getEffect();
+        return board.getPad(crack.getFirstPadId()) != null &&
+            netId.equals(board.getPad(crack.getFirstPadId()).getNetId());
     }
 
     private static void verifyNetVoltage(Vector<CircuitMeasurementEndpoint> endpoints,

@@ -54,7 +54,8 @@ board variant of the LED indicator with a hidden broken trace; a player jumper t
 pads), a cut tool and removal of jumpers; saves and replay carry them. Stages: (1) the copper snapshot gains
 jumpers, encoded as `P02-CUTS/2` only when one exists (done); (2) a live solver adapter for jumpers (done;
 cuts need declared solver links);
-(3) the broken-trace fault, family and validators; (4) player tools, rendering and save/replay; (5) gates and
+(3) the broken-trace fault, family and validators (done, not yet pushed: the family stays unreleased until
+stage 4 gives players a jumper tool); (4) player tools, rendering and save/replay; (5) gates and
 browser play. Known limits: only traces with a declared solver link can be cut (not the shared ground), and
 this changes the save format, so older saves will not load.
 

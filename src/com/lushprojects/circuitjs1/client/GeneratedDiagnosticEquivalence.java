@@ -27,7 +27,8 @@ final class GeneratedDiagnosticEquivalence {
                 "PASS".equals(proof.getDeterministicResult()) &&
                 "NONE".equals(proof.getDeterministicRejectionReason()) &&
                 proof.getRepairSemantics() != null && proof.getMeasuredExecutionDepth() > 0 &&
-                proof.getExecutedRepairActionIds().contains(WorkbenchOperation.CATALOG_INSTALL) &&
+                (proof.getExecutedRepairActionIds().contains(WorkbenchOperation.CATALOG_INSTALL) ||
+                    proof.getExecutedRepairActionIds().contains(WorkbenchOperation.SOLDER_JUMPER)) &&
                 proof.getExecutedActionIds().contains(GeneratedBoardOperationIds.CUSTOMER_RETEST),
                 "Production diagnostic proof has no executed reachable repair/retest");
             /* Validate every complete solver schema once before the pairwise

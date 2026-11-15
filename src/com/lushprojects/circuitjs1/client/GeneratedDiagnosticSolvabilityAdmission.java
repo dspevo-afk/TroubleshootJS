@@ -83,9 +83,16 @@ final class GeneratedDiagnosticSolvabilityAdmission {
             if (candidate.getBinding() == selectedBinding) selectedAdmitted = true;
             GeneratedFaultServiceability serviceability = candidate.getServiceability();
             GeneratedFaultLocus locus = serviceability.getLocus();
-            if (locus.getType() == GeneratedFaultLocusType.TRACE_SEGMENT)
-                throw new IllegalArgumentException("Diagnostic hypothesis has no installed physical owner: " +
-                    locus.getOwnerId());
+            if (locus.getType() == GeneratedFaultLocusType.TRACE_SEGMENT) {
+                // A cracked trace has no part to replace; its repair is a real jumper.
+                if (!(candidate.getBinding().getEffect() instanceof TraceCrackFaultEffect) ||
+                        !instance.isCopperRepairEnabled() ||
+                        !serviceability.getFaultClearingRepairActionIds().contains(
+                            WorkbenchOperation.SOLDER_JUMPER))
+                    throw new IllegalArgumentException("Diagnostic hypothesis has no installed physical owner: " +
+                        locus.getOwnerId());
+                continue;
+            }
             BoardComponent component = instance.getBoard().getComponent(locus.getComponentId());
             PhysicalBoardSlot slot = instance.getPhysicalBoardRuntime().getSlot(locus.getComponentId());
             if (component == null || slot == null || slot.getInstalledPart() == null)
