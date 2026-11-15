@@ -287,6 +287,14 @@ final class PlayerSessionState {
                 modifications.liftLead(operation.owner, operation.argument);
             requireChanged(changed); return;
         }
+        if ("JUMPER".equals(kind)) {
+            CopperRepairController repair = modifications.getCopperRepair();
+            if (repair == null) throw invalid("Session jumper has no copper repair on this board");
+            requireChanged("SOLDERED".equals(operation.result) ?
+                repair.addJumper(operation.owner, operation.argument) :
+                repair.removeJumper(operation.owner, operation.argument));
+            return;
+        }
         if ("GRAPH_REMOVE".equals(kind)) {
             requireChanged(modifications.removeComponent(operation.owner)); return;
         }
@@ -365,6 +373,7 @@ final class PlayerSessionState {
         return sim.getGeneratedBoardInstance();
     }
 
+    /** Jumpers are saved (as journal operations and in the state signature); cuts are not yet. */
     private static void requirePristineCopper(GeneratedBoardInstance owner) {
         PcbConductorGraph.Snapshot copper = owner.getCurrentConductorSnapshot();
         if (copper == null || copper.getGraph() != owner.getPristineConductorGraph() ||

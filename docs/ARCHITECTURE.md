@@ -3251,6 +3251,14 @@ expects one action fewer for it. `GeneratedBoardInstance` enables copper repair 
 population has a crack. `E08TraceRepairContractTest` proves all eight probe seeds on the actual solver
 (open across the crack, audit and invariant, jumper repair accepted by the repair validator), and the
 production generation job prepares the board (diagnostic proof included) in the browser.
+E08 stage 4: `PcbWorkbenchController.addJumperControls` adds the **Repair jumper** section to the Board view
+panel on any board whose `BoardModificationController` has a `CopperRepairController` (two terminal lists,
+Solder jumper, Remove jumper, status); `WorkbenchOperation.SOLDER_JUMPER` is also dispatched through
+`isAvailable`/`dispatch`. `PcbWorkbenchRenderer.drawJumpers` draws each soldered jumper from the current copper
+state. Every committed change is journaled as `JUMPER` (`first pad`, `second pad` in lexical order, `SOLDERED` or
+`REMOVED`); `PlayerSessionState.replay` re-solders it through the same controller, the state signature already
+covers `PcbConductorState.encode` (`P02-CUTS/2`), and history reads "Soldered a repair jumper." Cuts are still
+refused at capture and restore, so saves carry jumpers only.
 
 At settled runtime boundaries `PcbConductorProjection` audits actual CircuitJS
 post/wire islands against physical pad connectivity. Existing component, private

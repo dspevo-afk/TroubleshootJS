@@ -38,6 +38,7 @@ final class CopperRepairController implements PcbConductorState.Projection {
         PcbConductorGraph.Snapshot current = instance.getCurrentConductorSnapshot();
         if (current.hasJumper(firstPad, secondPad)) return false;
         instance.replaceCopper(current, current.withJumper(firstPad, secondPad));
+        record(firstPad, secondPad, "SOLDERED");
         modifications.finishMutation(true);
         return true;
     }
@@ -49,8 +50,16 @@ final class CopperRepairController implements PcbConductorState.Projection {
         PcbConductorGraph.Snapshot current = instance.getCurrentConductorSnapshot();
         if (!current.hasJumper(firstPad, secondPad)) return false;
         instance.replaceCopper(current, current.withoutJumper(firstPad, secondPad));
+        record(firstPad, secondPad, "REMOVED");
         modifications.finishMutation(true);
         return true;
+    }
+
+    /** Journal the committed change with its pads in the jumper's canonical order. */
+    private void record(String firstPad, String secondPad, String result) {
+        PcbConductorGraph.Jumper jumper = new PcbConductorGraph.Jumper(firstPad, secondPad);
+        instance.getPhysicalBoardRuntime().getSessionHistory().record(sim, "JUMPER",
+            jumper.firstPad, jumper.secondPad, result);
     }
 
     public PcbConductorState.Prepared prepare(PcbConductorGraph.Snapshot before,

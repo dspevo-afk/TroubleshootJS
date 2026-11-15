@@ -185,6 +185,8 @@ public final class U06SessionSaveContractTest {
             {"INPUT", "CONTROL_INPUT_HIGH", "", ""},
             {"SOURCE", "MAIN", "DISCONNECTED", "0.25"},
             {"SOURCE", "CONTROL", "CONNECTED", "NONE"},
+            {"JUMPER", "LED1.A", "R1.2", "SOLDERED"},
+            {"JUMPER", "LED1.A", "R1.2", "REMOVED"},
             {"RESET", "", "", ""}
         };
         for (String[] row : rows) history.add(new PlayerSessionSave.Operation(row[0], row[1], row[2], row[3]));
@@ -268,6 +270,9 @@ public final class U06SessionSaveContractTest {
                 {"SOURCE", "MAIN", "CONNECTED", "1000.0"}, {"SOURCE", "MAIN", "CONNECTED", "0.0001"},
                 {"SOURCE", "MAIN", "CONNECTED", " 0.25"}, {"SOURCE", "MAIN", "CONNECTED", "0x1p0"},
                 {"SOURCE", "MAIN", "CONNECTED", "0.25f"}, {"RESET", "R1", "", ""},
+                {"JUMPER", "R1.2", "LED1.A", "SOLDERED"}, {"JUMPER", "LED1.A", "R1.2", "ON"},
+                {"JUMPER", "R1.2", "R1.2", "SOLDERED"}, {"JUMPER", "R1.2", "", "SOLDERED"},
+                {"JUMPER", "LED1.A", "R 1.2", "SOLDERED"},
                 {"UNDO", "", "", ""}, {"REMOVE", "R 1", "P1", ""},
                 {"REMOVE", "R1\nP1", "P1", ""}, {"REMOVE", "R1", null, ""} })
             reject(new Attempt() { public void run() {

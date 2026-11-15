@@ -182,6 +182,40 @@ class PcbWorkbenchRenderer implements PhysicalProbeProjection, CopperProbeProjec
             graphics.swapProviderTextCollector(previousCollector);
         }
         drawRequiredLabels(graphics, deferredProviderText, labelObstacles);
+        drawJumpers(graphics, copper);
+    }
+
+    /**
+     * Player repair jumpers: an insulated wire arched between the two soldered pads, with a
+     * solder blob at each end. Drawn from the current copper state, so it follows flips,
+     * zoom and the loupe, and it adds no probe surface of its own.
+     */
+    private void drawJumpers(Graphics graphics, PcbConductorGraph.Snapshot copper) {
+        if (copper == null) return;
+        for (PcbConductorGraph.Jumper jumper : copper.getJumpers()) {
+            Point first = getPadPoint(jumper.firstPad), second = getPadPoint(jumper.secondPad);
+            if (first == null || second == null) continue;
+            double dx = second.x - first.x, dy = second.y - first.y;
+            double length = Math.max(1, Math.sqrt(dx * dx + dy * dy));
+            // Bow the wire sideways so it reads as a wire and not as copper.
+            double bow = Math.min(40, Math.max(10, length * .25));
+            double cx = (first.x + second.x) / 2.0 - dy / length * bow;
+            double cy = (first.y + second.y) / 2.0 + dx / length * bow;
+            int width = Math.max(2, scaleInt(10));
+            graphics.setLineWidth(width + 2);
+            graphics.setColor(new Color(20, 40, 84));
+            graphics.context.beginPath(); graphics.context.moveTo(first.x, first.y);
+            graphics.context.quadraticCurveTo(cx, cy, second.x, second.y); graphics.context.stroke();
+            graphics.setLineWidth(width);
+            graphics.setColor(new Color(58, 118, 214));
+            graphics.context.beginPath(); graphics.context.moveTo(first.x, first.y);
+            graphics.context.quadraticCurveTo(cx, cy, second.x, second.y); graphics.context.stroke();
+            graphics.setColor(WorkbenchVisualTheme.COPPER_LIGHT);
+            int blob = Math.max(3, scaleInt(9));
+            graphics.fillOval(first.x - blob / 2, first.y - blob / 2, blob, blob);
+            graphics.fillOval(second.x - blob / 2, second.y - blob / 2, blob, blob);
+        }
+        graphics.setLineWidth(1);
     }
 
     /** Assembly ink remains in the existing body area when its physical slot is empty. */

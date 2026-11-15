@@ -45,6 +45,7 @@ class PcbWorkbenchController implements WorkbenchCapabilityContext {
     private BenchPowerPanel benchPowerPanel;
     private final VerticalPanel viewPanel = new VerticalPanel();
     private final Label viewFeedback = new Label();
+    private final Label jumperStatus = new Label();
     private JavaScriptObject viewListeners;
     private JavaScriptObject viewFrame;
     private int viewFrameRequests, viewFramesPresented, viewFramesSkipped;
@@ -590,7 +591,77 @@ class PcbWorkbenchController implements WorkbenchCapabilityContext {
         VerticalPanel probes = new VerticalPanel();
         probes.add(viewButton("Place red probe", new Runnable() { public void run() { probeSelected(pads, NativeEvent.BUTTON_LEFT); }}));
         probes.add(viewButton("Place black probe", new Runnable() { public void run() { probeSelected(pads, NativeEvent.BUTTON_RIGHT); }}));
-        viewPanel.add(probes); viewPanel.add(viewFeedback);
+        viewPanel.add(probes);
+        if (modifications.getCopperRepair() != null) addJumperControls(ids);
+        viewPanel.add(viewFeedback);
+    }
+
+    /** E08: solder or remove a repair jumper between two board terminals. */
+    private void addJumperControls(Vector<String> ids) {
+        viewPanel.add(styledLabel("Repair jumper", "tsj-component-title"));
+        viewPanel.add(new Label("Solder a jumper wire between two terminals. Switch the board off first."));
+        final ListBox from = jumperPadList("Jumper from terminal", ids);
+        final ListBox to = jumperPadList("Jumper to terminal", ids);
+        viewPanel.add(from); viewPanel.add(to);
+        VerticalPanel actions = new VerticalPanel();
+        actions.add(viewButton("Solder jumper", new Runnable() { public void run() { changeJumper(from, to, true); }}));
+        actions.add(viewButton("Remove jumper", new Runnable() { public void run() { changeJumper(from, to, false); }}));
+        viewPanel.add(actions);
+        jumperStatus.getElement().setAttribute("role", "status");
+        viewPanel.add(jumperStatus);
+        refreshJumperStatus();
+    }
+
+    private ListBox jumperPadList(String label, Vector<String> ids) {
+        ListBox list = new ListBox();
+        list.getElement().setAttribute("aria-label", label);
+        list.addItem(label, "");
+        for (String id : ids) {
+            BoardComponent part = instance.getBoard().getComponent(id);
+            for (String padId : part.getPadIds()) if (renderer.canProbePad(padId))
+                list.addItem(padLabel(padId), padId);
+        }
+        return list;
+    }
+
+    private String padLabel(String padId) {
+        BoardPad pad = instance.getBoard().getPad(padId);
+        return instance.getBoard().getComponent(pad.getComponentId()).getDisplayName() +
+            " terminal " + pad.getTerminalId();
+    }
+
+    private void refreshJumperStatus() {
+        CopperRepairController repair = modifications.getCopperRepair();
+        if (repair == null) { jumperStatus.setText(""); return; }
+        StringBuilder text = new StringBuilder();
+        for (PcbConductorGraph.Jumper jumper : instance.getCurrentConductorSnapshot().getJumpers()) {
+            if (text.length() > 0) text.append("; ");
+            text.append(padLabel(jumper.firstPad)).append(" to ").append(padLabel(jumper.secondPad));
+        }
+        jumperStatus.setText(text.length() == 0 ? "No jumpers soldered." : "Jumpers: " + text);
+    }
+
+    private void changeJumper(ListBox from, ListBox to, boolean solder) {
+        CopperRepairController repair = modifications.getCopperRepair();
+        if (repair == null || !isCurrentPhysicalActionable()) return;
+        String first = from.getValue(from.getSelectedIndex()), second = to.getValue(to.getSelectedIndex());
+        if (first.length() == 0 || second.length() == 0) { viewFeedback.setText("Choose both terminals first."); return; }
+        if (first.equals(second)) { viewFeedback.setText("Choose two different terminals."); return; }
+        if (!sim.getBoardPowerController().isElectricallyUnpowered()) {
+            viewFeedback.setText("Switch the board off before soldering."); return;
+        }
+        try {
+            boolean changed = solder ? repair.addJumper(first, second) : repair.removeJumper(first, second);
+            viewFeedback.setText(changed ? (solder ? "Jumper soldered." : "Jumper removed.") :
+                (solder ? "Those terminals already have a jumper." : "There is no jumper between those terminals."));
+        } catch (BoardModificationRejectedException refused) {
+            viewFeedback.setText(refused.getMessage().startsWith("Board modification") ?
+                "Switch the board off before soldering." : refused.getMessage());
+        } catch (IllegalStateException failed) {
+            viewFeedback.setText("That jumper could not be changed.");
+        }
+        refreshJumperStatus();
+        sim.repaint();
     }
     private void zoomFromButton(double factor) {
         Rectangle area = renderer.getViewport().getArea();

@@ -307,6 +307,8 @@ final class PlayerSessionController {
         if ("ACQUIRE".equals(kind)) return "Added a part to the tray.";
         if ("CATALOG".equals(kind)) return "Installed a catalog part.";
         if ("LEAD".equals(kind)) return "CONNECTED".equals(operation.result) ? "Reconnected a lead." : "Lifted a lead.";
+        if ("JUMPER".equals(kind)) return "SOLDERED".equals(operation.result) ?
+            "Soldered a repair jumper." : "Removed a repair jumper.";
         if ("GRAPH_REMOVE".equals(kind)) return "Disconnected a component.";
         if ("GRAPH_RESTORE".equals(kind)) return "Reconnected a component.";
         if ("INPUT".equals(kind)) return "Changed a board input.";

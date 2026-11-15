@@ -49,28 +49,12 @@ None of them is an all-seeds or all-hosts guarantee.
 
 ### In progress and parked
 
-**E08 · Player jumpers, copper cuts and restoration.** **In progress (started 2026-11-15, owner chose the LED player slice).** Scope: a new EASY
-board variant of the LED indicator with a hidden broken trace; a player jumper tool (solder a wire between two
-pads), a cut tool and removal of jumpers; saves and replay carry them. Stages: (1) the copper snapshot gains
-jumpers, encoded as `P02-CUTS/2` only when one exists (done); (2) a live solver adapter for jumpers (done;
-cuts need declared solver links);
-(3) the broken-trace fault, family and validators (done, not yet pushed: the family stays unreleased until
-stage 4 gives players a jumper tool); (4) player tools, rendering and save/replay; (5) gates and
-browser play. Known limits: only traces with a declared solver link can be cut (not the shared ground), and
-this changes the save format, so older saves will not load.
-
-
-**REL-B · Advanced desktop beta.** **Accepted by the owner on 2026-11-15.** It was
-parked on 2026-11-13 when the 30-root RB56 MEDIUM qualification passed only 28/30;
-the regression was traced to two commits and fixed, and the 30 roots passed 30/30
-(dependency v29). Evidence for acceptance: that 30/30; a full native gate (215
-suites, including the RB56 matrix) on the final source (v30); and a real-input
-Opus playtest of RB56 MEDIUM seed `-3798151323707447735` that diagnosed the fault,
-repaired it and passed the customer retest. Not re-run for acceptance: the Player
-save/replay/restore gate, and the 30-root population on v30 (the v30 change
-touches only the E02 regulator's reversed ENABLE case). HARD stays unavailable and
-modest-host performance was never measured. Details:
-[release decision](task-evidence/REL-B/release-decision-2026-11-13/README.md).
+**E08 · Player jumpers, copper cuts and restoration.** **In progress (started 2026-11-15).** Delivered, in the owner's
+LED slice: the "Cracked-trace indicator" family (hidden hairline crack in one of two traces), a player jumper
+tool in the Board view panel with drawn jumpers, saves and replay that carry jumpers, and wrong jumpers with real
+electrical consequences. Still to build: the cut tool and copper restoration (the model and save format refuse
+cuts; a trace needs a declared solver link), a drag-to-place jumper and trace hit-testing, and any family beyond
+the LED board. Details: [E08 evidence](task-evidence/E08/README.md).
 
 **Q100 · 100-part procedural board.** **Parked on 2026-11-12 by the project lead.** Reopen it only
 as a scoped task to build a large-board routing policy and envelope, not as more diagnostics.
@@ -112,9 +96,9 @@ In preferred order. Each needs its own authorization.
    (owner, 2026-11-13); bottom-side parts wait for SMD packages; see
    [board-realism](task-evidence/board-realism/README.md).
 3. **Content the alpha is missing.** E07 (555 timer board) is done. E08
-   (jumpers, trace cuts, physical restoration) is next; it changes the mutation
-   and save formats. U09 (two-channel scope) can now build on the E07 timer
-   boards.
+   has its jumper repair (LED slice); trace cuts and physical restoration are
+   still open and change the save format further. U09 (two-channel scope) can
+   build on the E07 timer boards.
 4. **Later lanes** enter through content that consumes them: E09–E14, U10–U12,
    MCU-1/2, IMPORT-1 – IMPORT-5, the X series, then REL-1.
 

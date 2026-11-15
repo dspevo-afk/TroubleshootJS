@@ -90,6 +90,12 @@ final class PlayerSessionSave {
                 requireId(owner); requireEmpty(argument); requireEmpty(result);
                 if ("INPUT".equals(kind))
                     GeneratedBoardOperation.requireStableSemanticId(owner, "session input");
+            } else if ("JUMPER".equals(kind)) {
+                // E08: owner and argument are the two pad ids in lexical order.
+                requireId(owner); requireId(argument);
+                if (owner.compareTo(argument) >= 0) throw invalid("Jumper pads are not in canonical order");
+                if (!"SOLDERED".equals(result) && !"REMOVED".equals(result))
+                    throw invalid("Invalid jumper result");
             } else if ("SOURCE".equals(kind)) {
                 requireId(owner); connection(argument); requireLimitText(result);
             } else if ("RESET".equals(kind)) {

@@ -20,6 +20,7 @@ public final class E08TraceRepairContractTest {
                 GeneratedBoardInstance owner = null;
                 try {
                     owner = QuickPlayFamilyRegistry.generate(LedIndicatorGenerator.TRACE_REPAIR_FAMILY_ID, seed);
+                    owner.getPhysicalBoardRuntime().getSessionHistory().start();
                     check(LedIndicatorGenerator.TRACE_REPAIR_FAMILY_ID.equals(owner.getCircuitFamilyId()) &&
                             owner.isCopperRepairEnabled(), "the family consumes copper repair: " + seed);
                     GeneratedFaultBinding binding = owner.getFaultBinding();
@@ -73,6 +74,7 @@ public final class E08TraceRepairContractTest {
                         "the audit counts a crack as copper: " + seed);
                     GeneratedRuntimeInvariant.verify(sim, owner, modifications, sim.elmList);
 
+                    final String unsoldered = PlayerSessionState.semanticSignature(sim);
                     // The wrong bridge short-circuits R1 or the supply; the right one closes the trace.
                     check(repair.addJumper(crack.getFirstPadId(), crack.getSecondPadId()),
                         "the jumper across the crack is soldered: " + seed);
@@ -82,6 +84,22 @@ public final class E08TraceRepairContractTest {
                     GeneratedRuntimeInvariant.verify(sim, owner, modifications, sim.elmList);
                     check(PcbConductorProjection.audit(owner, sim.elmList).pads == 6,
                         "the audit still matches with the jumper: " + seed);
+
+                    // The soldered jumper is journaled and saved with its pads in canonical order.
+                    Vector<PlayerSessionSave.Operation> journal =
+                        owner.getPhysicalBoardRuntime().getSessionHistory().operations();
+                    check(journal.size() == 1 && "JUMPER".equals(journal.get(0).kind) &&
+                            "SOLDERED".equals(journal.get(0).result) &&
+                            journal.get(0).owner.compareTo(journal.get(0).argument) < 0,
+                        "one canonical JUMPER journal entry: " + seed);
+                    PlayerSessionSave saved = PlayerSessionState.capture(sim,
+                        PlayerLaunchRequest.parse("tsj-alpha/7/EASY/LED_TRACE_REPAIR/" + seed), journal, "contract");
+                    PlayerSessionSave parsed = PlayerSessionSave.parse(saved.encode());
+                    check(parsed.encode().equals(saved.encode()) && parsed.getHistory().size() == 1,
+                        "a save with a jumper round-trips: " + seed);
+                    check(saved.stateSignature.equals(PlayerSessionState.semanticSignature(sim)) &&
+                            !saved.stateSignature.equals(unsoldered),
+                        "the saved state signature changes with the soldered jumper: " + seed);
 
                     // Power on: the LED lights at the designed current, and the repair validator agrees.
                     sim.getBoardPowerController().setState(BoardPowerState.POWERED);
@@ -93,6 +111,30 @@ public final class E08TraceRepairContractTest {
                         "a jumper across the crack restores the indicator: " + status + " seed " + seed);
                     GeneratedBoardVerifier.verify(owner, BoardPowerState.POWERED, modifications,
                         sim.elmList, false);
+
+                    // Wrong wiring has real consequences: bypassing R1 overdrives the LED, and tying
+                    // the supply to ground is a real short. Neither counts as a repair.
+                    sim.getBoardPowerController().setState(BoardPowerState.UNPOWERED);
+                    owner.getPhysicalBoardRuntime().onBoardPowerStateChanged(BoardPowerState.UNPOWERED);
+                    settle(sim, owner);
+                    check(repair.removeJumper(crack.getFirstPadId(), crack.getSecondPadId()),
+                        "the correct jumper is desoldered: " + seed);
+                    settle(sim, owner);
+                    for (String[] wrong : new String[][] { { "J1.1", "LED1.A" }, { "J1.1", "LED1.K" } }) {
+                        check(repair.addJumper(wrong[0], wrong[1]), "a wrong jumper can be soldered: " + wrong[1]);
+                        settle(sim, owner);
+                        sim.getBoardPowerController().setState(BoardPowerState.POWERED);
+                        owner.getPhysicalBoardRuntime().onBoardPowerStateChanged(BoardPowerState.POWERED);
+                        settle(sim, owner);
+                        check(new LedIndicatorRepairValidator().getRepairStatus(owner, modifications,
+                                BoardPowerState.POWERED, false) != GeneratedRepairStatus.CORRECTLY_RESTORED,
+                            "a jumper from J1.1 to " + wrong[1] + " is not a repair: " + seed);
+                        sim.getBoardPowerController().setState(BoardPowerState.UNPOWERED);
+                        owner.getPhysicalBoardRuntime().onBoardPowerStateChanged(BoardPowerState.UNPOWERED);
+                        settle(sim, owner);
+                        check(repair.removeJumper(wrong[0], wrong[1]), "the wrong jumper is desoldered");
+                        settle(sim, owner);
+                    }
                 } finally {
                     sim.generatedBoardInstance = null; sim.boardModificationController = null;
                     sim.a01MeasurementRunning = false;
