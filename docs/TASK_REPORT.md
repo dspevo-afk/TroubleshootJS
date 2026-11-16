@@ -7,13 +7,14 @@ REL-B acceptance) is in
 
 ## Outcome
 
-Players can find and repair a cracked trace. The new EASY family `LED_TRACE_REPAIR` ("Cracked-trace
-indicator") has a hidden hairline crack in one of two traces; the Board view panel's **Repair jumper**
-section solders a drawn jumper wire between two terminals; the retest passes; jumpers are journaled,
-saved and restored. Wrong jumpers (across R1, to ground) are real faults and are not accepted as a
-repair. Four stages, each its own commit: jumpers in the copper snapshot (`e9473c47`), the live solver
-adapter (`be19f7b1`), the family and fault (`946ca072`), the player tool, drawing and saves (this
-checkpoint's commit). Details: [E08 evidence](task-evidence/E08/README.md).
+Players can find and repair a cracked trace, and cut and resolder traces. The new EASY family
+`LED_TRACE_REPAIR` ("Cracked-trace indicator") has a hidden hairline crack in one of two traces; the Board
+view panel's **Repair jumper** section solders a drawn jumper wire between two terminals, and its **Cut trace
+tool** cuts a clicked trace (or resolders a clicked cut ring) on the copper side; the retest passes; jumpers
+and cuts are journaled, saved and restored. Wrong jumpers (across R1, to ground) are real faults and are not accepted as a
+repair. Five stages, each its own commit: jumpers in the copper snapshot (`e9473c47`), the live solver
+adapter (`be19f7b1`), the family and fault (`946ca072`), the jumper tool, drawing and saves
+(`a2a2ca45`), and the cut tool (this checkpoint's commit). Details: [E08 evidence](task-evidence/E08/README.md).
 
 ## Gates
 
@@ -21,15 +22,14 @@ checkpoint's commit). Details: [E08 evidence](task-evidence/E08/README.md).
 |---|---|
 | `E08JumperContractTest`, `E08TraceRepairContractTest` (8 seeds), P02, U06 save, family and catalog pins, A02, A09, D01, QuickPlay gate, census group, physical matrix | PASS |
 | `scripts/build.ps1` Player, final source | PASS |
-| Browser, real clicks: diagnose with continuity, solder, lit LED, retest passed, save, restore | PASS; the saved file was loaded through a script-driven file input |
-| Full native gate, browser idle | PASS: 217 Java suites (two new E08 suites) plus independent oracles, 49 min |
+| Browser, real clicks: diagnose with continuity, solder, lit LED, retest passed; cut, meter 0 Ohm to OL, resolder, save, restore | PASS; saved files were loaded through a script-driven file input |
+| Full native gate, browser idle, with the cut tool | PASS: 217 Java suites (two new E08 suites) plus independent oracles, 49 min |
 
 ## Limits
 
-- **No cut tool.** Cuts and copper restoration remain unbuilt: the model and save format refuse
-  cuts. E08 stays in progress on the roadmap for them.
-- Only the LED family uses copper repair; the jumper tool is two terminal lists, not a drag on the
-  board. Pads that share one solver post cannot take a jumper.
+- Only the LED family uses copper repair, and only its VIN and LED_NODE nets can be cut (they have a
+  declared solver link); the shared ground cannot. The jumper tool is two terminal lists, not a drag on
+  the board. Pads that share one solver post cannot take a jumper.
 - A save with a jumper does not load in builds before this one.
 - `U04SessionContractTest` fails when run alone as a focused suite (also on the unchanged earlier
   code); it passes inside the full gate.
@@ -43,5 +43,5 @@ checkpoint's commit). Details: [E08 evidence](task-evidence/E08/README.md).
 
 ## Next action
 
-Decide whether the cut tool (and a drag-to-place jumper) belong to E08 or to a follow-up, then run the
-REL-B follow-ups (save/replay/restore gate) or start the next unstarted milestone.
+Decide whether cut links for other families and a drag-to-place jumper belong to E08 or to a follow-up,
+then run the REL-B follow-ups (save/replay/restore gate) or start the next unstarted milestone.

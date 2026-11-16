@@ -18,6 +18,8 @@ class GeneratedBoardInstance {
     private final PcbBoardLayout pcbLayout;
     private final PcbConductorState conductorState;
     private boolean copperRepairEnabled;
+    private final Vector<CopperCutLink> copperCutLinks = new Vector<CopperCutLink>();
+    private final Vector<CircuitElm> jumperWires = new Vector<CircuitElm>();
     private final BoardPhysicalSpecifications physicalSpecifications;
     private final PhysicalBoardRuntime physicalRuntime;
     private final GeneratedFaultBinding faultBinding;
@@ -382,6 +384,34 @@ class GeneratedBoardInstance {
         copperRepairEnabled = true;
     }
     boolean isCopperRepairEnabled() { return copperRepairEnabled; }
+
+    /**
+     * Declares which nets can be cut and the series switch that realizes each. Called once by the
+     * family before any simulator owns the board; every switch must be a canonical element.
+     */
+    void declareCopperCutLinks(Vector<CopperCutLink> links) {
+        if (!copperRepairEnabled || !copperCutLinks.isEmpty() || links == null || links.isEmpty())
+            throw new IllegalStateException("Copper cut links need copper repair and are declared once");
+        Vector<String> nets = new Vector<String>();
+        for (CopperCutLink link : links) {
+            if (link == null || !simulationElements.contains(link.getSwitch()) ||
+                    nets.contains(link.getNetId()) || board.getNet(link.getNetId()) == null ||
+                    board.getPad(link.getFirstPadId()) == null || board.getPad(link.getSecondPadId()) == null)
+                throw new IllegalArgumentException("Invalid copper cut link");
+            nets.add(link.getNetId());
+        }
+        copperCutLinks.addAll(links);
+    }
+    Vector<CopperCutLink> getCopperCutLinks() { return new Vector<CopperCutLink>(copperCutLinks); }
+
+    /** A registered player jumper wire may be absent from the live graph while it is desoldered. */
+    void noteJumperWire(CircuitElm wire) {
+        if (wire == null || !copperRepairEnabled || !simulationElements.contains(wire))
+            throw new IllegalArgumentException("Invalid jumper wire");
+        if (!jumperWires.contains(wire)) jumperWires.add(wire);
+    }
+    void forgetJumperWire(CircuitElm wire) { jumperWires.remove(wire); }
+    boolean isJumperWire(CircuitElm element) { return jumperWires.contains(element); }
     void bindCopperProjection(PcbConductorState.Projection projection) {
         if (!copperRepairEnabled || conductorState == null)
             throw new IllegalStateException("Copper repair is not enabled for this board");

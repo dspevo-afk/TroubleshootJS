@@ -3259,6 +3259,19 @@ state. Every committed change is journaled as `JUMPER` (`first pad`, `second pad
 `REMOVED`); `PlayerSessionState.replay` re-solders it through the same controller, the state signature already
 covers `PcbConductorState.encode` (`P02-CUTS/2`), and history reads "Soldered a repair jumper." Cuts are still
 refused at capture and restore, so saves carry jumpers only.
+E08 stage 5 (cuts): `CopperRepairController.cutTrace/restoreTrace` change a `TRACE` edge of the copper snapshot.
+A family declares `CopperCutLink`s on its `GeneratedBoardInstance` (net, series switch, two pads); the cracked-trace
+board lays each of its two crackable traces as a cut switch (next to the pad) in series with the hidden crack
+switch. A cut moves every link to the state the copper alone requires (open exactly when the net's copper, jumpers
+excluded, no longer joins the link's pads), so a cut of one of several branches leaves the solver closed and an edge
+of a net without a link is refused. `PcbConductorProjection.audit` counts a closed cut switch as copper,
+`GeneratedBoardVerifier` skips net-voltage equality for nets split by copper, and a desoldered jumper wire is a
+declared registered element (`GeneratedBoardInstance.noteJumperWire`). Journal kind `CUT` (edge id, `CUT` or
+`RESTORED`), history "Cut a trace.", and `requirePristineCopper` now only checks that copper belongs to the board.
+The player tool is `PcbWorkbenchController.handleCutClick` (armed from the Board view panel; the left button cuts the
+visible intact trace under the pointer or resolders the cut ring under it, the right button leaves the tool) using
+`PcbWorkbenchRenderer.findTraceEdgeAt/findCutMarkAt`, which only see copper of the viewed side; cut traces are drawn
+as two stubs and a ring.
 
 At settled runtime boundaries `PcbConductorProjection` audits actual CircuitJS
 post/wire islands against physical pad connectivity. Existing component, private

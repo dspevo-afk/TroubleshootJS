@@ -38,6 +38,9 @@ final class PcbConductorProjection {
         // joins its pads, so the crack's series switch counts as copper in this audit while
         // the solver itself keeps it open (and a jumper bypasses it).
         Set<CircuitElm> crackLinks = new HashSet<CircuitElm>();
+        // A cut link's series switch carries that net's copper: it joins its pads only while closed.
+        Set<CircuitElm> cutLinks = new HashSet<CircuitElm>();
+        for (CopperCutLink link : instance.getCopperCutLinks()) cutLinks.add(link.getSwitch());
         for (GeneratedFaultCandidate candidate : instance.getFaultCandidates()) {
             if (candidate.getFault().getType() == GeneratedFaultType.TRACE_CRACK)
                 crackLinks.addAll(candidate.getPrivateSimulationElements());
@@ -56,6 +59,8 @@ final class PcbConductorProjection {
         for (CircuitElm element : active) {
             if (excluded.contains(element) || instance.getExternalPowerBindings().isBackingElement(element)) continue;
             if (crackLinks.contains(element) && element.getPostCount() == 2)
+                union(parent,element.getNode(0),element.getNode(1));
+            else if (cutLinks.contains(element) && ((SwitchElm)element).position == 0)
                 union(parent,element.getNode(0),element.getNode(1));
             else if (element instanceof WireElm && element.getPostCount() == 2)
                 union(parent,element.getNode(0),element.getNode(1));

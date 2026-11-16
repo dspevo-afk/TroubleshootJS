@@ -96,6 +96,10 @@ final class PlayerSessionSave {
                 if (owner.compareTo(argument) >= 0) throw invalid("Jumper pads are not in canonical order");
                 if (!"SOLDERED".equals(result) && !"REMOVED".equals(result))
                     throw invalid("Invalid jumper result");
+            } else if ("CUT".equals(kind)) {
+                // E08: owner is the copper edge identity.
+                requireId(owner); requireEmpty(argument);
+                if (!"CUT".equals(result) && !"RESTORED".equals(result)) throw invalid("Invalid cut result");
             } else if ("SOURCE".equals(kind)) {
                 requireId(owner); connection(argument); requireLimitText(result);
             } else if ("RESET".equals(kind)) {

@@ -6795,6 +6795,7 @@ MouseOutHandler, MouseWheelHandler {
         if (isPcbWorkbenchVisible()) {
             cv.getElement().focus();
             if (pcbWorkbenchController.beginPan(e.getNativeButton(), e.isShiftKeyDown(), e.getX(), e.getY())) return;
+            if (pcbWorkbenchController.handleCutClick(e.getNativeButton(), e.getX(), e.getY())) return;
         }
 	// Conductive targets keep red/black probe priority; bodies remain selectable in meter modes.
 	if (instrumentController.isHandlingPointerInput()) {

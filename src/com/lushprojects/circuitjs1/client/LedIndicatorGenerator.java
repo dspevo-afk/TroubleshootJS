@@ -69,8 +69,11 @@ class LedIndicatorGenerator {
 
         SwitchElm connectorFaultSwitch = new SwitchElm(240, 160);
         connectorFaultSwitch.drag(272, 160);
-        // The trace-repair variant lays each crackable trace as a series switch instead of a wire.
-        CircuitElm vinTrace = traceRepair ? new SwitchElm(272, 160) : new WireElm(272, 160);
+        // The trace-repair variant lays each crackable trace as two series switches instead of a
+        // wire: the player's cut switch next to the pad, then the hidden crack.
+        SwitchElm vinCut = traceRepair ? new SwitchElm(272, 160) : null;
+        if (vinCut != null) vinCut.drag(288, 160);
+        CircuitElm vinTrace = traceRepair ? new SwitchElm(288, 160) : new WireElm(272, 160);
         vinTrace.drag(320, 160);
         WireElm r1Lead1Link = new WireElm(320, 160);
         r1Lead1Link.drag(400, 240);
@@ -84,7 +87,9 @@ class LedIndicatorGenerator {
         ResistorReplacementCatalog resistorCatalog = new ResistorReplacementCatalog();
         WireElm r1Lead2Link = new WireElm(512, 240);
         r1Lead2Link.drag(560, 160);
-        CircuitElm ledNodeTrace = traceRepair ? new SwitchElm(560, 160) : new WireElm(560, 160);
+        SwitchElm ledNodeCut = traceRepair ? new SwitchElm(560, 160) : null;
+        if (ledNodeCut != null) ledNodeCut.drag(576, 160);
+        CircuitElm ledNodeTrace = traceRepair ? new SwitchElm(576, 160) : new WireElm(560, 160);
         ledNodeTrace.drag(640, 160);
         WireElm ledAnodeLink = new WireElm(640, 160);
         ledAnodeLink.drag(688, 240);
@@ -112,10 +117,12 @@ class LedIndicatorGenerator {
         elements.add(supply);
         elements.add(isolationSwitch);
         elements.add(connectorFaultSwitch);
+        if (vinCut != null) elements.add(vinCut);
         elements.add(vinTrace);
         elements.add(r1Lead1Link);
         elements.add(resistor);
         elements.add(r1Lead2Link);
+        if (ledNodeCut != null) elements.add(ledNodeCut);
         elements.add(ledNodeTrace);
         elements.add(ledAnodeLink);
         elements.add(ledFaultIsolation);
@@ -241,7 +248,8 @@ class LedIndicatorGenerator {
         BoardSimulationBindings bindings = board.getSimulationBindings();
         bindings.bindPad("J1.1", new CircuitPostMeasurementEndpoint(connectorFaultSwitch, 1));
         bindings.bindPad("R1.1", new CircuitPostMeasurementEndpoint(vinTrace, 1));
-        bindings.bindPad("R1.2", new CircuitPostMeasurementEndpoint(ledNodeTrace, 0));
+        bindings.bindPad("R1.2", new CircuitPostMeasurementEndpoint(
+            ledNodeCut != null ? ledNodeCut : ledNodeTrace, 0));
         bindings.bindPad("LED1.A", new CircuitPostMeasurementEndpoint(ledNodeTrace, 1));
         bindings.bindPad("LED1.K", new CircuitPostMeasurementEndpoint(ground, 0));
         bindings.bindPad("J1.2", new CircuitPostMeasurementEndpoint(ground, 0));
@@ -265,7 +273,7 @@ class LedIndicatorGenerator {
         String description = "Generated LED indicator, seed " + seed + ", " + supplyVoltage +
             " V";
         connectionBindings.declareConnectorHarness("J1", connectorFaultSwitch, 1, supply, 0);
-        return new GeneratedBoardInstance(board, elements, seed, familyId,
+        GeneratedBoardInstance generated = new GeneratedBoardInstance(board, elements, seed, familyId,
             variantId, description, componentBindings, powerBindings,
             connectionBindings, behaviorContract,
             ProceduralPcbLayout.generate(board, seed, familyId),
@@ -277,6 +285,14 @@ class LedIndicatorGenerator {
             physicalRuntime, null, false, faultCandidates, null,
             traceRepair ? new LedTraceRepairDiagnosticProvider(seed) :
                 new LedIndicatorDiagnosticProvider(seed));
+        if (traceRepair) {
+            // Only these two nets have a solver link, so only their traces can be cut.
+            Vector<CopperCutLink> links = new Vector<CopperCutLink>();
+            links.add(new CopperCutLink("VIN", vinCut, "J1.1", "R1.1"));
+            links.add(new CopperCutLink("LED_NODE", ledNodeCut, "R1.2", "LED1.A"));
+            generated.declareCopperCutLinks(links);
+        }
+        return generated;
     }
 
     private TroubleshootBoard createBoard(String familyId) {

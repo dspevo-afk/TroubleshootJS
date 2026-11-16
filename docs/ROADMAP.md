@@ -49,12 +49,12 @@ None of them is an all-seeds or all-hosts guarantee.
 
 ### In progress and parked
 
-**E08 · Player jumpers, copper cuts and restoration.** **In progress (started 2026-11-15).** Delivered, in the owner's
-LED slice: the "Cracked-trace indicator" family (hidden hairline crack in one of two traces), a player jumper
-tool in the Board view panel with drawn jumpers, saves and replay that carry jumpers, and wrong jumpers with real
-electrical consequences. Still to build: the cut tool and copper restoration (the model and save format refuse
-cuts; a trace needs a declared solver link), a drag-to-place jumper and trace hit-testing, and any family beyond
-the LED board. Details: [E08 evidence](task-evidence/E08/README.md).
+**E08 · Player jumpers, copper cuts and restoration.** **Delivered in the owner's LED slice (2026-11-15).** The
+"Cracked-trace indicator" family (hidden hairline crack in one of two traces), a player jumper tool and a click cut
+tool (with resoldering) in the Board view panel, drawn jumpers and cuts, saves and replay that carry both, and
+wrong jumpers with real electrical consequences. Not built, so the full card (every family, any net) is still open:
+cut links for other nets and families, a drag-to-place jumper, and a family with a cuttable ground. Details:
+[E08 evidence](task-evidence/E08/README.md).
 
 **Q100 · 100-part procedural board.** **Parked on 2026-11-12 by the project lead.** Reopen it only
 as a scoped task to build a large-board routing policy and envelope, not as more diagnostics.
@@ -96,9 +96,9 @@ In preferred order. Each needs its own authorization.
    (owner, 2026-11-13); bottom-side parts wait for SMD packages; see
    [board-realism](task-evidence/board-realism/README.md).
 3. **Content the alpha is missing.** E07 (555 timer board) is done. E08
-   has its jumper repair (LED slice); trace cuts and physical restoration are
-   still open and change the save format further. U09 (two-channel scope) can
-   build on the E07 timer boards.
+   has its jumper repair and trace cuts on the LED slice; cut links for other
+   families are still open. U09 (two-channel scope) can build on the E07
+   timer boards.
 4. **Later lanes** enter through content that consumes them: E09–E14, U10–U12,
    MCU-1/2, IMPORT-1 – IMPORT-5, the X series, then REL-1.
 

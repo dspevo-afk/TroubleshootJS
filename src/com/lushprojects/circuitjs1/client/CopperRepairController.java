@@ -13,8 +13,12 @@ import java.util.TreeSet;
  * generated runtime element and inserted in canonical order, so the generated-runtime
  * invariant and the physical/solver island audit treat it like any other board copper.
  * A removed jumper keeps its registration and is re-inserted when the same pad pair is
- * soldered again, so a pad pair never owns two elements. Cut edges are refused until a family
- * declares the solver link a given trace edge realizes.</p>
+ * soldered again, so a pad pair never owns two elements.</p>
+ *
+ * <p>A cut or restored trace edge moves the series switch of the net's declared
+ * {@link CopperCutLink}: the switch is open exactly when the net's copper (jumpers excluded, they
+ * are separate wires) no longer joins the link's two pads. Edges of nets without a link are
+ * refused.</p>
  */
 final class CopperRepairController implements PcbConductorState.Projection {
     private final CirSim sim;
@@ -62,10 +66,58 @@ final class CopperRepairController implements PcbConductorState.Projection {
             jumper.firstPad, jumper.secondPad, result);
     }
 
+    /** Cuts a visible trace edge; false when it is already cut. */
+    boolean cutTrace(String edgeId) { return changeCut(edgeId, true); }
+
+    /** Re-solders a cut edge; false when it is intact. */
+    boolean restoreTrace(String edgeId) { return changeCut(edgeId, false); }
+
+    private boolean changeCut(String edgeId, boolean cut) {
+        modifications.requireSafeMutation();
+        modifications.requireDetachmentReady();
+        PcbConductorGraph.Snapshot current = instance.getCurrentConductorSnapshot();
+        if (current.getCutEdgeIds().contains(edgeId) == cut) return false;
+        instance.replaceCopper(current, current.withCut(edgeId, cut));
+        instance.getPhysicalBoardRuntime().getSessionHistory().record(sim, "CUT", edgeId, "",
+            cut ? "CUT" : "RESTORED");
+        modifications.finishMutation(true);
+        return true;
+    }
+
+    private CopperCutLink linkForNet(String netId) {
+        for (CopperCutLink link : instance.getCopperCutLinks())
+            if (link.getNetId().equals(netId)) return link;
+        return null;
+    }
+
+    /** The copper alone, as a snapshot without jumpers. */
+    private static boolean copperJoins(PcbConductorGraph.Snapshot snapshot, CopperCutLink link) {
+        return new PcbConductorGraph.Snapshot(snapshot.getGraph(), snapshot.getCutEdgeIds())
+            .padsConnected(link.getFirstPadId(), link.getSecondPadId());
+    }
+
+    private PcbConductorState.Prepared prepareCut(PcbConductorGraph.Snapshot before,
+            PcbConductorGraph.Snapshot next) {
+        TreeSet<String> changed = new TreeSet<String>(before.getCutEdgeIds());
+        changed.addAll(next.getCutEdgeIds());
+        TreeSet<String> same = new TreeSet<String>(before.getCutEdgeIds());
+        same.retainAll(next.getCutEdgeIds());
+        changed.removeAll(same);
+        if (changed.size() != 1) throw new IllegalStateException("One trace change per copper mutation");
+        PcbConductorGraph.Edge edge = next.getGraph().getEdges().get(changed.first());
+        if (edge == null || linkForNet(edge.netId) == null)
+            throw new BoardModificationRejectedException("This trace cannot be cut on this board");
+        return new CutChange(next);
+    }
+
     public PcbConductorState.Prepared prepare(PcbConductorGraph.Snapshot before,
             PcbConductorGraph.Snapshot next) {
-        if (!before.getCutEdgeIds().equals(next.getCutEdgeIds()))
-            throw new BoardModificationRejectedException("This trace cannot be cut on this board");
+        boolean cutsChanged = !before.getCutEdgeIds().equals(next.getCutEdgeIds());
+        if (cutsChanged) {
+            if (!jumperIds(before).equals(jumperIds(next)))
+                throw new IllegalStateException("One copper change per mutation");
+            return prepareCut(before, next);
+        }
         TreeSet<String> prior = jumperIds(before), wanted = jumperIds(next);
         TreeSet<String> added = new TreeSet<String>(wanted), removed = new TreeSet<String>(prior);
         added.removeAll(prior); removed.removeAll(wanted);
@@ -127,6 +179,7 @@ final class CopperRepairController implements PcbConductorState.Projection {
             if (solder) {
                 if (!instance.ownsRuntimeSimulationElement(wire)) {
                     instance.registerRuntimeSimulationElement(wire);
+                    instance.noteJumperWire(wire);
                     registered = true;
                 }
                 wires.put(id, wire);
@@ -152,6 +205,7 @@ final class CopperRepairController implements PcbConductorState.Projection {
             if (solder) {
                 modifications.removeAllOccurrences(wire);
                 if (registered) {
+                    instance.forgetJumperWire(wire);
                     instance.unregisterRuntimeSimulationElement(wire);
                     wires.remove(id);
                     registered = false;
@@ -159,6 +213,35 @@ final class CopperRepairController implements PcbConductorState.Projection {
             } else {
                 modifications.insertInCanonicalOrder(wire);
             }
+        }
+    }
+
+    /** Moves every declared link to the state the new copper requires, remembering the old one. */
+    private final class CutChange implements PcbConductorState.Prepared {
+        private final PcbConductorGraph.Snapshot target;
+        private java.util.Vector<Boolean> previous;
+
+        CutChange(PcbConductorGraph.Snapshot target) { this.target = target; }
+
+        public void apply() {
+            previous = new java.util.Vector<Boolean>();
+            for (CopperCutLink link : instance.getCopperCutLinks()) previous.add(Boolean.valueOf(link.isOpen()));
+            for (CopperCutLink link : instance.getCopperCutLinks())
+                link.setOpen(!copperJoins(target, link));
+        }
+
+        public void verify(PcbConductorGraph.Snapshot expected) {
+            for (CopperCutLink link : instance.getCopperCutLinks())
+                if (link.isOpen() == copperJoins(expected, link))
+                    throw new IllegalStateException("Cut link disagrees with the copper state: " + link.getNetId());
+            modifications.verifyStructuralState();
+        }
+
+        public void rollback() {
+            if (previous == null) return;
+            java.util.Vector<CopperCutLink> links = instance.getCopperCutLinks();
+            for (int i = 0; i < links.size(); i++) links.get(i).setOpen(previous.get(i).booleanValue());
+            previous = null;
         }
     }
 }

@@ -46,6 +46,8 @@ class PcbWorkbenchController implements WorkbenchCapabilityContext {
     private final VerticalPanel viewPanel = new VerticalPanel();
     private final Label viewFeedback = new Label();
     private final Label jumperStatus = new Label();
+    private boolean cutMode;
+    private Button cutButton;
     private JavaScriptObject viewListeners;
     private JavaScriptObject viewFrame;
     private int viewFrameRequests, viewFramesPresented, viewFramesSkipped;
@@ -610,6 +612,58 @@ class PcbWorkbenchController implements WorkbenchCapabilityContext {
         jumperStatus.getElement().setAttribute("role", "status");
         viewPanel.add(jumperStatus);
         refreshJumperStatus();
+        viewPanel.add(styledLabel("Cut tool", "tsj-component-title"));
+        viewPanel.add(new Label("Switch the board off and view the copper side. With the tool on, click a trace " +
+            "to cut it, or a cut mark to resolder it. Right-click leaves the tool."));
+        cutButton = viewButton(cutMode ? "Stop cutting" : "Cut trace tool", new Runnable() {
+            public void run() { setCutMode(!cutMode); }});
+        viewPanel.add(cutButton);
+    }
+
+    /** A copper change refused by its owner arrives wrapped by the transactional state. */
+    private static String copperRefusal(IllegalStateException failure, String action, String fallback) {
+        Throwable cause = failure instanceof BoardModificationRejectedException ? failure :
+            failure.getCause() instanceof BoardModificationRejectedException ? failure.getCause() : null;
+        if (cause == null || cause.getMessage() == null) return fallback;
+        return cause.getMessage().startsWith("Board modification") ?
+            "Switch the board off before " + action + "." : cause.getMessage();
+    }
+
+    private void setCutMode(boolean on) {
+        cutMode = on;
+        if (cutButton != null) cutButton.setText(on ? "Stop cutting" : "Cut trace tool");
+        viewFeedback.setText(on ? "Cut tool on: click a trace to cut it, or a cut mark to resolder it." : "");
+    }
+
+    /**
+     * With the cut tool on, the left button cuts the intact trace under the pointer or resolders
+     * the cut under it, and the right button leaves the tool. Returns true when the click is used.
+     */
+    boolean handleCutClick(int button, int x, int y) {
+        if (!cutMode) return false;
+        if (!isCurrentPhysicalActionable()) return false;
+        if (button == NativeEvent.BUTTON_RIGHT) { setCutMode(false); return true; }
+        if (button != NativeEvent.BUTTON_LEFT) return false;
+        CopperRepairController repair = modifications.getCopperRepair();
+        if (repair == null) return false;
+        if (!sim.getBoardPowerController().isElectricallyUnpowered()) {
+            viewFeedback.setText("Switch the board off before cutting."); return true;
+        }
+        renderer.updateProjection();
+        try {
+            String cutMark = renderer.findCutMarkAt(x, y);
+            if (cutMark != null) {
+                viewFeedback.setText(repair.restoreTrace(cutMark) ? "Cut resoldered." : "That trace is already joined.");
+            } else {
+                String edge = renderer.findTraceEdgeAt(x, y);
+                if (edge == null) viewFeedback.setText("No visible trace there. View the copper side to reach it.");
+                else viewFeedback.setText(repair.cutTrace(edge) ? "Trace cut." : "That trace is already cut.");
+            }
+        } catch (IllegalStateException failed) {
+            viewFeedback.setText(copperRefusal(failed, "cutting", "That cut could not be made."));
+        }
+        sim.repaint(); viewChanged();
+        return true;
     }
 
     private ListBox jumperPadList(String label, Vector<String> ids) {
@@ -654,11 +708,8 @@ class PcbWorkbenchController implements WorkbenchCapabilityContext {
             boolean changed = solder ? repair.addJumper(first, second) : repair.removeJumper(first, second);
             viewFeedback.setText(changed ? (solder ? "Jumper soldered." : "Jumper removed.") :
                 (solder ? "Those terminals already have a jumper." : "There is no jumper between those terminals."));
-        } catch (BoardModificationRejectedException refused) {
-            viewFeedback.setText(refused.getMessage().startsWith("Board modification") ?
-                "Switch the board off before soldering." : refused.getMessage());
         } catch (IllegalStateException failed) {
-            viewFeedback.setText("That jumper could not be changed.");
+            viewFeedback.setText(copperRefusal(failed, "soldering", "That jumper could not be changed."));
         }
         refreshJumperStatus();
         sim.repaint();

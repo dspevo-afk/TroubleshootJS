@@ -287,6 +287,13 @@ final class PlayerSessionState {
                 modifications.liftLead(operation.owner, operation.argument);
             requireChanged(changed); return;
         }
+        if ("CUT".equals(kind)) {
+            CopperRepairController repair = modifications.getCopperRepair();
+            if (repair == null) throw invalid("Session cut has no copper repair on this board");
+            requireChanged("CUT".equals(operation.result) ? repair.cutTrace(operation.owner) :
+                repair.restoreTrace(operation.owner));
+            return;
+        }
         if ("JUMPER".equals(kind)) {
             CopperRepairController repair = modifications.getCopperRepair();
             if (repair == null) throw invalid("Session jumper has no copper repair on this board");
@@ -373,12 +380,11 @@ final class PlayerSessionState {
         return sim.getGeneratedBoardInstance();
     }
 
-    /** Jumpers are saved (as journal operations and in the state signature); cuts are not yet. */
+    /** Cuts and jumpers are saved as journal operations and in the state signature. */
     private static void requirePristineCopper(GeneratedBoardInstance owner) {
         PcbConductorGraph.Snapshot copper = owner.getCurrentConductorSnapshot();
-        if (copper == null || copper.getGraph() != owner.getPristineConductorGraph() ||
-                !copper.getCutEdgeIds().isEmpty())
-            throw invalid("Session format does not support live copper cuts");
+        if (copper == null || copper.getGraph() != owner.getPristineConductorGraph())
+            throw invalid("Session copper does not belong to this board's realization");
     }
 
     private static Vector<PlayerSessionSave.Source> sources(GeneratedBoardInstance owner) {

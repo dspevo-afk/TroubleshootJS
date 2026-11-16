@@ -155,6 +155,7 @@ class PcbWorkbenchRenderer implements PhysicalProbeProjection, CopperProbeProjec
                 graphics.drawLine(entry.firstX,entry.firstY,entry.secondX,entry.secondY);
             }
         }
+        drawCutTraces(graphics, copper);
         graphics.setLineWidth(1);
         for (PcbPadPlacement pad : layout.getPads())
             drawPad(graphics, pad);
@@ -183,6 +184,79 @@ class PcbWorkbenchRenderer implements PhysicalProbeProjection, CopperProbeProjec
         }
         drawRequiredLabels(graphics, deferredProviderText, labelObstacles);
         drawJumpers(graphics, copper);
+    }
+
+    /** The copper surface of a cut edge, when the viewing side shows that copper. */
+    private PcbConductorGraph.Surface visibleCutSurface(PcbConductorGraph graph, String edgeId) {
+        for (PcbConductorGraph.Surface surface : graph.getSurfaces())
+            if (edgeId.equals(surface.edgeId) && surface.canProbe(viewingFace)) return surface;
+        return null;
+    }
+
+    private Point cutEnd(PcbConductorGraph.Edge edge, boolean first, PcbConductorGraph graph) {
+        PcbConductorGraph.Junction junction = graph.getJunctions().get(first ? edge.first : edge.second);
+        return new Point(screenX(junction.x), screenY(junction.y));
+    }
+
+    /**
+     * A cut trace keeps a stub of copper at each end and a ring where the gap is, which is also
+     * the target a player clicks to resolder it. Only copper visible from this side is drawn.
+     */
+    private void drawCutTraces(Graphics graphics, PcbConductorGraph.Snapshot copper) {
+        for (String edgeId : copper.getCutEdgeIds()) {
+            PcbConductorGraph.Surface surface = visibleCutSurface(copper.getGraph(), edgeId);
+            if (surface == null) continue;
+            PcbConductorGraph.Edge edge = copper.getGraph().getEdges().get(edgeId);
+            Point a = cutEnd(edge, true, copper.getGraph()), b = cutEnd(edge, false, copper.getGraph());
+            int width = Math.max(1, scaleInt(edge.getWidth()));
+            double dx = b.x - a.x, dy = b.y - a.y;
+            int ax = a.x + (int) Math.round(dx * .38), ay = a.y + (int) Math.round(dy * .38);
+            int bx = b.x - (int) Math.round(dx * .38), by = b.y - (int) Math.round(dy * .38);
+            graphics.setColor(WorkbenchVisualTheme.COPPER);
+            graphics.setLineWidth(width);
+            graphics.drawLine(a.x, a.y, ax, ay);
+            graphics.drawLine(b.x, b.y, bx, by);
+            int mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, radius = Math.max(5, width);
+            graphics.setColor(new Color(240, 130, 60));
+            graphics.fillOval(mx - radius, my - radius, radius * 2, radius * 2);
+            graphics.setColor(WorkbenchVisualTheme.BOARD);
+            graphics.fillOval(mx - radius + 2, my - radius + 2, radius * 2 - 4, radius * 2 - 4);
+        }
+        graphics.setLineWidth(1);
+    }
+
+    private static double distanceToSegment(int px, int py, int x1, int y1, int x2, int y2) {
+        double dx = x2 - x1, dy = y2 - y1, lengthSquared = dx * dx + dy * dy;
+        double t = lengthSquared == 0 ? 0 : Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lengthSquared));
+        double cx = x1 + t * dx - px, cy = y1 + t * dy - py;
+        return Math.sqrt(cx * cx + cy * cy);
+    }
+
+    /** The visible, intact trace edge under a screen point, or null (hidden copper cannot be hit). */
+    String findTraceEdgeAt(int x, int y) {
+        PcbConductorGraph.Snapshot copper = instance.getCurrentConductorSnapshot();
+        String best = null; double bestDistance = Double.MAX_VALUE;
+        for (PcbCopperViewCache.Entry entry : copperView.entries(copper, projection, viewingFace,
+                PcbCopperViewCache.POLICY_VERSION)) {
+            if (entry.surface.edgeId == null) continue;
+            double distance = distanceToSegment(x, y, entry.firstX, entry.firstY, entry.secondX, entry.secondY);
+            double tolerance = Math.max(6, scaleInt(entry.traceWidth) / 2 + 4);
+            if (distance <= tolerance && distance < bestDistance) { best = entry.surface.edgeId; bestDistance = distance; }
+        }
+        return best;
+    }
+
+    /** The cut edge whose ring is under a screen point, or null. */
+    String findCutMarkAt(int x, int y) {
+        PcbConductorGraph.Snapshot copper = instance.getCurrentConductorSnapshot();
+        for (String edgeId : copper.getCutEdgeIds()) {
+            if (visibleCutSurface(copper.getGraph(), edgeId) == null) continue;
+            PcbConductorGraph.Edge edge = copper.getGraph().getEdges().get(edgeId);
+            Point a = cutEnd(edge, true, copper.getGraph()), b = cutEnd(edge, false, copper.getGraph());
+            double dx = (a.x + b.x) / 2.0 - x, dy = (a.y + b.y) / 2.0 - y;
+            if (Math.sqrt(dx * dx + dy * dy) <= Math.max(12, scaleInt(edge.getWidth()) + 6)) return edgeId;
+        }
+        return null;
     }
 
     /**

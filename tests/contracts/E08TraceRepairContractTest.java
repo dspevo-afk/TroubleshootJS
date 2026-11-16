@@ -135,6 +135,92 @@ public final class E08TraceRepairContractTest {
                         check(repair.removeJumper(wrong[0], wrong[1]), "the wrong jumper is desoldered");
                         settle(sim, owner);
                     }
+
+                    // Cuts: only a net with a declared solver link can be cut, and the cut really opens it.
+                    CopperCutLink target = null;
+                    for (CopperCutLink link : owner.getCopperCutLinks())
+                        if (!link.getFirstPadId().equals(crack.getFirstPadId())) target = link;
+                    check(target != null && owner.getCopperCutLinks().size() == 2, "two cuttable nets: " + seed);
+                    final String edgeId = separatingTraceEdge(owner, target);
+                    final String groundEdge = firstTraceEdge(owner, "GND");
+                    check(edgeId != null && groundEdge != null, "traces exist on the cut and ground nets");
+                    final String intactSignature = PlayerSessionState.semanticSignature(sim);
+                    final PcbConductorGraph.Snapshot intact = owner.getCurrentConductorSnapshot();
+                    final Vector<CircuitElm> intactGraph = new Vector<CircuitElm>(sim.elmList);
+                    boolean groundRefused = false;
+                    try { repair.cutTrace(groundEdge); }
+                    catch (IllegalStateException expected) {
+                        groundRefused = expected.getCause() instanceof BoardModificationRejectedException;
+                    }
+                    check(groundRefused, "the shared ground has no solver link: " + seed);
+                    check(owner.getCurrentConductorSnapshot() == intact && sim.elmList.equals(intactGraph),
+                        "a refused cut changes neither the state nor the graph: " + seed);
+                    check(repair.cutTrace(edgeId), "a trace is cut: " + seed);
+                    settle(sim, owner);
+                    check(!repair.cutTrace(edgeId), "an already cut trace is not cut twice");
+                    check(owner.getCurrentConductorSnapshot().getCutEdgeIds().contains(edgeId) &&
+                            !owner.getCurrentConductorSnapshot().padsConnected(target.getFirstPadId(), target.getSecondPadId()),
+                        "the copper state records the cut and separates the pads");
+                    double openCut = measure(sim, owner, target.getFirstPadId(), target.getSecondPadId());
+                    check(openCut > ResistanceInstrumentMode.MAX_RESISTANCE,
+                        "a cut trace reads open across its pads: " + openCut + " seed " + seed);
+                    check(PcbConductorProjection.audit(owner, sim.elmList).pads == 6,
+                        "the audit follows the cut: " + seed);
+                    GeneratedRuntimeInvariant.verify(sim, owner, modifications, sim.elmList);
+                    sim.getBoardPowerController().setState(BoardPowerState.POWERED);
+                    owner.getPhysicalBoardRuntime().onBoardPowerStateChanged(BoardPowerState.POWERED);
+                    settle(sim, owner);
+                    GeneratedBoardVerifier.verify(owner, BoardPowerState.POWERED, modifications, sim.elmList, false);
+                    sim.getBoardPowerController().setState(BoardPowerState.UNPOWERED);
+                    owner.getPhysicalBoardRuntime().onBoardPowerStateChanged(BoardPowerState.UNPOWERED);
+                    settle(sim, owner);
+                    Vector<PlayerSessionSave.Operation> cutJournal =
+                        owner.getPhysicalBoardRuntime().getSessionHistory().operations();
+                    PlayerSessionSave cutSave = PlayerSessionState.capture(sim,
+                        PlayerLaunchRequest.parse("tsj-alpha/7/EASY/LED_TRACE_REPAIR/" + seed), cutJournal, "contract");
+                    check(PlayerSessionSave.parse(cutSave.encode()).encode().equals(cutSave.encode()) &&
+                            cutJournal.lastElement().kind.equals("CUT") &&
+                            cutJournal.lastElement().owner.equals(edgeId) &&
+                            !cutSave.stateSignature.equals(intactSignature),
+                        "a cut is journaled, saved and changes the state signature: " + seed);
+                    // A jumper bypasses the cut; the audit counts the jumper, not the copper.
+                    check(repair.addJumper(target.getFirstPadId(), target.getSecondPadId()),
+                        "a jumper across a cut is soldered");
+                    settle(sim, owner);
+                    check(measure(sim, owner, target.getFirstPadId(), target.getSecondPadId()) < .01,
+                        "the jumper bypasses the cut: " + seed);
+                    check(PcbConductorProjection.audit(owner, sim.elmList).pads == 6,
+                        "the audit follows a jumper across a cut: " + seed);
+                    check(repair.removeJumper(target.getFirstPadId(), target.getSecondPadId()),
+                        "the bypass is removed");
+                    settle(sim, owner);
+                    check(repair.restoreTrace(edgeId), "the cut is resoldered: " + seed);
+                    settle(sim, owner);
+                    check(!repair.restoreTrace(edgeId), "an intact trace is not resoldered twice");
+                    check(measure(sim, owner, target.getFirstPadId(), target.getSecondPadId()) < .01,
+                        "a resoldered trace conducts again: " + seed);
+                    // A cut that leaves another copper path keeps the net joined, in copper and in the solver.
+                    for (PcbConductorGraph.Edge other : owner.getPristineConductorGraph().getEdges().values()) {
+                        if (other.kind != PcbConductorGraph.Kind.TRACE || !other.netId.equals(target.getNetId()) ||
+                                other.id.equals(edgeId) ||
+                                intact.withCut(other.id, true).padsConnected(target.getFirstPadId(), target.getSecondPadId()) == false)
+                            continue;
+                        check(repair.cutTrace(other.id), "a redundant edge is cut: " + seed);
+                        settle(sim, owner);
+                        check(owner.getCurrentConductorSnapshot().padsConnected(target.getFirstPadId(), target.getSecondPadId()) &&
+                                measure(sim, owner, target.getFirstPadId(), target.getSecondPadId()) < .01 &&
+                                PcbConductorProjection.audit(owner, sim.elmList).pads == 6,
+                            "cutting one of several branches keeps the net joined: " + seed);
+                        check(repair.restoreTrace(other.id), "the redundant edge is resoldered");
+                        settle(sim, owner);
+                        break;
+                    }
+                    // The state signature also carries service time, which the powered check advanced,
+                    // so the copper encoding is the exact intact-state comparison.
+                    check(PcbConductorState.encode(owner.getCurrentConductorSnapshot()).equals(
+                            PcbConductorState.encode(intact)),
+                        "cut and restore return to the intact copper state: " + seed);
+                    GeneratedRuntimeInvariant.verify(sim, owner, modifications, sim.elmList);
                 } finally {
                     sim.generatedBoardInstance = null; sim.boardModificationController = null;
                     sim.a01MeasurementRunning = false;
@@ -149,6 +235,22 @@ public final class E08TraceRepairContractTest {
             CircuitElm.sim = prior; CirSim.theSim = singleton;
         }
         System.out.println("PASS: E08 trace repair contracts assertions=" + assertions);
+    }
+
+    /** A trace edge of the link's net whose cut really separates the link's two pads. */
+    private static String separatingTraceEdge(GeneratedBoardInstance owner, CopperCutLink link) {
+        PcbConductorGraph.Snapshot pristine = owner.getPristineConductorGraph().pristine();
+        for (PcbConductorGraph.Edge edge : owner.getPristineConductorGraph().getEdges().values())
+            if (edge.kind == PcbConductorGraph.Kind.TRACE && edge.netId.equals(link.getNetId()) &&
+                    !pristine.withCut(edge.id, true).padsConnected(link.getFirstPadId(), link.getSecondPadId()))
+                return edge.id;
+        return null;
+    }
+
+    private static String firstTraceEdge(GeneratedBoardInstance owner, String netId) {
+        for (PcbConductorGraph.Edge edge : owner.getPristineConductorGraph().getEdges().values())
+            if (edge.kind == PcbConductorGraph.Kind.TRACE && edge.netId.equals(netId)) return edge.id;
+        return null;
     }
 
     private static double measure(MeterSim sim, GeneratedBoardInstance owner, String redPad, String blackPad) {
