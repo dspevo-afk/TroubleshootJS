@@ -21,8 +21,10 @@ final class Timer555FamilyState implements GeneratedBoardFamilyState {
             }));
         retestProfile = new GeneratedCustomerRetestProfile(
             "TIMER_555_CUSTOMER_RETEST",
-            triggered ? "Power-cycle the board, press START once and time the output pulse." :
-                "Power-cycle the board and time the flashing output.",
+            triggered ? "Power-cycle the board, press START once and time the output pulse. " +
+                    "A good board holds it for about half a second." :
+                "Power-cycle the board and time the flashing output. A good board flashes about " +
+                    "twice a second.",
             "Board Power OFF, then ON.",
             triggered ? "One momentary START press after power-up." : "No external input transition.",
             "The timer output driving the indicator.",

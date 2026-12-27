@@ -12,7 +12,8 @@ final class RcDelayFamilyState implements GeneratedBoardFamilyState {
             throw new IllegalArgumentException("Missing RC temporal behavior");
         this.temporal = temporal;
         retestProfile = new GeneratedCustomerRetestProfile(
-            "RC_DELAY_CUSTOMER_RETEST", "Power the board ON, then power-cycle and observe the delayed output.",
+            "RC_DELAY_CUSTOMER_RETEST", "Power the board ON, then power-cycle and observe the delayed output. A good board " +
+            "brings it up gradually, fully on within about a second.",
             "Board Power OFF, then ON; stored energy must be safely discharged first.",
             "No external input transition.", "Delayed RC output behavior.",
             "One real power cycle with the existing temporal profile.",
