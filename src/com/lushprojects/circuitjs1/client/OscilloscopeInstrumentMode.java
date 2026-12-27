@@ -188,9 +188,19 @@ final class OscilloscopeInstrumentMode extends AbstractInstrumentModeStrategy {
     }
 
     private SignalMeasurementAnalysis.Policy policy() {
-        double time = timePerDivision();
-        return new SignalMeasurementAnalysis.Policy(16, time * 4, time * .5,
-            1 / (time * 4), CirSim.VOLTAGE_MEASUREMENT_MAXIMUM_ABS, 1e-6, trigger);
+        return policyForContract(timePerDivision(), trigger);
+    }
+
+    /**
+     * The timebase sets how much history and how fine a sample spacing are
+     * needed. It declares no input bandwidth: the solver samples are the
+     * signal, and the sample-spacing (Nyquist) check already rejects aliasing.
+     * A limit tied to time/div hid 60 Hz mains at 5 ms/div.
+     */
+    static SignalMeasurementAnalysis.Policy policyForContract(double timePerDivision,
+            SignalMeasurementAnalysis.Trigger trigger) {
+        return new SignalMeasurementAnalysis.Policy(16, timePerDivision * 4, timePerDivision * .5,
+            Double.NaN, CirSim.VOLTAGE_MEASUREMENT_MAXIMUM_ABS, 1e-6, trigger);
     }
 
     private String displayText() {

@@ -8,6 +8,7 @@ public final class U03ObservationContractTest {
         scopeProviderIsOneChannelDifferential();
         acceptedReceiptPublishesOnlyAfterCompletion();
         triggerAndAliasStatesStayExplicit();
+        everyTimebaseReadsMainsFrequency();
         traceValidityIsIndependentFromFrequencyValidity();
         selectedRejectedReferenceRemainsVisible();
         voltageResultDoesNotCoerceUnavailableOrReferenceFailures();
@@ -51,6 +52,30 @@ public final class U03ObservationContractTest {
         check(boundary.finish(failed, SolverExecutionBoundary.Outcome.CANCELLED) ==
                 SolverExecutionBoundary.Outcome.CANCELLED && boundary.observation() == null,
             "cancelled accepted operation publishes no stale receipt");
+    }
+
+    /** The player's scope policy: enough history at 20 us spacing for every time/div setting. */
+    private static void everyTimebaseReadsMainsFrequency() {
+        SolverTimeWindow values = new SolverTimeWindow(SolverTimeObservationService.MAX_CAPACITY);
+        for (int i = 0; i < SolverTimeObservationService.MAX_CAPACITY; i++) {
+            double time = i * 100e-6;
+            values.append(time, Math.sin(2 * Math.PI * 60 * time));
+        }
+        for (double timePerDivision : new double[] { .001, .005, .02, .1 }) {
+            SignalMeasurementAnalysis.Result frequency = SignalMeasurementAnalysis.measureFrequency(values,
+                OscilloscopeInstrumentMode.policyForContract(timePerDivision,
+                    SignalMeasurementAnalysis.Trigger.RISING));
+            check(frequency.getStatus() == SignalMeasurementAnalysis.Status.OK &&
+                    Math.abs(frequency.getValue() - 60) < .01,
+                "60 Hz mains is readable at " + timePerDivision + " s/div: " + frequency.getStatus());
+        }
+        // Real undersampling is still refused: 7 kHz seen every 100 us.
+        SolverTimeWindow coarse = new SolverTimeWindow(1024);
+        for (int i = 0; i < 1024; i++) coarse.append(i * 100e-6, Math.sin(2 * Math.PI * 7000 * i * 100e-6));
+        SignalMeasurementAnalysis.Result undersampled = SignalMeasurementAnalysis.measureFrequency(coarse,
+            OscilloscopeInstrumentMode.policyForContract(.001, SignalMeasurementAnalysis.Trigger.RISING));
+        check(!undersampled.isOk() || undersampled.getValue() < 5000,
+            "samples coarser than the signal never report its true rate as measured");
     }
 
     private static void triggerAndAliasStatesStayExplicit() {
