@@ -1269,7 +1269,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
             $smallFamilies = @('LED_INDICATOR', 'DIODE_PROTECTED_INDICATOR',
                 'PARALLEL_DUAL_INDICATOR', 'RC_DELAY', 'TIMER_555', 'NPN_LOW_SIDE_SWITCH',
                 'NMOS_LOW_SIDE_SWITCH', 'RELAY_OUTPUT', 'SENSOR_CONTROL',
-                'RB15_CONTROL', 'LED_TRACE_REPAIR', 'COMPOSED_CONTROLLED_INDICATOR')
+                'RB15_CONTROL', 'LED_INDICATOR_B', 'COMPOSED_CONTROLLED_INDICATOR')
             $physicalGroups = @(
                 @{ Args = @('--small-catalog'); Families = $smallFamilies; Budget = 180000 },
                 @{ Args = @('--family', 'RB30_CONTROL'); Families = @('RB30_CONTROL'); Budget = 600000 },
@@ -1332,7 +1332,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
             $expectedFamilies = @('LED_INDICATOR', 'DIODE_PROTECTED_INDICATOR',
                 'PARALLEL_DUAL_INDICATOR', 'RC_DELAY', 'TIMER_555', 'NPN_LOW_SIDE_SWITCH',
                 'NMOS_LOW_SIDE_SWITCH', 'RELAY_OUTPUT', 'SENSOR_CONTROL',
-                'RB15_CONTROL', 'LED_TRACE_REPAIR', 'COMPOSED_CONTROLLED_INDICATOR',
+                'RB15_CONTROL', 'LED_INDICATOR_B', 'COMPOSED_CONTROLLED_INDICATOR',
                 'RB30_CONTROL', 'RB56_CONTROL')
             if ($families.Count -ne $expectedFamilies.Count -or
                     [String]::Join(',', $families) -ne

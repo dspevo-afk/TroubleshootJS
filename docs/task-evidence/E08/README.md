@@ -6,7 +6,7 @@ jumper tool, a cut tool, saves and replay. Ownership is in [ARCHITECTURE.md](../
 
 ## What a player can do
 
-On the EASY family "Cracked-trace indicator" the LED is dark, the board is powered and one of two
+On the EASY family "Indicator board B" (shown as "Cracked-trace indicator" when these screenshots were taken) the LED is dark, the board is powered and one of two
 traces (J1 terminal 1 to R1 terminal 1, or R1 terminal 2 to LED1 terminal A) has a hairline crack.
 Measuring finds it: the continuity test across the cracked copper reads OL while the other trace reads
 0 Ohm. The decoy hypotheses (R1 open, LED open) read differently.

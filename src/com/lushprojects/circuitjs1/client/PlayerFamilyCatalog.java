@@ -146,7 +146,7 @@ final class PlayerFamilyCatalog {
             if (capability != null) return capability.displayName();
             if (!isBaseFamily(id)) throw new IllegalArgumentException("Unknown player family");
             if (QuickPlayFamilyRegistry.LED_INDICATOR.equals(id)) return "Indicator board";
-            if (QuickPlayFamilyRegistry.LED_TRACE_REPAIR.equals(id)) return "Cracked-trace indicator";
+            if (QuickPlayFamilyRegistry.LED_TRACE_REPAIR.equals(id)) return "Indicator board B";
             if (QuickPlayFamilyRegistry.DIODE_PROTECTED_INDICATOR.equals(id)) return "Protected indicator";
             if (QuickPlayFamilyRegistry.PARALLEL_DUAL_INDICATOR.equals(id)) return "Dual indicator";
             if (QuickPlayFamilyRegistry.RC_DELAY.equals(id)) return "Timing board";

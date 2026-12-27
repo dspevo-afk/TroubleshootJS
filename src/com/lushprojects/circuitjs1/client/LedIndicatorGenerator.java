@@ -5,8 +5,13 @@ import java.util.Vector;
 
 class LedIndicatorGenerator {
     static final String DIRECT_SERIES_VARIANT = "DIRECT_SERIES";
-    /** E08: the LED indicator with a hairline-cracked trace, repaired with a player jumper. */
-    static final String TRACE_REPAIR_FAMILY_ID = "LED_TRACE_REPAIR";
+    /**
+     * E08: the LED indicator with a hairline-cracked trace, repaired with a player jumper.
+     * The id appears in the replay code and menu, so it must not name the fault.
+     */
+    static final String TRACE_REPAIR_FAMILY_ID = "LED_INDICATOR_B";
+    /** Unchanged placement/routing stream name, so each seed keeps its board layout. */
+    private static final String TRACE_REPAIR_LAYOUT_STREAM = "LED_TRACE_REPAIR";
     static final String TRACE_REPAIR_VARIANT = "DIRECT_SERIES_TRACE";
     private static final double LED_FORWARD_VOLTAGE = 2.1;
     private static final double TARGET_CURRENT = .010;
@@ -276,10 +281,11 @@ class LedIndicatorGenerator {
         GeneratedBoardInstance generated = new GeneratedBoardInstance(board, elements, seed, familyId,
             variantId, description, componentBindings, powerBindings,
             connectionBindings, behaviorContract,
-            ProceduralPcbLayout.generate(board, seed, familyId),
+            ProceduralPcbLayout.generate(board, seed,
+                traceRepair ? TRACE_REPAIR_LAYOUT_STREAM : familyId),
             physicalSpecifications, faultBinding,
             operationalStates, new GeneratedChallengeDefinition(
-                traceRepair ? "LED_TRACE_REPAIR_NO_LIGHT" : "LED_INDICATOR_NO_LIGHT",
+                traceRepair ? "LED_INDICATOR_B_NO_LIGHT" : "LED_INDICATOR_NO_LIGHT",
                 familyId, variantId, seed, scenarios, fault,
                 faultBinding, behaviorContract), new LedIndicatorFamilyState(),
             physicalRuntime, null, false, faultCandidates, null,

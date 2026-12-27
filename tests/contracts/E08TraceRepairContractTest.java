@@ -93,7 +93,7 @@ public final class E08TraceRepairContractTest {
                             journal.get(0).owner.compareTo(journal.get(0).argument) < 0,
                         "one canonical JUMPER journal entry: " + seed);
                     PlayerSessionSave saved = PlayerSessionState.capture(sim,
-                        PlayerLaunchRequest.parse("tsj-alpha/7/EASY/LED_TRACE_REPAIR/" + seed), journal, "contract");
+                        PlayerLaunchRequest.parse("tsj-alpha/7/EASY/LED_INDICATOR_B/" + seed), journal, "contract");
                     PlayerSessionSave parsed = PlayerSessionSave.parse(saved.encode());
                     check(parsed.encode().equals(saved.encode()) && parsed.getHistory().size() == 1,
                         "a save with a jumper round-trips: " + seed);
@@ -177,7 +177,7 @@ public final class E08TraceRepairContractTest {
                     Vector<PlayerSessionSave.Operation> cutJournal =
                         owner.getPhysicalBoardRuntime().getSessionHistory().operations();
                     PlayerSessionSave cutSave = PlayerSessionState.capture(sim,
-                        PlayerLaunchRequest.parse("tsj-alpha/7/EASY/LED_TRACE_REPAIR/" + seed), cutJournal, "contract");
+                        PlayerLaunchRequest.parse("tsj-alpha/7/EASY/LED_INDICATOR_B/" + seed), cutJournal, "contract");
                     check(PlayerSessionSave.parse(cutSave.encode()).encode().equals(cutSave.encode()) &&
                             cutJournal.lastElement().kind.equals("CUT") &&
                             cutJournal.lastElement().owner.equals(edgeId) &&
