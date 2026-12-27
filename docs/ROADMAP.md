@@ -1,6 +1,6 @@
 # TroubleshootJS Roadmap
 
-**Updated:** 2026-11-13 · **Mainline:** `master` · **Catalog:** Edition 3.0 (73 milestones)
+**Updated:** 2026-12-26 · **Mainline:** `master` · **Catalog:** Edition 3.0 (73 milestones)
 
 This page is the status summary. It stays short. The full milestone cards,
 product direction, reference-board taxonomy and definition of done live in the
@@ -15,15 +15,15 @@ family, receives a customer complaint, probes a procedurally placed and routed P
 with a solver-backed multimeter or scope, replaces parts from the shop, and runs a
 customer retest. Sessions can be saved and restored.
 
-- **Playable today:** thirteen board families. EASY has ten (indicator, protected
+- **Playable today:** fourteen board families. EASY has eleven (indicator, indicator B, protected
   indicator, dual indicator, RC timing, 555 timer, BJT driver, MOSFET driver,
   relay output, sensor control, 15-part procedural control). MEDIUM has three (two-channel
   controller, 30-part multi-rail control, 56-part isolated AC control).
-- **Not available:** HARD and PSYCHOTIC difficulty, 100-part boards, player
-  jumpers and trace cuts, logic/MCU content, circuit import.
+- **Not available:** HARD and PSYCHOTIC difficulty, 100-part boards, jumpers and
+  trace cuts outside the indicator family, logic/MCU content, circuit import.
 - **Release state:** REL-A (limited alpha) accepted. REL-B (advanced beta)
-  accepted by the owner on 2026-11-15 on the evidence below; the Player
-  save/replay/restore gate was not re-run (see the REL-B note).
+  accepted by the owner on 2026-11-15; the Player save/replay/restore gate it
+  skipped passed on 2026-12-26 ([record](task-evidence/REL-B/save-check-2026-12-26/README.md)).
 
 ## Milestone status
 
@@ -50,9 +50,9 @@ None of them is an all-seeds or all-hosts guarantee.
 ### In progress and parked
 
 **E08 · Player jumpers, copper cuts and restoration.** **Delivered in the owner's LED slice (2026-11-15).** The
-"Cracked-trace indicator" family (hidden hairline crack in one of two traces), a player jumper tool and a click cut
-tool (with resoldering) in the Board view panel, drawn jumpers and cuts, saves and replay that carry both, and
-wrong jumpers with real electrical consequences. Not built, so the full card (every family, any net) is still open:
+cracked-trace family (listed to the player as "Indicator board B"; a hidden hairline crack in one of two
+traces), a player jumper tool and a click cut tool (with resoldering) in the Board view panel, drawn jumpers
+and cuts, saves and replay that carry both, and wrong jumpers with real electrical consequences. Not built, so the full card (every family, any net) is still open:
 cut links for other nets and families, a drag-to-place jumper, and a family with a cuttable ground. Details:
 [E08 evidence](task-evidence/E08/README.md).
 

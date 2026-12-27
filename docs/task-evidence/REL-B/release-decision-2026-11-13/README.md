@@ -118,6 +118,10 @@ Not run for acceptance: the Player save, replay and restore gate on this build, 
 the 30-root population on v30. The v30 change (E02 regulator admits a reversed
 passive ENABLE) is narrow, but it is a model change on a board family REL-B ships.
 
+**Update, 2026-12-26:** the Player save, replay and restore gate has now been run
+([save check](../save-check-2026-12-26/README.md)). The 30-root v30 population
+still has not.
+
 ## Remaining ways forward
 
 1. Run the save/replay/restore gate and a v30 30-root population when convenient;

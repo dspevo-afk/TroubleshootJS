@@ -2402,7 +2402,8 @@ changes the view, never terminal identity or electrical connectivity.
 The debug-gated P07 bench proves separate 5 V and 7 V loops in real CircuitJS,
 actual via/underside mouse measurements, face isolation and owner restoration.
 Cuts remain immutable comparison snapshots; disagreement with the actual solver
-graph rejects. There is no live trace-cut repair feature or E08 claim.
+graph rejects. That bench has no live repair; player cuts and jumpers on the
+cracked-trace indicator family are owned by the E08 live adapter instead.
 `GeneratedBoardInstance` rejects mixed-layer/via layouts outside developer-only
 construction; P09 does not qualify mixed-layer/via normal adoption.
 
@@ -2573,6 +2574,10 @@ all accumulated active time within the request's 90-second execution policy.
 Developer verification keeps wall-time budgets. Only the isolated private
 diagnostic measurement path may request an extended allowance. The continuation/watchdog is revoked at
 terminal completion, and completion is delivered even if UI restoration throws.
+
+Job and solver deadlines read `MonotonicClock` (`performance.now()` in the
+browser), never the wall clock. The wall clock can step backwards, which the
+deadline owners treat as expiry.
 
 `PcbPlacementCompactor` removes empty routing-courtyard bands and, for explicit
 normal packing4, runs one bounded connected-vacancy pass. A separate paired pass
@@ -3237,7 +3242,7 @@ unpowered, settled board with discharged storage; pads that share one solver pos
 Cut edges are still refused (no trace has a declared solver link yet). Jumpers are not yet saved:
 the session format still requires pristine copper. `E08JumperContractTest` proves this on a real
 LED board with the meter as the independent oracle.
-E08 stage 3: the family `LED_TRACE_REPAIR` ("Cracked-trace indicator", an EASY base family) is
+E08 stage 3: the family `LED_INDICATOR_B` ("Indicator board B", an EASY base family; the name does not reveal the fault) is
 `LedIndicatorGenerator.generateTraceRepair`. Its two crackable traces (J1.1 to R1.1, R1.2 to LED1.A) are
 series `SwitchElm`s instead of wires; the population is two `TRACE_CRACK` faults plus the R1 and LED opens
 as decoys (the normal seed draws one of the two cracks). `TraceCrackFaultEffect` owns the open switch and
@@ -4423,7 +4428,9 @@ either-edge triggers. Selected probes are kept separately from the active
 subscription: missing probes show `SCOPE: PROBES`, while selected probes rejected
 by reference policy show `SCOPE: REF?` and create no subscription. Subscription
 generations force a rebind after topology, power, owner, graph, or endpoint
-change.
+change. The scope declares no input bandwidth: the timebase sets history length
+and sample spacing, and the spacing check rejects aliasing. The 200 Hz declared
+bandwidth belongs to the AC voltage meter.
 
 Trace validity is independent of periodic-frequency success. A qualified DC
 capture draws its real horizontal trace with `NO SIGNAL`; a valid one-shot can
