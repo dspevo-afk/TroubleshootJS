@@ -19,8 +19,8 @@ customer retest. Sessions can be saved and restored.
   indicator, dual indicator, RC timing, 555 timer, BJT driver, MOSFET driver,
   relay output, sensor control, 15-part procedural control). MEDIUM has three (two-channel
   controller, 30-part multi-rail control, 56-part isolated AC control).
-- **Not available:** HARD and PSYCHOTIC difficulty, 100-part boards, jumpers and
-  trace cuts outside the indicator family, logic/MCU content, circuit import.
+- **Not available:** HARD and PSYCHOTIC difficulty, 100-part boards, logic/MCU
+  content, circuit import.
 - **Release state:** REL-A (limited alpha) accepted. REL-B (advanced beta)
   accepted by the owner on 2026-11-15; the Player save/replay/restore gate it
   skipped passed on 2026-12-26 ([record](task-evidence/REL-B/save-check-2026-12-26/README.md)).
@@ -89,8 +89,7 @@ In preferred order. Each needs its own authorization.
    (owner, 2026-11-13); bottom-side parts wait for SMD packages; see
    [board-realism](task-evidence/board-realism/README.md).
 3. **Content the alpha is missing.** E07 (555 timer board) and E08 (jumpers
-   and trace cuts, on the indicator family) are done; other families get cut
-   links when their content needs them
+   and trace cuts, on every player board) are done
    ([record](task-evidence/E08/README.md)). U09 (two-channel scope) is usable on
    every board; it stays open because its inputs do not load the circuit
    ([record](task-evidence/U09/README.md)).

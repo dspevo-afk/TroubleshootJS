@@ -674,6 +674,7 @@ final class PhysicalSpecificationDeveloperVerifier {
         $Suite -contains 'InCircuitResistanceContractTest' -or
         $Suite -contains 'E08JumperContractTest' -or
         $Suite -contains 'E08TraceRepairContractTest' -or
+        $Suite -contains 'E08EveryBoardCopperContractTest' -or
         $Suite -contains 'Rb56InCircuitReverseContractTest' -or
         $Suite -contains 'Rb56PhysicalOwnerContractTest' -or
         $Suite -contains 'Rb56NormalPackingCensusContractTest' -or
@@ -684,7 +685,7 @@ final class PhysicalSpecificationDeveloperVerifier {
         $Suite -contains 'SensorControlFamilyContractTest' -or
         $Suite -contains 'E07TimerContractTest' -or
         $Suite -contains 'U09TwoChannelScopeContractTest'
-    $needsE06NativeBridge = $Suite.Count -eq 0 -or $Suite -contains 'U05DifficultyContractTest' -or $Suite -contains 'ControlledSourceDerivativeContractTest' -or $Suite -contains 'E06ConverterPilotContractTest' -or $Suite -contains 'E06AcceptedStateContractTest' -or
+    $needsE06NativeBridge = $Suite.Count -eq 0 -or $Suite -contains 'E08EveryBoardCopperContractTest' -or $Suite -contains 'U05DifficultyContractTest' -or $Suite -contains 'ControlledSourceDerivativeContractTest' -or $Suite -contains 'E06ConverterPilotContractTest' -or $Suite -contains 'E06AcceptedStateContractTest' -or
         $Suite -contains 'Rb100ElectricalPilotContractTest' -or
         $Suite -contains 'ProceduralFamilyContractTest' -or
         $Suite -contains 'A07ExecutionContractTest' -or
@@ -1059,6 +1060,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
         @{ Name = 'InCircuitResistanceContractTest'; Marker = 'in-circuit resistance contracts ' },
         @{ Name = 'E08JumperContractTest'; Marker = 'E08 jumper contracts ' },
         @{ Name = 'E08TraceRepairContractTest'; Marker = 'E08 trace repair contracts ' },
+        @{ Name = 'E08EveryBoardCopperContractTest'; Marker = 'E08 every-board copper contracts ' },
         @{ Name = 'Rb56InCircuitReverseContractTest'; Marker = 'RB56 in-circuit reverse resistance assertions=' },
         @{ Name = 'Rb56GeometryContractTest'; Marker = 'RB56 geometry contracts ' },
         @{ Name = 'E05PowerContractTest'; Marker = 'E05 power contracts ' },

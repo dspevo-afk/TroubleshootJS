@@ -13,8 +13,7 @@ class BoardModificationController {
     BoardModificationController(CirSim sim, GeneratedBoardInstance instance) {
         this.sim = sim;
         this.instance = instance;
-        this.copperRepair = instance.isCopperRepairEnabled() ? new CopperRepairController(sim, instance, this) : null;
-        if (copperRepair != null) instance.bindCopperProjection(copperRepair);
+        this.copperRepair = instance.copperRepairFor(sim, this);
         for (GeneratedComponentConnectionBinding binding : instance.getConnectionBindings().getAll())
             connected.put(binding.getPadId(), Boolean.TRUE);
     }
@@ -31,8 +30,13 @@ class BoardModificationController {
 
     /** Null on boards whose family does not consume player copper repair. */
     CopperRepairController getCopperRepair() { return copperRepair; }
+    void beforeAnalysis() { if (copperRepair != null) copperRepair.beforeAnalysis(); }
+    void reseatCopper(String componentId) { if (copperRepair != null) copperRepair.reseat(componentId); }
 
     /** A disconnect can cut another part's current path, so inspect all installed energy owners. */
+    /** True once the player has cut or bridged this board, however it stands now. */
+    boolean isCopperReworked() { return copperRepair != null && copperRepair.isReworked(); }
+
     boolean isDetachmentReady() {
         if (sim.getGeneratedBoardInstance() != instance || sim.getBoardModificationController() != this)
             return false;

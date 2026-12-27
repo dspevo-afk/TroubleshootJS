@@ -37,8 +37,26 @@ abstract class AbstractRailRegulatorElm extends CircuitElm {
     // from the safe regulation tangent.
     private static final double TARGET_RESTART_STEP_VOLTS = .25;
     private static final double CHANGE_TOLERANCE = 1e-4;
+    /** Newton trials taken as solved; later ones approach the terminal voltages gradually. */
+    private static final int DAMPING_START = 100;
+    private final double[] dampedVoltages = new double[3];
+    private final double[] dampedShare = new double[3];
+    private final double[] dampedMove = new double[3];
+    private boolean damping;
 
     private final RailRegulationContract contract;
+    /**
+     * Set while the player has cut the return pin off from ground. This law has no operating
+     * point then, so the regulator is modelled as off. A real one would let its output rise.
+     */
+    boolean groundCut;
+    /**
+     * Set once the player has cut or bridged this board's copper. Loads can then pull an output
+     * below its return, which the pristine-board contract refuses; the step is accepted instead.
+     */
+    boolean copperReworked;
+    /** The target the current limit is being read for; see {@link #limitKnee}. */
+    private double limitTarget;
     private final Point[] posts = new Point[4];
     private double lastTarget = Double.NaN;
     private double lastInputCurrent = Double.NaN;
@@ -130,6 +148,7 @@ abstract class AbstractRailRegulatorElm extends CircuitElm {
 
     void startIteration() {
         super.startIteration();
+        damping = false;
         clearNewtonChordHistory();
     }
 
@@ -139,9 +158,34 @@ abstract class AbstractRailRegulatorElm extends CircuitElm {
         double outputVoltage = getOutputVoltage();
         double enableVoltage = getEnableVoltage();
         validateFiniteVoltages(inputVoltage, outputVoltage, enableVoltage);
+        // With a rail cut, plain Newton can bounce between the regulator being on and off and
+        // never settle. A step that already converges is untouched.
+        boolean damped = false;
+        if (sim.subIterations >= DAMPING_START && !groundCut) {
+            double[] solved = { inputVoltage, outputVoltage, enableVoltage };
+            for (int i = 0; i < solved.length; i++) {
+                if (!damping) {
+                    dampedVoltages[i] = solved[i];
+                    dampedShare[i] = .5;
+                    dampedMove[i] = 0.0;
+                }
+                // A reversal means the step overshot: take less of it. Steady progress takes more.
+                double move = solved[i] - dampedVoltages[i];
+                dampedShare[i] = move * dampedMove[i] < 0.0 ?
+                        Math.max(.001, dampedShare[i] * .5) : Math.min(1.0, dampedShare[i] * 1.1);
+                dampedMove[i] = move;
+                dampedVoltages[i] += dampedShare[i] * move;
+                damped |= changed(dampedVoltages[i], solved[i]);
+            }
+            damping = true;
+            inputVoltage = dampedVoltages[0];
+            outputVoltage = dampedVoltages[1];
+            enableVoltage = dampedVoltages[2];
+        }
         double enableFraction = enableFraction(enableVoltage);
         double target = targetVoltage(inputVoltage, enableFraction);
         boolean outputActive = target > 0.0;
+        limitTarget = target;
         double requestedDrop = target - outputVoltage;
         boolean adjacentSolvedPoint = hasAdjacentSolvedPoint();
         boolean adjacentNewtonPoint = hasAdjacentNewtonPoint(outputActive);
@@ -241,7 +285,7 @@ abstract class AbstractRailRegulatorElm extends CircuitElm {
         boolean inputChanged = changed(lastInputCurrent, input.current);
         boolean enableChanged = changed(lastEnableFraction, enableFraction);
         boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
-        if (boundedTrial || targetChanged || inputChanged || enableChanged ||
+        if (damped || boundedTrial || targetChanged || inputChanged || enableChanged ||
                 outputChanged || physicalCurrentResidual)
             sim.converged = false;
         lastTarget = target;
@@ -377,8 +421,7 @@ abstract class AbstractRailRegulatorElm extends CircuitElm {
      */
     private boolean useBoundedInteriorChord(double evaluationDrop,
             double requestedDrop) {
-        double knee = contract.getMaximumOutputCurrentAmps() *
-                contract.getOutputResistanceOhms();
+        double knee = limitKnee();
         double delta = requestedDrop - evaluationDrop;
         if (!finite(evaluationDrop) || !finite(requestedDrop) ||
                 !finite(delta) || Math.abs(delta) < 1e-9 ||
@@ -436,8 +479,7 @@ abstract class AbstractRailRegulatorElm extends CircuitElm {
      */
     private double outputKinkChordConductance(double previousDrop,
             double currentDrop, boolean outputActive, double localConductance) {
-        double knee = contract.getMaximumOutputCurrentAmps() *
-                contract.getOutputResistanceOhms();
+        double knee = limitKnee();
         if (!outputActive || !crossesKink(previousDrop, currentDrop, 0.0) &&
                 !crossesKink(previousDrop, currentDrop, knee))
             return localConductance;
@@ -467,8 +509,7 @@ abstract class AbstractRailRegulatorElm extends CircuitElm {
      */
     private double inputLoadKinkChordConductance(double previousDrop,
             double currentDrop, boolean outputActive, double localConductance) {
-        double knee = contract.getMaximumOutputCurrentAmps() *
-                contract.getOutputResistanceOhms();
+        double knee = limitKnee();
         if (!outputActive || !crossesKink(previousDrop, currentDrop, 0.0) &&
                 !crossesKink(previousDrop, currentDrop, knee))
             return localConductance;
@@ -530,6 +571,7 @@ abstract class AbstractRailRegulatorElm extends CircuitElm {
     }
 
     private double enableFractionSlope(double enableVoltage) {
+        if (groundCut) return 0.0;
         if (enableVoltage <= contract.getEnableLowVolts() ||
                 enableVoltage >= contract.getEnableHighVolts()) return 0.0;
         return 1.0 / (contract.getEnableHighVolts() -
@@ -650,6 +692,7 @@ abstract class AbstractRailRegulatorElm extends CircuitElm {
         double enableFraction = enableFraction(getEnableVoltage());
         double target = targetVoltage(inputVoltage, enableFraction);
         boolean outputActive = target > 0.0;
+        limitTarget = target;
         return inputCurrent(inputVoltage, outputVoltage,
                 outputCurrentForDrop(target - outputVoltage, outputActive),
                 enableFraction, outputActive) +
@@ -658,6 +701,7 @@ abstract class AbstractRailRegulatorElm extends CircuitElm {
 
     final double getOutputCurrent() {
         double target = getTargetVoltage();
+        limitTarget = target;
         return outputCurrentForDrop(target - getOutputVoltage(), target > 0.0);
     }
 
@@ -826,7 +870,7 @@ abstract class AbstractRailRegulatorElm extends CircuitElm {
         // path to RETURN. A reversed passive stimulus is dissipated by that
         // path; it does not turn an unpowered regulator into a supply.
         // Active regulation still excludes a negative accepted output.
-        if (target > 0.0 && outputVoltage < -UNSUPPORTED_VOLTAGE_TOLERANCE)
+        if (!copperReworked && target > 0.0 && outputVoltage < -UNSUPPORTED_VOLTAGE_TOLERANCE)
             throw new IllegalArgumentException("Negative E02 rail output is unsupported:" +
                 " input=" + inputVoltage + " rawOutput=" + getOutputVoltage() +
                 " evaluationOutput=" + outputVoltage + " enable=" + enableVoltage +
@@ -916,20 +960,29 @@ abstract class AbstractRailRegulatorElm extends CircuitElm {
      * tiny leakage on the flat branch prevents an isolated-node singularity
      * without creating meaningful current or power.</p>
      */
+    /**
+     * The drop at which the current limit takes over. It never exceeds the target, so the
+     * delivered current falls to nothing with the target instead of jumping from full limit
+     * when an output held below its return loses its input.
+     */
+    private double limitKnee() {
+        return Math.min(limitTarget, contract.getMaximumOutputCurrentAmps() *
+                contract.getOutputResistanceOhms());
+    }
+
     private double outputCurrentForDrop(double drop, boolean outputActive) {
         if (!outputActive) return drop * REVERSE_LEAKAGE_SIEMENS;
         double resistance = contract.getOutputResistanceOhms();
-        double knee = contract.getMaximumOutputCurrentAmps() * resistance;
+        double knee = limitKnee();
         if (drop <= 0.0) return drop * REVERSE_LEAKAGE_SIEMENS;
         if (drop <= knee) return drop / resistance;
-        return contract.getMaximumOutputCurrentAmps() +
-                (drop - knee) * CURRENT_LIMIT_LEAKAGE_SIEMENS;
+        return knee / resistance + (drop - knee) * CURRENT_LIMIT_LEAKAGE_SIEMENS;
     }
 
     private double outputConductanceForDrop(double drop, boolean outputActive) {
         if (!outputActive) return REVERSE_LEAKAGE_SIEMENS;
         double resistance = contract.getOutputResistanceOhms();
-        double knee = contract.getMaximumOutputCurrentAmps() * resistance;
+        double knee = limitKnee();
         // Match the reverse-leakage characteristic exactly.  Using the
         // forward 0.1-ohm tangent for a small negative drop clamped an
         // externally measured, powered-off output near RETURN even though
@@ -948,8 +1001,7 @@ abstract class AbstractRailRegulatorElm extends CircuitElm {
     private double limitNewtonDrop(double requestedDrop, double target,
             boolean outputActive) {
         if (!finite(requestedDrop)) return requestedDrop;
-        double knee = contract.getMaximumOutputCurrentAmps() *
-                contract.getOutputResistanceOhms();
+        double knee = limitKnee();
         if (Double.isNaN(lastOutputDrop) || Double.isNaN(lastTarget) ||
                 Math.abs(lastTarget - target) > TARGET_RESTART_STEP_VOLTS)
             return 0.0;
@@ -979,6 +1031,7 @@ abstract class AbstractRailRegulatorElm extends CircuitElm {
     }
 
     private double enableFraction(double enableVoltage) {
+        if (groundCut) return 0.0;
         if (enableVoltage <= contract.getEnableLowVolts()) return 0.0;
         if (enableVoltage >= contract.getEnableHighVolts()) return 1.0;
         return (enableVoltage - contract.getEnableLowVolts()) /

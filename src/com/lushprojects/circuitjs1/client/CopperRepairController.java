@@ -3,38 +3,44 @@ package com.lushprojects.circuitjs1.client;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.TreeSet;
+import java.util.Vector;
 
 /**
- * Player copper repair (E08): solders jumper wires between two pads and removes them again
- * on the live CircuitJS graph. This is the one solver adapter for {@link PcbConductorState};
- * a board's family opts in with {@link GeneratedBoardInstance#enableCopperRepair()}.
+ * Player copper repair (E08): cuts and resolders board traces and solders jumper wires between
+ * pads on the live CircuitJS graph. This is the one solver adapter for {@link PcbConductorState}
+ * and works on every board with physical copper.
  *
- * <p>A jumper is one real {@link ResistorElm} of {@link #JUMPER_OHMS} between the two pad posts.
- * It is not an ideal wire: the copper links of a cuttable net are closed switches, which the
- * solver treats as ideal, so an ideal wire beside an intact trace is a loop with no
- * resistance and stops the simulation. The jumper is registered as a
- * generated runtime element and inserted in canonical order, so the generated-runtime
- * invariant and the physical/solver island audit treat it like any other board copper.
- * A removed jumper keeps its registration and is re-inserted when the same pad pair is
- * soldered again, so a pad pair never owns two elements.</p>
+ * <p>The first change rebuilds the board's copper with {@link CopperFabric}: each pad gets its own
+ * solder point and the copper between pads becomes links that a cut removes and a resolder puts
+ * back.</p>
  *
- * <p>A cut or restored trace edge moves the series switch of the net's declared
- * {@link CopperCutLink}: the switch is open exactly when the net's copper (jumpers excluded, they
- * are separate wires) no longer joins the link's two pads. Edges of nets without a link are
- * refused.</p>
+ * <p>A jumper is one real {@link ResistorElm} of {@link #JUMPER_OHMS} between two pads. It is not
+ * an ideal wire: copper links are ideal, so an ideal wire beside an intact trace is a loop with no
+ * resistance and stops the simulation. A removed jumper stays registered and is re-inserted when
+ * the same pad pair is soldered again, so a pad pair never owns two elements.</p>
  */
 final class CopperRepairController implements PcbConductorState.Projection {
     /** A short solder wire. Far below anything the meter can resolve on these boards. */
     static final double JUMPER_OHMS = .001;
-    private final CirSim sim;
+    private CirSim sim;
     private final GeneratedBoardInstance instance;
-    private final BoardModificationController modifications;
+    private BoardModificationController modifications;
     private final Map<String, ResistorElm> wires = new HashMap<String, ResistorElm>();
+    private final CopperFabric fabric;
 
     CopperRepairController(CirSim sim, GeneratedBoardInstance instance,
             BoardModificationController modifications) {
         this.sim = sim; this.instance = instance; this.modifications = modifications;
+        this.fabric = new CopperFabric(sim, instance, modifications);
     }
+
+    /** A later controller of the same board carries on with what is already cut and bridged. */
+    void takeOver(CirSim next, BoardModificationController controller) {
+        sim = next; modifications = controller;
+        fabric.takeOver(next, controller);
+    }
+
+    boolean isReworked() { return fabric.isMaterialized(); }
 
     boolean hasJumper(String firstPad, String secondPad) {
         return instance.getCurrentConductorSnapshot().hasJumper(firstPad, secondPad);
@@ -46,6 +52,7 @@ final class CopperRepairController implements PcbConductorState.Projection {
         modifications.requireDetachmentReady();
         PcbConductorGraph.Snapshot current = instance.getCurrentConductorSnapshot();
         if (current.hasJumper(firstPad, secondPad)) return false;
+        fabric.materialize();
         instance.replaceCopper(current, current.withJumper(firstPad, secondPad));
         record(firstPad, secondPad, "SOLDERED");
         modifications.finishMutation(true);
@@ -79,9 +86,15 @@ final class CopperRepairController implements PcbConductorState.Projection {
 
     private boolean changeCut(String edgeId, boolean cut) {
         modifications.requireSafeMutation();
-        modifications.requireDetachmentReady();
+        // A cut can strand a charged capacitor with no path to discharge, so resoldering one
+        // does not wait for stored energy: it is what gives that energy its path back.
+        if (cut) modifications.requireDetachmentReady();
         PcbConductorGraph.Snapshot current = instance.getCurrentConductorSnapshot();
         if (current.getCutEdgeIds().contains(edgeId) == cut) return false;
+        PcbConductorGraph.Edge target = current.getGraph().getEdges().get(edgeId);
+        if (target == null || target.kind != PcbConductorGraph.Kind.TRACE)
+            throw new BoardModificationRejectedException("Only a board trace can be cut");
+        fabric.materialize();
         instance.replaceCopper(current, current.withCut(edgeId, cut));
         instance.getPhysicalBoardRuntime().getSessionHistory().record(sim, "CUT", edgeId,
             traceKey(edgeId), cut ? "CUT" : "RESTORED");
@@ -106,17 +119,10 @@ final class CopperRepairController implements PcbConductorState.Projection {
         return junction.layer.name() + ":" + junction.x + ":" + junction.y;
     }
 
-    private CopperCutLink linkForNet(String netId) {
-        for (CopperCutLink link : instance.getCopperCutLinks())
-            if (link.getNetId().equals(netId)) return link;
-        return null;
-    }
+    void beforeAnalysis() { fabric.noteCutGrounds(); }
 
-    /** The copper alone, as a snapshot without jumpers. */
-    private static boolean copperJoins(PcbConductorGraph.Snapshot snapshot, CopperCutLink link) {
-        return new PcbConductorGraph.Snapshot(snapshot.getGraph(), snapshot.getCutEdgeIds())
-            .padsConnected(link.getFirstPadId(), link.getSecondPadId());
-    }
+    /** Lead board ends of an emptied slot return to their solder points. */
+    void reseat(String componentId) { fabric.reseat(componentId); }
 
     private PcbConductorState.Prepared prepareCut(PcbConductorGraph.Snapshot before,
             PcbConductorGraph.Snapshot next) {
@@ -126,9 +132,6 @@ final class CopperRepairController implements PcbConductorState.Projection {
         same.retainAll(next.getCutEdgeIds());
         changed.removeAll(same);
         if (changed.size() != 1) throw new IllegalStateException("One trace change per copper mutation");
-        PcbConductorGraph.Edge edge = next.getGraph().getEdges().get(changed.first());
-        if (edge == null || linkForNet(edge.netId) == null)
-            throw new BoardModificationRejectedException("This trace cannot be cut on this board");
         return new CutChange(next);
     }
 
@@ -239,31 +242,41 @@ final class CopperRepairController implements PcbConductorState.Projection {
         }
     }
 
-    /** Moves every declared link to the state the new copper requires, remembering the old one. */
+    /** Adds and removes copper links until they match the pads the new copper joins. */
     private final class CutChange implements PcbConductorState.Prepared {
         private final PcbConductorGraph.Snapshot target;
-        private java.util.Vector<Boolean> previous;
+        private Vector<CircuitElm> previous;
 
         CutChange(PcbConductorGraph.Snapshot target) { this.target = target; }
 
         public void apply() {
-            previous = new java.util.Vector<Boolean>();
-            for (CopperCutLink link : instance.getCopperCutLinks()) previous.add(Boolean.valueOf(link.isOpen()));
-            for (CopperCutLink link : instance.getCopperCutLinks())
-                link.setOpen(!copperJoins(target, link));
+            previous = new Vector<CircuitElm>();
+            for (CircuitElm link : fabric.getLinks().values())
+                if (sim.elmList.contains(link)) previous.add(link);
+            TreeSet<String> wanted = fabric.desired(target);
+            for (Map.Entry<String, CircuitElm> link : fabric.getLinks().entrySet())
+                if (!wanted.contains(link.getKey())) modifications.removeAllOccurrences(link.getValue());
+            for (String key : wanted) modifications.insertInCanonicalOrder(fabric.link(key));
         }
 
         public void verify(PcbConductorGraph.Snapshot expected) {
-            for (CopperCutLink link : instance.getCopperCutLinks())
-                if (link.isOpen() == copperJoins(expected, link))
-                    throw new IllegalStateException("Cut link disagrees with the copper state: " + link.getNetId());
+            TreeSet<String> wanted = fabric.desired(expected);
+            Map<String, CircuitElm> links = fabric.getLinks();
+            if (!links.keySet().containsAll(wanted))
+                throw new IllegalStateException("Uncut copper has no solver link");
+            for (Map.Entry<String, CircuitElm> link : links.entrySet()) {
+                int count = 0;
+                for (CircuitElm active : sim.elmList) if (active == link.getValue()) count++;
+                if (count != (wanted.contains(link.getKey()) ? 1 : 0))
+                    throw new IllegalStateException("Copper link disagrees with the copper state: " + link.getKey());
+            }
             modifications.verifyStructuralState();
         }
 
         public void rollback() {
             if (previous == null) return;
-            java.util.Vector<CopperCutLink> links = instance.getCopperCutLinks();
-            for (int i = 0; i < links.size(); i++) links.get(i).setOpen(previous.get(i).booleanValue());
+            for (CircuitElm link : fabric.getLinks().values()) modifications.removeAllOccurrences(link);
+            for (CircuitElm link : previous) modifications.insertInCanonicalOrder(link);
             previous = null;
         }
     }

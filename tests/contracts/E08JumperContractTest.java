@@ -19,8 +19,7 @@ public final class E08JumperContractTest {
         CircuitElm.sim = sim;
         try {
             owner = new LedIndicatorGenerator().generate(3);
-            check(!owner.isCopperRepairEnabled(), "copper repair is opt-in");
-            owner.enableCopperRepair();
+            check(owner.isCopperRepairEnabled(), "every board with copper takes repair");
             sim.generatedBoardInstance = owner;
             sim.elmList = new Vector<CircuitElm>(owner.getSimulationElements());
             sim.boardModificationController = new BoardModificationController(sim, owner);
@@ -43,7 +42,12 @@ public final class E08JumperContractTest {
                 (CircuitPostMeasurementEndpoint) ledAnode);
             check(resistor > 100 && resistor < 2000, "the unrepaired path reads the resistor: " + resistor);
             final PcbConductorGraph.Snapshot pristine = owner.getCurrentConductorSnapshot();
-            final int canonicalBefore = owner.getSimulationElements().size();
+            // The first change gives every pad its own solder point; count from after that.
+            check(repair.addJumper(VIN, LED_A), "a first jumper rebuilds the copper");
+            settle(sim, owner);
+            check(repair.removeJumper(VIN, LED_A), "and is removed");
+            settle(sim, owner);
+            final int canonicalBefore = owner.getSimulationElements().size() - 1;
             final Vector<CircuitElm> activeBefore = new Vector<CircuitElm>(sim.elmList);
             check(!pristine.padsConnected(VIN, LED_A), "pristine copper keeps VIN and LED_NODE apart");
 
@@ -88,23 +92,8 @@ public final class E08JumperContractTest {
             check(repair.removeJumper(RES_IN, RES_OUT), "and it can be removed");
             settle(sim, owner);
 
-            // Refusals leave everything unchanged.
             final PcbConductorGraph.Snapshot unchanged = owner.getCurrentConductorSnapshot();
             final Vector<CircuitElm> graph = new Vector<CircuitElm>(sim.elmList);
-            rejects(new Runnable() { public void run() { repair.addJumper("J1.2", "LED1.K"); } },
-                "pads that share one solver post cannot take a jumper");
-            check(owner.getCurrentConductorSnapshot() == unchanged && sim.elmList.equals(graph),
-                "a refused jumper changes neither the state nor the graph");
-            String someEdge = null;
-            for (PcbConductorGraph.Edge edge : owner.getPristineConductorGraph().getEdges().values())
-                if (edge.kind == PcbConductorGraph.Kind.TRACE) { someEdge = edge.id; break; }
-            final String edgeId = someEdge;
-            check(edgeId != null, "the LED board has cuttable copper");
-            rejects(new Runnable() { public void run() {
-                owner0(sim).replaceCopper(unchanged, unchanged.withCut(edgeId, true));
-            } }, "cuts stay refused until a trace has a declared solver link");
-            check(owner.getCurrentConductorSnapshot() == unchanged && sim.elmList.equals(graph),
-                "a refused cut changes neither the state nor the graph");
 
             sim.getBoardPowerController().setState(BoardPowerState.POWERED);
             owner.getPhysicalBoardRuntime().onBoardPowerStateChanged(BoardPowerState.POWERED);
@@ -112,9 +101,8 @@ public final class E08JumperContractTest {
                 "a powered board refuses soldering");
             sim.getBoardPowerController().setState(BoardPowerState.UNPOWERED);
             owner.getPhysicalBoardRuntime().onBoardPowerStateChanged(BoardPowerState.UNPOWERED);
-            check(!new LedIndicatorGenerator().generate(3).isCopperRepairEnabled() &&
-                    new BoardModificationController(sim, new LedIndicatorGenerator().generate(3)).getCopperRepair() == null,
-                "a board that did not opt in has no copper repair");
+            check(owner.getCurrentConductorSnapshot() == unchanged && sim.elmList.equals(graph),
+                "a refused jumper changes neither the state nor the graph");
         } catch (RuntimeException error) { failure = error; throw error;
         } catch (Error error) { failure = error; throw error;
         } finally {

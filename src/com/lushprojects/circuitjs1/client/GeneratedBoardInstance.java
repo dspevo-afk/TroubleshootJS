@@ -17,9 +17,8 @@ class GeneratedBoardInstance {
     private final GeneratedChallengeBehaviorContract behaviorContract;
     private final PcbBoardLayout pcbLayout;
     private final PcbConductorState conductorState;
-    private boolean copperRepairEnabled;
-    private final Vector<CopperCutLink> copperCutLinks = new Vector<CopperCutLink>();
     private final Vector<CircuitElm> jumperWires = new Vector<CircuitElm>();
+    private CopperRepairController copperRepair;
     private final BoardPhysicalSpecifications physicalSpecifications;
     private final PhysicalBoardRuntime physicalRuntime;
     private final GeneratedFaultBinding faultBinding;
@@ -191,8 +190,7 @@ class GeneratedBoardInstance {
             throw new IllegalArgumentException("Missing generated challenge behavior contract");
         this.behaviorContract = behaviorContract;
         this.pcbLayout = pcbLayout;
-        // Current gameplay has no copper-cut action. Refuse metadata-only live edits until
-        // its consuming capability supplies the transactional solver projection adapter.
+        // Live edits are refused until the simulator that owns the board binds its adapter.
         this.conductorState = pcbLayout == null ? null : new PcbConductorState(
             pcbLayout.captureConductorGraph(board), null);
         if (physicalSpecifications == null)
@@ -210,11 +208,6 @@ class GeneratedBoardInstance {
         this.faultCandidates = faultCandidates == null ?
             new Vector<GeneratedFaultCandidate>() :
             new Vector<GeneratedFaultCandidate>(faultCandidates);
-        // A family that declares a copper-crack hypothesis consumes player copper repair.
-        for (GeneratedFaultCandidate candidate : this.faultCandidates)
-            if (candidate != null && candidate.getFault().getType() == GeneratedFaultType.TRACE_CRACK &&
-                    conductorState != null)
-                copperRepairEnabled = true;
         this.operationalStates = operationalStates;
         this.challengeDefinition = challengeDefinition;
         this.familyState = familyState;
@@ -375,53 +368,29 @@ class GeneratedBoardInstance {
     PcbBoardLayout getPcbLayout() {
         return pcbLayout;
     }
-    /**
-     * Opt-in by a family that consumes player copper repair. Without it the instance keeps
-     * refusing live cuts and jumpers, and saves keep requiring pristine copper.
-     */
-    void enableCopperRepair() {
-        if (conductorState == null) throw new IllegalStateException("This board has no physical copper");
-        copperRepairEnabled = true;
-    }
-    boolean isCopperRepairEnabled() { return copperRepairEnabled; }
+    /** Every board with physical copper takes player cuts and jumpers. */
+    boolean isCopperRepairEnabled() { return conductorState != null; }
 
-    /**
-     * Declares which nets can be cut and the series switch that realizes each. Called once by the
-     * family before any simulator owns the board; every switch must be a canonical element.
-     */
-    void declareCopperCutLinks(Vector<CopperCutLink> links) {
-        if (!copperRepairEnabled || !copperCutLinks.isEmpty() || links == null || links.isEmpty())
-            throw new IllegalStateException("Copper cut links need copper repair and are declared once");
-        Vector<String> nets = new Vector<String>();
-        for (CopperCutLink link : links) {
-            if (link == null || !simulationElements.contains(link.getSwitch()) ||
-                    nets.contains(link.getNetId()) || board.getNet(link.getNetId()) == null ||
-                    board.getPad(link.getFirstPadId()) == null || board.getPad(link.getSecondPadId()) == null)
-                throw new IllegalArgumentException("Invalid copper cut link");
-            // One switch can only say whether two pads are joined. A net with more pads can
-            // split in ways it cannot express, so such a net is refused, not mis-simulated.
-            Vector<String> pads = new Vector<String>(board.getNet(link.getNetId()).getPadIds());
-            if (pads.size() != 2 || !pads.contains(link.getFirstPadId()) ||
-                    !pads.contains(link.getSecondPadId()))
-                throw new IllegalArgumentException("A cuttable net must join exactly the link's two pads");
-            nets.add(link.getNetId());
-        }
-        copperCutLinks.addAll(links);
-    }
-    Vector<CopperCutLink> getCopperCutLinks() { return new Vector<CopperCutLink>(copperCutLinks); }
-
-    /** A registered player jumper wire may be absent from the live graph while it is desoldered. */
+    /** A jumper or copper link may be absent from the live graph while desoldered or cut. */
     void noteJumperWire(CircuitElm wire) {
-        if (wire == null || !copperRepairEnabled || !simulationElements.contains(wire))
+        if (wire == null || conductorState == null || !simulationElements.contains(wire))
             throw new IllegalArgumentException("Invalid jumper wire");
         if (!jumperWires.contains(wire)) jumperWires.add(wire);
     }
     void forgetJumperWire(CircuitElm wire) { jumperWires.remove(wire); }
     boolean isJumperWire(CircuitElm element) { return jumperWires.contains(element); }
-    void bindCopperProjection(PcbConductorState.Projection projection) {
-        if (!copperRepairEnabled || conductorState == null)
-            throw new IllegalStateException("Copper repair is not enabled for this board");
-        conductorState.bindProjection(projection);
+    /**
+     * The board's one live copper adapter, or null without physical copper. It remembers what has
+     * been cut, so a later modification controller takes it over instead of making another.
+     */
+    CopperRepairController copperRepairFor(CirSim sim, BoardModificationController modifications) {
+        if (conductorState == null) return null;
+        if (copperRepair == null) {
+            copperRepair = new CopperRepairController(sim, this, modifications);
+            conductorState.bindProjection(copperRepair);
+        } else if (sim != null)
+            copperRepair.takeOver(sim, modifications);
+        return copperRepair;
     }
     void replaceCopper(PcbConductorGraph.Snapshot expected, PcbConductorGraph.Snapshot next) {
         if (conductorState == null) throw new IllegalStateException("This board has no physical copper");

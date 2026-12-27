@@ -44,6 +44,11 @@ class BoardSimulationBindings {
             throw new IllegalArgumentException("Missing measurement endpoint for pad: " + padId);
         if (padEndpoints.containsKey(padId))
             throw new IllegalArgumentException("Duplicate simulation binding for pad: " + padId);
+        // Each pad owns its endpoint object, so one pad can later move without its neighbours.
+        if (endpoint instanceof CircuitPostMeasurementEndpoint && padEndpoints.containsValue(endpoint))
+            endpoint = new CircuitPostMeasurementEndpoint(
+                ((CircuitPostMeasurementEndpoint) endpoint).getElement(),
+                ((CircuitPostMeasurementEndpoint) endpoint).getPostIndex());
         padEndpoints.put(padId, endpoint);
         if (owner == null)
             padOwners.remove(padId);

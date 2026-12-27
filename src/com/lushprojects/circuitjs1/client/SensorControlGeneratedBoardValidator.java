@@ -58,8 +58,7 @@ final class SensorControlGeneratedBoardValidator implements GeneratedBoardValida
             requireEndpoint(instance, pads[i], boardEndpoints[i]);
             GeneratedComponentConnectionBinding connection =
                 instance.getConnectionBindings().get(id, pads[i]);
-            if (!GeneratedComponentConnectionBindings.sameEndpoint(
-                    connection.getBoardEndpoint(), boardEndpoints[i]) ||
+            if (!samePoint(connection.getBoardEndpoint(), boardEndpoints[i]) ||
                     !(connection.getConnectionElement() instanceof WireElm) ||
                     !instance.getSimulationElements().contains(connection.getConnectionElement()))
                 throw new IllegalStateException("E04 physical support lead mismatch: " + pads[i]);
@@ -393,7 +392,7 @@ final class SensorControlGeneratedBoardValidator implements GeneratedBoardValida
             GeneratedComponentConnectionBinding connection = instance.getConnectionBindings().get("U1",
                 "U1." + terminal);
             CircuitMeasurementEndpoint expected = new CircuitPostMeasurementEndpoint(selected, posts[index]);
-            if (connection == null || !GeneratedComponentConnectionBindings.sameEndpoint(
+            if (connection == null || !samePoint(
                     connection.getBoardEndpoint(), boardEndpoints[index]) ||
                     !GeneratedComponentConnectionBindings.sameEndpoint(
                     connection.getComponentEndpoint(), expected) || !containsIdentity(
@@ -451,16 +450,28 @@ final class SensorControlGeneratedBoardValidator implements GeneratedBoardValida
         return (ResistorElm) element;
     }
 
+    /**
+     * The same board point as the model declared. A pad's measurement point moves when the
+     * player first cuts or bridges copper, so where each was built also identifies it.
+     */
+    private static boolean samePoint(CircuitMeasurementEndpoint first,
+            CircuitMeasurementEndpoint second) {
+        return GeneratedComponentConnectionBindings.sameEndpoint(first, second) ||
+            first instanceof CircuitPostMeasurementEndpoint &&
+            second instanceof CircuitPostMeasurementEndpoint &&
+            ((CircuitPostMeasurementEndpoint) first).builtAs((CircuitPostMeasurementEndpoint) second);
+    }
+
     private static void requireEndpoint(GeneratedBoardInstance instance, String padId,
             CircuitMeasurementEndpoint expected) {
-        if (!GeneratedComponentConnectionBindings.sameEndpoint(
+        if (!samePoint(
                 instance.getSimulationBindings().getEndpoint(padId), expected))
             throw new IllegalStateException("E04 physical endpoint is not model-owned: " + padId);
     }
 
     private static void requireImmutableBoardEndpoint(GeneratedBoardInstance instance,
             String padId, CircuitMeasurementEndpoint expected) {
-        if (!GeneratedComponentConnectionBindings.sameEndpoint(
+        if (!samePoint(
                 instance.getDeveloperBoardEndpointOracle().getEndpoint(padId), expected))
             throw new IllegalStateException("E04 immutable board endpoint changed: " + padId);
     }
@@ -471,8 +482,7 @@ final class SensorControlGeneratedBoardValidator implements GeneratedBoardValida
         GeneratedComponentConnectionBinding connection = instance.getConnectionBindings()
             .get(componentId, padId);
         if (connection == null ||
-                !GeneratedComponentConnectionBindings.sameEndpoint(connection.getBoardEndpoint(),
-                boardExpected) || !GeneratedComponentConnectionBindings.sameEndpoint(
+                !samePoint(connection.getBoardEndpoint(), boardExpected) || !GeneratedComponentConnectionBindings.sameEndpoint(
                 connection.getComponentEndpoint(), componentExpected) ||
                 !(connection.getConnectionElement() instanceof WireElm) ||
                 !containsIdentity(instance.getSimulationElements(),

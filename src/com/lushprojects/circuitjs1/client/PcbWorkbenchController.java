@@ -483,14 +483,20 @@ class PcbWorkbenchController implements WorkbenchCapabilityContext {
         if(noticeTimer!=null)noticeTimer.cancel(); noticeTimer=null;
         if(interactionNotice!=null)interactionNotice.hide(); interactionNotice=null;
     }
-    private void showInteractionNotice(String message) {
+    void showReworkTrip() {
+        refresh();
+        showInteractionNotice("The board switched off: it could not be simulated as wired. " +
+            "Remove your last jumper or resolder your last cut.", 9000);
+    }
+    private void showInteractionNotice(String message) { showInteractionNotice(message, 3500); }
+    private void showInteractionNotice(String message, int milliseconds) {
         closeInteractionNotice();
         final PopupPanel notice=new PopupPanel(); interactionNotice=notice;
         notice.setStyleName("tsj-interaction-notice"); notice.getElement().setAttribute("role","status");
         notice.getElement().setAttribute("aria-live","polite"); notice.add(new Label(message));
         notice.show(); notice.setPopupPosition(Math.max(8,(Window.getClientWidth()-notice.getOffsetWidth())/2),sim.cv.getAbsoluteTop()+12);
         noticeTimer=new com.google.gwt.user.client.Timer() { public void run() { if(interactionNotice==notice)closeInteractionNotice(); } };
-        noticeTimer.schedule(3500);
+        noticeTimer.schedule(milliseconds);
     }
     void wheel(int delta, int x, int y) {
         if (!isCurrentPhysicalActionable() || sim.dialogIsShowing()) return;

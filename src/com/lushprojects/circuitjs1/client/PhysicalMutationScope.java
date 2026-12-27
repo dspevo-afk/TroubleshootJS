@@ -272,6 +272,7 @@ final class PhysicalMutationScope {
         PhysicalPart<?> removed = slot.clearForMutation(this);
         modifications.setDockingAttachmentsForMutation(this, slot, false);
         slot.restoreEmptySlotAttachmentState(this);
+        modifications.reseatCopper(intent.getComponentId());
         // An empty slot retains its generated backing as the component's
         // canonical owner.  Without this rebinding, a portable acquired part
         // moved to another slot would remain claimed by both components.

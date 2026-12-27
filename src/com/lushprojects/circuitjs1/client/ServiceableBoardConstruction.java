@@ -403,8 +403,12 @@ final class ServiceableBoardConstruction {
                 if (persistent == null) {
                     persistent = copperAnchor(endpoint, board, components, connections, elements);
                 }
-                board.getSimulationBindings().completeServiceAnchor(pad, endpoint, persistent);
-                connections.completeConstructionBoardEndpoint(pad, persistent);
+                // Each pad keeps its own endpoint object, so a later cut can move it alone.
+                CircuitPostMeasurementEndpoint shared = (CircuitPostMeasurementEndpoint) persistent;
+                CircuitMeasurementEndpoint own = new CircuitPostMeasurementEndpoint(
+                    shared.getElement(), shared.getPostIndex());
+                board.getSimulationBindings().completeServiceAnchor(pad, endpoint, own);
+                connections.completeConstructionBoardEndpoint(pad, own);
             }
         }
     }

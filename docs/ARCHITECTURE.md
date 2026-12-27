@@ -3233,14 +3233,13 @@ cut edges and jumpers are independent. `PcbConductorState.encode` writes the unc
 as `J` first-pad TAB second-pad) when there is one, so every state has one encoding. There
 is still no live solver adapter, so the game keeps refusing live cuts and jumpers.
 E08 stage 2: `CopperRepairController` is the live `PcbConductorState.Projection`, created by
-`BoardModificationController` only for a board whose family called
-`GeneratedBoardInstance.enableCopperRepair()`. A jumper is one real 1 mOhm `ResistorElm` between
+`BoardModificationController` for every board with physical copper. A jumper is one real 1 mOhm `ResistorElm` between
 the two pad posts, registered as a runtime generated element and inserted in canonical order, so
 the generated-runtime invariant covers it unchanged. It is not an ideal wire because a wire beside a
 closed cut or crack switch is a loop the solver cannot run; `PcbConductorProjection.audit` still
 counts it as copper. A
 desoldered jumper stays registered and the same pad pair reuses its wire. Soldering needs an
-unpowered, settled board with discharged storage; pads that share one solver post are refused.
+unpowered, settled board with discharged storage.
 `E08JumperContractTest` proves this on a real
 LED board with the meter as the independent oracle.
 E08 stage 3: the family `LED_INDICATOR_B` ("Indicator board B", an EASY base family; the name does not reveal the fault) is
@@ -3253,8 +3252,7 @@ fault-clearing repair in `GeneratedActionVocabulary`. A crack is finer than any 
 graph is unchanged and `PcbConductorProjection.audit` counts crack switches as copper while the solver
 keeps them open; `GeneratedBoardVerifier` skips the net-voltage equality only for the cracked net. The
 diagnostic proof repairs a crack hypothesis with the jumper (no part removal), so the difficulty witness
-expects one action fewer for it. `GeneratedBoardInstance` enables copper repair by itself when its
-population has a crack. `E08TraceRepairContractTest` proves all eight probe seeds on the actual solver
+expects one action fewer for it. `E08TraceRepairContractTest` proves all eight probe seeds on the actual solver
 (open across the crack, audit and invariant, jumper repair accepted by the repair validator), and the
 production generation job prepares the board (diagnostic proof included) in the browser.
 E08 stage 4: `PcbWorkbenchController.addJumperControls` adds the **Repair jumper** section to the Board view
@@ -3264,22 +3262,35 @@ Solder jumper, Remove jumper, status); `WorkbenchOperation.SOLDER_JUMPER` is als
 state. Every committed change is journaled as `JUMPER` (`first pad`, `second pad` in lexical order, `SOLDERED` or
 `REMOVED`); `PlayerSessionState.replay` re-solders it through the same controller, the state signature already
 covers `PcbConductorState.encode` (`P02-CUTS/2`), and history reads "Soldered a repair jumper."
-E08 stage 5 (cuts): `CopperRepairController.cutTrace/restoreTrace` change a `TRACE` edge of the copper snapshot.
-A family declares `CopperCutLink`s on its `GeneratedBoardInstance` (net, series switch, two pads); the cracked-trace
-board lays each of its two crackable traces as a cut switch (next to the pad) in series with the hidden crack
-switch. A cut moves every link to the state the copper alone requires (open exactly when the net's copper, jumpers
-excluded, no longer joins the link's pads), so a cut of one of several branches leaves the solver closed and an edge
-of a net without a link is refused. A link is accepted only for a net with exactly its two pads, because
-one switch cannot express how a branched net splits; a family that wants cuttable branched nets must
-extend this adapter first. `PcbConductorProjection.audit` counts a closed cut switch as copper,
-`GeneratedBoardVerifier` skips net-voltage equality for nets split by copper, and a desoldered jumper wire is a
-declared registered element (`GeneratedBoardInstance.noteJumperWire`). Journal kind `CUT` (edge id, trace key, `CUT` or
+E08 stage 5 (cuts): `CopperRepairController.cutTrace/restoreTrace` change any `TRACE` edge of the copper
+snapshot. `GeneratedBoardVerifier` skips net-voltage equality for nets split by copper, and a desoldered
+jumper wire is a declared registered element (`GeneratedBoardInstance.noteJumperWire`). Journal kind `CUT` (edge id, trace key, `CUT` or
 `RESTORED`; edge ids are running serials, so the key names the net and both end points and restore rejects a
 save whose key does not match the rebuilt board), history "Cut a trace.", and `requirePristineCopper` now only checks that copper belongs to the board.
 The player tool is `PcbWorkbenchController.handleCutClick` (armed from the Board view panel; the left button cuts the
 visible intact trace under the pointer or resolders the cut ring under it, the right button leaves the tool) using
 `PcbWorkbenchRenderer.findTraceEdgeAt/findCutMarkAt`, which only see copper of the viewed side; cut traces are drawn
 as two stubs and a ring.
+
+E08 stage 6 (every board): `CopperFabric` rebuilds a board's copper the first time a player cuts or
+bridges it, and never before. A generated net is a schematic web of wires, which says nothing about where
+the traces run, so the rebuild gives each pad its own solver point holding that pad's lead, cable or
+source; retargets the pad's measurement endpoint (`CircuitPostMeasurementEndpoint.retarget`, which keeps
+where it was built for validators that compare by identity); and lays one link per pair of pads that the
+copper graph joins directly. A cut removes exactly the links the remaining copper no longer provides, so a
+branched net splits correctly; joined copper is electrically unchanged. The old wires stay, parked on one
+pad of their net. Each rebuilt pad also has a fixed 1 GOhm leak to ground, so a cut cannot leave a solver
+island with no reference. A multi-pin part standing in a copper wire is refused.
+
+A rebuilt board can reach states the generated board cannot, and the models answer for them:
+`CopperFabric.noteCutGrounds` turns off a rail regulator or decision chip whose return no longer reaches
+ground; the regulator damps a Newton step that will not settle and accepts a negative output; the MOSFET
+shifts its gate guess with its limited source; the idle averaged converter accepts a small floating
+reverse voltage. A wiring that still cannot be solved goes to `CirSim.tripReworkedBoard`: board off,
+solver returned to rest as Reset does, a workbench notice, and the job continues. It applies only to a
+rebuilt board and does not repeat until a solve has succeeded. Resoldering a cut needs no discharge,
+because a cut can strand a charged capacitor.
+`E08EveryBoardCopperContractTest` holds every player board to this.
 
 At settled runtime boundaries `PcbConductorProjection` audits actual CircuitJS
 post/wire islands against physical pad connectivity. Existing component, private

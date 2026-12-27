@@ -1542,6 +1542,9 @@ public final class E04SensorControlModel {
         // Trial state retains hysteresis within one nonlinear solve. Each new
         // solve/retry restores it from confirmed memory before selecting any
         // branch, so a failed attempt cannot change the retained latch.
+        static final int RETURN_POST = 4;
+        /** Set while the player has cut the return pin off from ground; the output is then off. */
+        boolean groundCut;
         private boolean high;
         private double lastTarget = Double.NaN;
         private double lastOutputDrop = Double.NaN;
@@ -1738,6 +1741,9 @@ public final class E04SensorControlModel {
                     !finite(railVoltage) || !finite(outputVoltage)) {
                 high = false;
                 controlState = ControlState.UNSUPPORTED;
+            } else if (groundCut) {
+                high = false;
+                controlState = ControlState.BROWNOUT;
             } else if (sim.subIterations == 0) {
                 // These finite nodes are only the initial Newton guess and
                 // may belong to a failed attempt. Keep the restored mode for

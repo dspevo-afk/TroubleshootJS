@@ -16,6 +16,10 @@ final class E06AveragedConverterElm extends CircuitElm {
     private static final double CURRENT_TOLERANCE_AMPS = 1e-8;
     private static final double VOLTAGE_TOLERANCE = 1e-6;
     private static final double MIN_COMMUTATION_VOLTS = -2;
+    /** Reverse input an idle converter may show once cut copper has left its pins floating. */
+    private static final double FLOATING_REVERSE_VOLTS = .5;
+    /** Set once the player has cut or bridged this board's copper. */
+    boolean copperReworked;
     private final E06ConverterContract contract;
     private final Point[] posts = new Point[6];
 
@@ -546,6 +550,10 @@ final class E06AveragedConverterElm extends CircuitElm {
                 !E06ConverterContract.finite(enableVolts) || !E06ConverterContract.finite(feedbackVolts) ||
                 !E06ConverterContract.finite(inputCurrent) || !E06ConverterContract.finite(outputCurrent))
             throw new IllegalArgumentException("Nonfinite accepted E06 averaged port");
+        // It delivers nothing there, so the forward-only checks have no flow to judge.
+        if (copperReworked && Math.abs(driveCurrent) <= CURRENT_TOLERANCE_AMPS &&
+                inputVolts > -FLOATING_REVERSE_VOLTS && outputVolts >= MIN_COMMUTATION_VOLTS)
+            return;
         if (inputVolts < -VOLTAGE_TOLERANCE || outputVolts < MIN_COMMUTATION_VOLTS)
             throw new IllegalArgumentException("E06 averaged reverse input or fast reverse commutation is unsupported");
         double powerLoss = inputVolts * inputCurrent + enableVolts * enableCurrent +

@@ -1894,6 +1894,10 @@ MouseOutHandler, MouseWheelHandler {
 	    analyzeCircuit();
 	    analyzeFlag = false;
 	}
+	if (stopMessage != null && tripReworkedBoard(stopMessage)) {
+	    repaintAfterCurrentUpdate();
+	    return;
+	}
 	if (stopMessage != null && generatedBoardVerificationPending) {
 	    console("Generated board verification failed: analysis stopped: " + stopMessage);
 	    throw new IllegalStateException("Generated board analysis stopped: " + stopMessage);
@@ -1922,10 +1926,22 @@ MouseOutHandler, MouseWheelHandler {
 	myrunstarttime=System.currentTimeMillis();
 	if (simRunning) {
 	    try {
-		runCircuit(didAnalyze);
-		advanceLiveGeneratedTemporalSimulation();
-		if (stopMessage != null && generatedBoardVerificationPending)
-		    throw new IllegalStateException("Generated board solver stopped: " + stopMessage);
+		try {
+		    runCircuit(didAnalyze);
+		    advanceLiveGeneratedTemporalSimulation();
+		    if (stopMessage != null && generatedBoardVerificationPending)
+			throw new IllegalStateException("Generated board solver stopped: " + stopMessage);
+		} catch (RuntimeException unsolved) {
+		    if (!tripReworkedBoard(unsolved))
+			throw unsolved;
+		    repaintAfterCurrentUpdate();
+		    return;
+		}
+		if (stopMessage != null && tripReworkedBoard(stopMessage)) {
+		    repaintAfterCurrentUpdate();
+		    return;
+		}
+		reworkTripArmed = true;
 			if (generatedBoardInstance != null)
 			    generatedBoardInstance.getPhysicalBoardRuntime().observeSimulationTime(t);
 			runGeneratedBoardVerificationIfReady(didAnalyze);
@@ -2824,6 +2840,8 @@ MouseOutHandler, MouseWheelHandler {
             if (stopMessage == null) wireInfoList = new WireInfo[0];
 	    return;
 	}
+	if (boardModificationController != null)
+	    boardModificationController.beforeAnalysis();
 	stopMessage = null;
 	stopElm = null;
 	int i, j;
@@ -3663,6 +3681,10 @@ MouseOutHandler, MouseWheelHandler {
                 generatedChallengeController.invalidateCustomerRetest();
             instrumentController.clearTargets();
         }
+	restSolver();
+    }
+
+    private void restSolver() {
     	int i;
     	analyzeFlag = true;
     	if (t == 0)
@@ -5844,6 +5866,46 @@ MouseOutHandler, MouseWheelHandler {
 	boolean isGeneratedRuntimeFailed() {
 	return generatedBoardInstance != null && failedGeneratedRuntimeOwner == generatedBoardInstance;
 	}
+
+    boolean reworkTripArmed = true;
+
+    /**
+     * A player can cut or bridge a board into something the models cannot solve. Rather than
+     * retire the job, switch the board off, return the solver to rest as Reset does, and say so.
+     * Returns false for an untouched board, or when resting it did not help last time.
+     */
+    boolean tripReworkedBoard(Object failure) {
+	GeneratedBoardInstance owner = generatedBoardInstance;
+	if (!reworkTripArmed || owner == null || activeMeasurementOverlay ||
+		boardModificationController == null ||
+		!boardModificationController.isCopperReworked())
+	    return false;
+	reworkTripArmed = false;
+	console("reworked board could not be simulated: " + failure);
+	invalidateGeneratedOwnerWork();
+	if (generatedChallengeController != null)
+	    generatedChallengeController.invalidateCustomerRetest();
+	if (instrumentController != null)
+	    instrumentController.clearTargets();
+	stopMessage = null;
+	if (boardPowerController.setState(BoardPowerState.UNPOWERED)) {
+	    owner.getPhysicalBoardRuntime().getSessionHistory().sources(this, owner);
+	    owner.getPhysicalBoardRuntime().onBoardPowerStateChanged(BoardPowerState.UNPOWERED);
+	}
+	restSolver();
+	setSimRunning(true);
+	updateBoardPowerButton();
+	if (pcbWorkbenchController != null)
+	    pcbWorkbenchController.showReworkTrip();
+	return true;
+    }
+
+    /** A repaint asked for during an update is dropped with that update's own request. */
+    private void repaintAfterCurrentUpdate() {
+	Scheduler.get().scheduleDeferred(new Scheduler.ScheduledCommand() {
+	    public void execute() { repaint(); }
+	});
+    }
 
 	void markGeneratedRuntimeFailure(GeneratedBoardInstance owner, Throwable failure) {
 	if (owner != generatedBoardInstance)

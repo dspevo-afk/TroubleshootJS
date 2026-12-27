@@ -354,6 +354,11 @@ package com.lushprojects.circuitjs1.client;
 		    vs[2] = lastv2 + .5;
 		if (vs[2] < lastv2 - .5)
 		    vs[2] = lastv2 - .5;
+		// Limiting the source but not the gate reads a gate and source that jump together
+		// as a transistor driven hard on. On a step that is not settling, move the gate
+		// with the source, which keeps the gate-source voltage the solver found.
+		if (sim.subIterations > 100)
+		    vs[0] += vs[1] - volts[1];
 	    }
 	    
 	    int source = 1;
