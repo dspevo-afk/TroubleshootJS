@@ -76,11 +76,11 @@ final class GenerationCoordinator {
         return getCandidateCount() > 1 ? "Candidate " + Math.max(1, job.getCandidateIndex() + 1) +
             " of " + getCandidateCount() + ": " + label : label;
     }
-    long getProgressElapsedMillis() { return Math.max(0, System.currentTimeMillis() - startedAt); }
-    long getProgressAgeMillis() { return Math.max(0, System.currentTimeMillis() - lastProgressAt); }
+    long getProgressElapsedMillis() { return Math.max(0, (long)MonotonicClock.millis() - startedAt); }
+    long getProgressAgeMillis() { return Math.max(0, (long)MonotonicClock.millis() - lastProgressAt); }
 
     boolean isProgressPaused() { return foregroundBudget && foregroundClock != null && foregroundClock.isPaused(); }
-    long getProgressActiveMillis() { return foregroundClock == null ? 0 : foregroundClock.elapsedMillis(System.currentTimeMillis()); }
+    long getProgressActiveMillis() { return foregroundClock == null ? 0 : foregroundClock.elapsedMillis((long)MonotonicClock.millis()); }
     int getPlanCacheHits() { return plans.getHits(); }
     int getPlanCacheMisses() { return plans.getMisses(); }
     int getDiagnosticProofCacheHits() { return diagnosticProofs.getHits(); }
@@ -292,7 +292,7 @@ final class GenerationCoordinator {
         if (!sim.isGeneratedRuntimeSettled() || sim.activeMeasurementOverlay)
             throw new IllegalStateException("Generation requires an idle settled owner");
         foregroundBudget = asynchronous && !sim.troubleshootDebug;
-        foregroundClock = new ForegroundGenerationClock(System.currentTimeMillis(),
+        foregroundClock = new ForegroundGenerationClock((long)MonotonicClock.millis(),
             foregroundBudget && pageHidden());
         GeneratedDiagnosticProofCache proofCache = measurementOnly ?
             diagnosticMeasurementProofs : diagnosticProofs;
@@ -304,7 +304,7 @@ final class GenerationCoordinator {
         lastRoutingElapsedMillis = 0; lastProofElapsedMillis = 0;
         lastCompletedProofWorkUnits = 0;
         lastCleanupAudit = null;
-        startedAt = lastProgressAt = System.currentTimeMillis(); expectedProofUnits = 0;
+        startedAt = lastProgressAt = (long)MonotonicClock.millis(); expectedProofUnits = 0;
         sim.setGenerationBusy(true, "Preparing board...");
         try {
             if (asynchronous) { if (!isProgressPaused()) { schedule(); watch(job); } }
@@ -318,7 +318,7 @@ final class GenerationCoordinator {
     private void visibilityChanged() {
         if (!foregroundBudget || !isRunning() || advancing) return;
         boolean hidden = pageHidden();
-        foregroundClock.setPaused(System.currentTimeMillis(), hidden);
+        foregroundClock.setPaused((long)MonotonicClock.millis(), hidden);
         if (hidden) {
             if (continuation != null) { continuation.cancel(); continuation = null; }
             if (watchdog != null) { watchdog.cancel(); watchdog = null; }
@@ -363,12 +363,12 @@ final class GenerationCoordinator {
                 if (job != scheduledJob || !scheduledJob.isRunning()) return;
                 continuation = null;
                 if (foregroundBudget && pageHidden()) { visibilityChanged(); return; }
-                long turnStarted = System.currentTimeMillis();
+                long turnStarted = (long)MonotonicClock.millis();
                 for (int unit = 0; unit < MAX_UNITS_PER_TURN && scheduledJob.isRunning(); unit++) {
                     advance();
                     if (scheduledJob.isRunning() && scheduledJob.getStage() == GenerationJob.Stage.PUBLISH &&
                             services != null && services.restoredSession != null) break;
-                    if (System.currentTimeMillis() - turnStarted >= TURN_TARGET_MILLIS) break;
+                    if ((long)MonotonicClock.millis() - turnStarted >= TURN_TARGET_MILLIS) break;
                 }
                 if (scheduledJob.isRunning()) { yields++; GenerationCoordinator.this.schedule(); }
             }
@@ -378,7 +378,7 @@ final class GenerationCoordinator {
     private void advance() {
         if (!isRunning() || advancing) return;
         advancing = true;
-        long began = System.currentTimeMillis();
+        long began = (long)MonotonicClock.millis();
         boolean entered = false;
         try {
             try {
@@ -404,8 +404,8 @@ final class GenerationCoordinator {
                 } catch (Throwable failure) { job.failInfrastructure(failure); }
             }
         } finally {
-            maxAdvanceMillis = Math.max(maxAdvanceMillis, Math.max(0, System.currentTimeMillis() - began));
-            lastProgressAt = System.currentTimeMillis();
+            maxAdvanceMillis = Math.max(maxAdvanceMillis, Math.max(0, (long)MonotonicClock.millis() - began));
+            lastProgressAt = (long)MonotonicClock.millis();
             advancing = false;
         }
         if (!isRunning()) completed();
@@ -413,7 +413,7 @@ final class GenerationCoordinator {
     void cancel() {
         if (!isRunning()) return;
         if (continuation != null) { continuation.cancel(); continuation = null; }
-        cancelledAt = System.currentTimeMillis();
+        cancelledAt = (long)MonotonicClock.millis();
         // UI cancellation runs between stages; checkpoint cancellation also works
         // inside a stage without ever issuing a partial receipt.
         boolean wasAdvancing = advancing;
@@ -433,7 +433,7 @@ final class GenerationCoordinator {
             diagnosticMeasurementWorkTimings);
         if (continuation != null) { continuation.cancel(); continuation = null; }
         if (watchdog != null) { watchdog.cancel(); watchdog = null; }
-        if (cancelledAt != 0) cancellationLatency = Math.max(0, System.currentTimeMillis() - cancelledAt);
+        if (cancelledAt != 0) cancellationLatency = Math.max(0, (long)MonotonicClock.millis() - cancelledAt);
         // Presentation failure must not strand the public session in PREPARING.
         // Deliver exactly once even when restoring old UI controls throws.
         try {
@@ -756,13 +756,13 @@ final class GenerationCoordinator {
             }
             String measurementWorkLabel = measurementOnly ?
                 proof.nextWorkLabelForDeveloperVerification() : null;
-            long measurementWorkStarted = measurementOnly ? System.currentTimeMillis() : 0;
+            long measurementWorkStarted = measurementOnly ? (long)MonotonicClock.millis() : 0;
             boolean more;
             try { more = proof.step(); }
             finally {
                 if (measurementOnly)
                     recordMeasurementWorkTiming(measurementWorkLabel,
-                        System.currentTimeMillis() - measurementWorkStarted);
+                        (long)MonotonicClock.millis() - measurementWorkStarted);
             }
             if (!more) {
                 proofReceipt = proof.finish(proofContextKey);
@@ -957,7 +957,7 @@ final class GenerationCoordinator {
                 FreshGeneratedRuntimeInstallation.isInProgress(sim) && proof.ownsWorkingOwner());
         }
         public long nowMillis() {
-            long wall = System.currentTimeMillis();
+            long wall = (long)MonotonicClock.millis();
             return foregroundBudget ? foregroundClock.nowMillis(wall) : wall;
         }
         void pause() {

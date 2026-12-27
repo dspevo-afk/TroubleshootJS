@@ -1,8 +1,6 @@
 package com.lushprojects.circuitjs1.client;
 
 import java.util.Vector;
-import com.google.gwt.core.client.Duration;
-import com.google.gwt.core.client.GWT;
 import com.lushprojects.circuitjs1.client.SolverExecutionBoundary.Operation;
 import com.lushprojects.circuitjs1.client.SolverExecutionBoundary.Observation;
 import com.lushprojects.circuitjs1.client.SolverExecutionBoundary.Outcome;
@@ -172,11 +170,10 @@ final class CircuitSolverExecutor {
         if (count < 1 || count > STEP_LIMIT) throw new IllegalArgumentException("Invalid solver step limit");
         return boundary.begin(count, TRIAL_LIMIT, wallTimeMillis(), wallLimit, sim.t);
     }
-    // GWT's System.currentTimeMillis boxes each sample into emulated long
-    // words. Millions of guarded solver trials need the same exact millisecond
-    // clock without that allocation; the boundary validates its integer range.
+    // Solver budgets measure elapsed time, so they use the non-regressing clock.
+    // It stays a primitive double: millions of guarded trials must not box longs.
     static double wallTimeMillis() {
-        return GWT.isScript() ? Duration.currentTimeMillis() : (double)System.currentTimeMillis();
+        return MonotonicClock.millis();
     }
     void check(Operation operation) {
         check(operation, wallTimeMillis());
@@ -333,15 +330,15 @@ final class CircuitSolverExecutor {
             if (done) return false;
             if (insideSlice) throw new Failure(Outcome.BUSY, "The same async solver lease cannot be reentered");
             insideSlice = true;
-            long sliceStarted = System.currentTimeMillis();
+            long sliceStarted = (long)MonotonicClock.millis();
             slices++;
             if (lastSliceEnded >= 0) maxYieldMillis = Math.max(maxYieldMillis, sliceStarted - lastSliceEnded);
             Outcome terminal = null;
             try {
-                long start = System.currentTimeMillis();
+                long start = (long)MonotonicClock.millis();
                 int steps = 0;
                 check(operation);
-                while (sim.t + 1e-12 < target && steps < 16 && System.currentTimeMillis() - start < 8) {
+                while (sim.t + 1e-12 < target && steps < 16 && (long)MonotonicClock.millis() - start < 8) {
                     advanceOne(operation); steps++;
                 }
                 check(operation);
@@ -352,7 +349,7 @@ final class CircuitSolverExecutor {
                 terminal = Outcome.NUMERICAL_FAILURE; diagnostic = failure.getMessage();
             } finally {
                 insideSlice = false;
-                lastSliceEnded = System.currentTimeMillis();
+                lastSliceEnded = (long)MonotonicClock.millis();
                 maxSliceMillis = Math.max(maxSliceMillis, lastSliceEnded - sliceStarted);
             }
             if (terminal != null) finish(terminal);
@@ -360,14 +357,14 @@ final class CircuitSolverExecutor {
         }
         void cancel() {
             if (done) return;
-            if (cancelledAt < 0) cancelledAt = System.currentTimeMillis();
+            if (cancelledAt < 0) cancelledAt = (long)MonotonicClock.millis();
             boundary.cancel(operation);
             if (!insideSlice) finish(Outcome.CANCELLED);
         }
         private void finish(Outcome outcome) {
             if (done) return;
             continuation.cancel();
-            result = finishOperation(operation, outcome); done = true; finishedAt = System.currentTimeMillis();
+            result = finishOperation(operation, outcome); done = true; finishedAt = (long)MonotonicClock.millis();
             sample = result == Outcome.COMPLETE ? boundary.observation() : null;
             if (!deferCompletion) deliverDeferredCompletion(false);
         }

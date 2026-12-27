@@ -324,7 +324,12 @@ final class GenerationJob {
                 recordStageTelemetry(attempted, stageStarted, failureFinished, true);
             else
                 closeOpenStageTelemetry(failureFinished);
-            return failTerminal(unexpected, Outcome.PROGRAMMING_FAILURE);
+            // A solver that kept missing its wall budget is this computer being
+            // too slow just now, not a defect in the board or the generator.
+            boolean tooSlow = unexpected instanceof SolverExecutionBoundary.Failure &&
+                ((SolverExecutionBoundary.Failure) unexpected).outcome ==
+                    SolverExecutionBoundary.Outcome.DEADLINE;
+            return failTerminal(unexpected, tooSlow ? Outcome.TIMEOUT : Outcome.PROGRAMMING_FAILURE);
         } finally {
             unitActive = false;
         }
