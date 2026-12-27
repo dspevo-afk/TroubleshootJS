@@ -290,6 +290,8 @@ final class PlayerSessionState {
         if ("CUT".equals(kind)) {
             CopperRepairController repair = modifications.getCopperRepair();
             if (repair == null) throw invalid("Session cut has no copper repair on this board");
+            if (!operation.argument.equals(repair.traceKey(operation.owner)))
+                throw invalid("Session cut does not match this board's copper");
             requireChanged("CUT".equals(operation.result) ? repair.cutTrace(operation.owner) :
                 repair.restoreTrace(operation.owner));
             return;

@@ -398,6 +398,12 @@ class GeneratedBoardInstance {
                     nets.contains(link.getNetId()) || board.getNet(link.getNetId()) == null ||
                     board.getPad(link.getFirstPadId()) == null || board.getPad(link.getSecondPadId()) == null)
                 throw new IllegalArgumentException("Invalid copper cut link");
+            // One switch can only say whether two pads are joined. A net with more pads can
+            // split in ways it cannot express, so such a net is refused, not mis-simulated.
+            Vector<String> pads = new Vector<String>(board.getNet(link.getNetId()).getPadIds());
+            if (pads.size() != 2 || !pads.contains(link.getFirstPadId()) ||
+                    !pads.contains(link.getSecondPadId()))
+                throw new IllegalArgumentException("A cuttable net must join exactly the link's two pads");
             nets.add(link.getNetId());
         }
         copperCutLinks.addAll(links);

@@ -187,8 +187,8 @@ public final class U06SessionSaveContractTest {
             {"SOURCE", "CONTROL", "CONNECTED", "NONE"},
             {"JUMPER", "LED1.A", "R1.2", "SOLDERED"},
             {"JUMPER", "LED1.A", "R1.2", "REMOVED"},
-            {"CUT", "edge/12", "", "CUT"},
-            {"CUT", "edge/12", "", "RESTORED"},
+            {"CUT", "edge/12", "VIN/BOTTOM:10:20/BOTTOM:30:20", "CUT"},
+            {"CUT", "edge/12", "VIN/BOTTOM:10:20/BOTTOM:30:20", "RESTORED"},
             {"RESET", "", "", ""}
         };
         for (String[] row : rows) history.add(new PlayerSessionSave.Operation(row[0], row[1], row[2], row[3]));
@@ -275,7 +275,7 @@ public final class U06SessionSaveContractTest {
                 {"JUMPER", "R1.2", "LED1.A", "SOLDERED"}, {"JUMPER", "LED1.A", "R1.2", "ON"},
                 {"JUMPER", "R1.2", "R1.2", "SOLDERED"}, {"JUMPER", "R1.2", "", "SOLDERED"},
                 {"JUMPER", "LED1.A", "R 1.2", "SOLDERED"},
-                {"CUT", "edge/12", "", "ON"}, {"CUT", "", "", "CUT"}, {"CUT", "edge/12", "x", "CUT"},
+                {"CUT", "edge/12", "a", "ON"}, {"CUT", "", "a", "CUT"}, {"CUT", "edge/12", "", "CUT"},
                 {"CUT", "edge 12", "", "CUT"},
                 {"UNDO", "", "", ""}, {"REMOVE", "R 1", "P1", ""},
                 {"REMOVE", "R1\nP1", "P1", ""}, {"REMOVE", "R1", null, ""} })

@@ -1,6 +1,6 @@
 # TroubleshootJS Roadmap
 
-**Updated:** 2026-12-26 · **Mainline:** `master` · **Catalog:** Edition 3.0 (73 milestones)
+**Updated:** 2026-12-27 · **Mainline:** `master` · **Catalog:** Edition 3.0 (73 milestones)
 
 This page is the status summary. It stays short. The full milestone cards,
 product direction, reference-board taxonomy and definition of done live in the
@@ -27,7 +27,7 @@ customer retest. Sessions can be saved and restored.
 
 ## Milestone status
 
-43 complete · 1 in progress · 1 parked · 28 unstarted.
+44 complete · 0 in progress · 1 parked · 28 unstarted.
 
 | Lane | Complete | In progress / parked | Unstarted |
 |---|---|---|---|
@@ -35,7 +35,7 @@ customer retest. Sessions can be saved and restored.
 | Architecture (A) | A01–A11 | | |
 | Physical board (P) | P01–P09 | | |
 | Workbench and instruments (U) | U01–U07 | | U08–U12 |
-| Electrical content (E) | E01–E07 | E08 (in progress) | E09–E14 |
+| Electrical content (E) | E01–E08 | | E09–E14 |
 | Diagnostics (D) | D01 | | |
 | Board-scale qualification (Q) | Q15, Q30, Q60 | Q100 (parked) | |
 | Releases | REL-A, REL-B | | REL-1 |
@@ -47,14 +47,7 @@ customer retest. Sessions can be saved and restored.
 scopes are bounded: fixed seed corpora, the reference PC, and EASY/MEDIUM only.
 None of them is an all-seeds or all-hosts guarantee.
 
-### In progress and parked
-
-**E08 · Player jumpers, copper cuts and restoration.** **Delivered in the owner's LED slice (2026-11-15).** The
-cracked-trace family (listed to the player as "Indicator board B"; a hidden hairline crack in one of two
-traces), a player jumper tool and a click cut tool (with resoldering) in the Board view panel, drawn jumpers
-and cuts, saves and replay that carry both, and wrong jumpers with real electrical consequences. Not built, so the full card (every family, any net) is still open:
-cut links for other nets and families, a drag-to-place jumper, and a family with a cuttable ground. Details:
-[E08 evidence](task-evidence/E08/README.md).
+### Parked
 
 **Q100 · 100-part procedural board.** **Parked on 2026-11-12 by the project lead.** Reopen it only
 as a scoped task to build a large-board routing policy and envelope, not as more diagnostics.
@@ -95,10 +88,11 @@ In preferred order. Each needs its own authorization.
    was removed because it broke generation budgets; small boards stay one-sided
    (owner, 2026-11-13); bottom-side parts wait for SMD packages; see
    [board-realism](task-evidence/board-realism/README.md).
-3. **Content the alpha is missing.** E07 (555 timer board) is done. E08
-   has its jumper repair and trace cuts on the LED slice; cut links for other
-   families are still open. U09 (two-channel scope) can build on the E07
-   timer boards.
+3. **Content the alpha is missing.** E07 (555 timer board) and E08 (jumpers
+   and trace cuts, on the indicator family) are done; other families get cut
+   links when their content needs them
+   ([record](task-evidence/E08/README.md)). U09 (two-channel scope) can build on
+   the E07 timer boards.
 4. **Later lanes** enter through content that consumes them: E09–E14, U10–U12,
    MCU-1/2, IMPORT-1 – IMPORT-5, the X series, then REL-1.
 

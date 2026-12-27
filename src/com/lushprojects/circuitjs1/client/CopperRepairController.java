@@ -9,7 +9,10 @@ import java.util.TreeSet;
  * on the live CircuitJS graph. This is the one solver adapter for {@link PcbConductorState};
  * a board's family opts in with {@link GeneratedBoardInstance#enableCopperRepair()}.
  *
- * <p>A jumper is one real {@link WireElm} between the two pad posts, registered as a
+ * <p>A jumper is one real {@link ResistorElm} of {@link #JUMPER_OHMS} between the two pad posts.
+ * It is not an ideal wire: the copper links of a cuttable net are closed switches, which the
+ * solver treats as ideal, so an ideal wire beside an intact trace is a loop with no
+ * resistance and stops the simulation. The jumper is registered as a
  * generated runtime element and inserted in canonical order, so the generated-runtime
  * invariant and the physical/solver island audit treat it like any other board copper.
  * A removed jumper keeps its registration and is re-inserted when the same pad pair is
@@ -21,10 +24,12 @@ import java.util.TreeSet;
  * refused.</p>
  */
 final class CopperRepairController implements PcbConductorState.Projection {
+    /** A short solder wire. Far below anything the meter can resolve on these boards. */
+    static final double JUMPER_OHMS = .001;
     private final CirSim sim;
     private final GeneratedBoardInstance instance;
     private final BoardModificationController modifications;
-    private final Map<String, WireElm> wires = new HashMap<String, WireElm>();
+    private final Map<String, ResistorElm> wires = new HashMap<String, ResistorElm>();
 
     CopperRepairController(CirSim sim, GeneratedBoardInstance instance,
             BoardModificationController modifications) {
@@ -78,10 +83,27 @@ final class CopperRepairController implements PcbConductorState.Projection {
         PcbConductorGraph.Snapshot current = instance.getCurrentConductorSnapshot();
         if (current.getCutEdgeIds().contains(edgeId) == cut) return false;
         instance.replaceCopper(current, current.withCut(edgeId, cut));
-        instance.getPhysicalBoardRuntime().getSessionHistory().record(sim, "CUT", edgeId, "",
-            cut ? "CUT" : "RESTORED");
+        instance.getPhysicalBoardRuntime().getSessionHistory().record(sim, "CUT", edgeId,
+            traceKey(edgeId), cut ? "CUT" : "RESTORED");
         modifications.finishMutation(true);
         return true;
+    }
+
+    /**
+     * Where an edge actually lies: its net and both ends. Edge ids are running serials, so a
+     * saved cut carries this too and cannot move to another trace if copper is split differently.
+     */
+    String traceKey(String edgeId) {
+        PcbConductorGraph graph = instance.getPristineConductorGraph();
+        PcbConductorGraph.Edge edge = graph.getEdges().get(edgeId);
+        if (edge == null || edge.kind != PcbConductorGraph.Kind.TRACE) return null;
+        String first = endKey(graph.getJunctions().get(edge.first));
+        String second = endKey(graph.getJunctions().get(edge.second));
+        return edge.netId + "/" + (first.compareTo(second) <= 0 ? first + "/" + second : second + "/" + first);
+    }
+
+    private static String endKey(PcbConductorGraph.Junction junction) {
+        return junction.layer.name() + ":" + junction.x + ":" + junction.y;
     }
 
     private CopperCutLink linkForNet(String netId) {
@@ -129,7 +151,7 @@ final class CopperRepairController implements PcbConductorState.Projection {
                 newWire(jumper), true);
         }
         PcbConductorGraph.Jumper jumper = find(before, removed.first());
-        WireElm wire = wires.get(jumper.id());
+        ResistorElm wire = wires.get(jumper.id());
         if (wire == null) throw new IllegalStateException("Jumper has no solver wire");
         return new Change(jumper, wire, false);
     }
@@ -146,12 +168,13 @@ final class CopperRepairController implements PcbConductorState.Projection {
     }
 
     /** Side-effect free: builds the wire but registers and inserts nothing. */
-    private WireElm newWire(PcbConductorGraph.Jumper jumper) {
+    private ResistorElm newWire(PcbConductorGraph.Jumper jumper) {
         Point first = postOf(jumper.firstPad), second = postOf(jumper.secondPad);
         if (first.x == second.x && first.y == second.y)
             throw new BoardModificationRejectedException("Those pads are already one solder joint");
-        WireElm wire = new WireElm(first.x, first.y);
+        ResistorElm wire = new ResistorElm(first.x, first.y);
         wire.drag(second.x, second.y);
+        wire.setResistance(JUMPER_OHMS);
         return wire;
     }
 
@@ -166,11 +189,11 @@ final class CopperRepairController implements PcbConductorState.Projection {
     private final class Change implements PcbConductorState.Prepared {
         private final PcbConductorGraph.Jumper jumper;
         private final String id;
-        private final WireElm wire;
+        private final ResistorElm wire;
         private final boolean solder;
         private boolean registered, applied;
 
-        Change(PcbConductorGraph.Jumper jumper, WireElm wire, boolean solder) {
+        Change(PcbConductorGraph.Jumper jumper, ResistorElm wire, boolean solder) {
             this.jumper = jumper; this.id = jumper.id(); this.wire = wire; this.solder = solder;
         }
 

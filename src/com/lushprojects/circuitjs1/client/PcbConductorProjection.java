@@ -62,7 +62,9 @@ final class PcbConductorProjection {
                 union(parent,element.getNode(0),element.getNode(1));
             else if (cutLinks.contains(element) && ((SwitchElm)element).position == 0)
                 union(parent,element.getNode(0),element.getNode(1));
-            else if (element instanceof WireElm && element.getPostCount() == 2)
+            // A soldered jumper is copper too, though the solver sees its small resistance.
+            else if ((element instanceof WireElm || instance.isJumperWire(element)) &&
+                    element.getPostCount() == 2)
                 union(parent,element.getNode(0),element.getNode(1));
             else if (element instanceof GroundElm) union(parent,0,element.getNode(0));
         }

@@ -1,8 +1,8 @@
-# E08 · Player repair jumpers and copper cuts (LED slice)
+# E08 · Player repair jumpers and copper cuts
 
 Started 2026-11-15 with the owner's scope: the LED indicator with a hidden broken trace, a player
-jumper tool, a cut tool, saves and replay. Ownership is in [ARCHITECTURE.md](../../ARCHITECTURE.md)
-(E08 stages 1 to 5).
+jumper tool, a cut tool, saves and replay. Closed 2026-12-27. Ownership is in
+[ARCHITECTURE.md](../../ARCHITECTURE.md) (E08 stages 1 to 5).
 
 ## What a player can do
 
@@ -26,16 +26,27 @@ hit from this view, and the shared ground trace cannot be cut ("This trace canno
 Jumpers and cuts are drawn from the current copper state, follow flip, zoom and the loupe, are saved,
 replayed and listed in session history, and restore with the board.
 
+## Fixed at closing
+
+- **A jumper across a good trace stopped the simulator.** The jumper was an ideal wire, and beside the
+  closed cut switch of an intact trace it made a loop with no resistance. It is now 1 mOhm.
+- **A saved cut named its trace only by a running serial.** It now also carries the net and both end
+  points, and a save that does not match the board is refused. Saves with a cut made before this no
+  longer load.
+
 ## Checks
+
+The first table row ran on the source as closed; the rows marked 2026-11-15 ran on the first delivery.
 
 | Check | Result |
 |---|---|
-| Contracts on the real solver: `E08JumperContractTest` (41), `E08TraceRepairContractTest` (eight seeds: crack opens, audit and invariant agree, validators, jumper accepted as repair, wrong jumpers rejected, journal, save round trip; cuts: ground refused, cut opens the net, audit and board verification follow, journaled and saved, jumper bypasses a cut, resolder restores, a cut of one of several branches keeps the net joined), `P02ConductorContractTest`, `U06SessionSaveContractTest` (JUMPER and CUT rows) | PASS |
-| Production generation job (diagnostic proof included) prepares the board in the browser | PASS |
-| Browser, Player build, real clicks: continuity finds the crack (OL), jumper soldered from the panel, LED lit, retest passed | PASS |
-| Browser, real clicks: cut a trace (gap and ring drawn), resolder it, cut the J1 to R1 trace (meter 0 Ohm to OL, probes on the pads), resolder (0 Ohm), Save session with the CUT entries, load that file, the cut is back | PASS. The saved file was injected into the page's `.tsjsave` input with a script, not a file chooser |
-| Full native gate, browser idle | PASS: 217 Java suites, 49 min |
-
+| Full native gate, browser idle | PASS: 217 Java suites plus independent oracles, 49 min |
+| `E08TraceRepairContractTest`, eight seeds on the real solver: crack opens, jumper accepted as repair, wrong jumpers rejected, a jumper beside an intact trace runs; ground refused; cut, bypass and resolder; every branch of both cuttable nets cut at once and resoldered with all probe points unchanged; every trace visible from one side only; trace keys distinct; a branched net takes no cut link; journal and save round trip | PASS |
+| `E08JumperContractTest`, `P02ConductorContractTest` (branched trunk, crossing layers, vias, cut and jumper encoding, injected rollback failure), `U06SessionSaveContractTest` (JUMPER and CUT rows) | PASS |
+| Player build, real clicks: jumpers across both traces, one of them good; board powered, LED lit, retest passed | PASS |
+| Player build: cut the supply trace with the tool; the ground trace is refused | PASS, real clicks |
+| Player build: save, load an altered copy (one trace coordinate changed: refused, board unchanged), load the genuine one (cut restored) | PASS. The save text was captured and fed back to the file input by script, not through a download or file chooser |
+| 2026-11-15, Player build, real clicks: continuity finds the crack (OL), jumper repair, retest passed; cut, resolder and saved-session restore | PASS |
 ## Screenshots
 
 | File | State |
@@ -46,11 +57,14 @@ replayed and listed in session history, and restore with the board.
 | `04-cuts-open-the-circuit.jpg` | Bottom copper, two cuts with rings, CONT across the cut J1 to R1 trace reads OL |
 | `05-cut-session-restored.jpg` | After loading the saved file: the cut is restored on the bottom copper |
 
-## Not done
+## Limits
 
-- Only the LED family uses copper repair, and only its two crackable nets (VIN, LED_NODE) can be cut;
-  other nets need a declared solver link (`CopperCutLink`). Pads that share one solver post
-  (J1 terminal 2 and LED1 terminal K) cannot take a jumper.
+- Only the LED family uses copper repair, and only its two crackable nets (VIN, LED_NODE) can be cut.
+  Other nets need a declared solver link (`CopperCutLink`), and the live adapter accepts one only for a
+  net with two pads. Branched-net cuts are proven on the copper graph, not on a live player board.
+- Pads that share one solver post (J1 terminal 2 and LED1 terminal K) cannot take a jumper.
+- No player board has a factory link, so "factory link confused with player wire" has no live case.
 - Jumper placement is a pair of terminal lists, not a drag on the board.
-- The Board view panel now scrolls on short windows.
-- A save with a jumper or cut does not load in a build before this one.
+
+The card asks for this capability only where content consumes it, so cut links for other families and
+drag placement are left to the content that needs them.

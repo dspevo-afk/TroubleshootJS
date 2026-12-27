@@ -74,6 +74,12 @@ public final class E08TraceRepairContractTest {
                         "the audit counts a crack as copper: " + seed);
                     GeneratedRuntimeInvariant.verify(sim, owner, modifications, sim.elmList);
 
+                    final CircuitMeasurementEndpoint[] probePoints = endpoints(owner);
+                    // Each trace can be reached from exactly one face: hidden copper is not a target.
+                    for (PcbConductorGraph.Surface surface : owner.getPristineConductorGraph().getSurfaces())
+                        if (surface.edgeId != null)
+                            check(surface.canProbe(PcbBoardSide.TOP) != surface.canProbe(PcbBoardSide.BOTTOM),
+                                "a trace is visible from one side only: " + surface.id);
                     final String unsoldered = PlayerSessionState.semanticSignature(sim);
                     // The wrong bridge short-circuits R1 or the supply; the right one closes the trace.
                     check(repair.addJumper(crack.getFirstPadId(), crack.getSecondPadId()),
@@ -136,6 +142,27 @@ public final class E08TraceRepairContractTest {
                         settle(sim, owner);
                     }
 
+                    // A jumper alongside an intact trace is redundant copper, not a fault: a player
+                    // who solders across the good trace must still have a working simulation.
+                    for (CopperCutLink link : owner.getCopperCutLinks()) {
+                        if (link.getFirstPadId().equals(crack.getFirstPadId())) continue;
+                        check(repair.addJumper(link.getFirstPadId(), link.getSecondPadId()),
+                            "a jumper is soldered beside an intact trace: " + seed);
+                        settle(sim, owner);
+                        check(measure(sim, owner, link.getFirstPadId(), link.getSecondPadId()) < .01 &&
+                                PcbConductorProjection.audit(owner, sim.elmList).pads == 6,
+                            "the meter and audit work with a jumper beside an intact trace: " + seed);
+                        sim.getBoardPowerController().setState(BoardPowerState.POWERED);
+                        owner.getPhysicalBoardRuntime().onBoardPowerStateChanged(BoardPowerState.POWERED);
+                        settle(sim, owner);
+                        sim.getBoardPowerController().setState(BoardPowerState.UNPOWERED);
+                        owner.getPhysicalBoardRuntime().onBoardPowerStateChanged(BoardPowerState.UNPOWERED);
+                        settle(sim, owner);
+                        check(repair.removeJumper(link.getFirstPadId(), link.getSecondPadId()),
+                            "the redundant jumper is desoldered: " + seed);
+                        settle(sim, owner);
+                    }
+
                     // Cuts: only a net with a declared solver link can be cut, and the cut really opens it.
                     CopperCutLink target = null;
                     for (CopperCutLink link : owner.getCopperCutLinks())
@@ -181,8 +208,16 @@ public final class E08TraceRepairContractTest {
                     check(PlayerSessionSave.parse(cutSave.encode()).encode().equals(cutSave.encode()) &&
                             cutJournal.lastElement().kind.equals("CUT") &&
                             cutJournal.lastElement().owner.equals(edgeId) &&
+                            cutJournal.lastElement().argument.equals(repair.traceKey(edgeId)) &&
+                            cutJournal.lastElement().argument.startsWith(target.getNetId() + "/") &&
                             !cutSave.stateSignature.equals(intactSignature),
                         "a cut is journaled, saved and changes the state signature: " + seed);
+                    // A save pins the cut to its geometry, so no two edges share a key.
+                    java.util.HashSet<String> keys = new java.util.HashSet<String>();
+                    for (PcbConductorGraph.Edge any : owner.getPristineConductorGraph().getEdges().values())
+                        if (any.kind == PcbConductorGraph.Kind.TRACE)
+                            check(keys.add(repair.traceKey(any.id)), "trace keys are distinct: " + any.id);
+                    check(repair.traceKey("edge/999999") == null, "an unknown edge has no key");
                     // A jumper bypasses the cut; the audit counts the jumper, not the copper.
                     check(repair.addJumper(target.getFirstPadId(), target.getSecondPadId()),
                         "a jumper across a cut is soldered");
@@ -215,6 +250,26 @@ public final class E08TraceRepairContractTest {
                         settle(sim, owner);
                         break;
                     }
+                    // Every branch of both cuttable nets cut at once: each net is fully open, the
+                    // ground is untouched, and resoldering returns the intact board.
+                    Vector<String> everyEdge = new Vector<String>();
+                    for (CopperCutLink link : owner.getCopperCutLinks())
+                        for (PcbConductorGraph.Edge other : owner.getPristineConductorGraph().getEdges().values())
+                            if (other.kind == PcbConductorGraph.Kind.TRACE && other.netId.equals(link.getNetId()))
+                                everyEdge.add(other.id);
+                    for (String id : everyEdge) { check(repair.cutTrace(id), "cut " + id); settle(sim, owner); }
+                    for (CopperCutLink link : owner.getCopperCutLinks())
+                        check(measure(sim, owner, link.getFirstPadId(), link.getSecondPadId()) >
+                                ResistanceInstrumentMode.MAX_RESISTANCE,
+                            "a fully cut net reads open: " + link.getNetId() + " seed " + seed);
+                    check(PcbConductorProjection.audit(owner, sim.elmList).pads == 6,
+                        "the audit follows every cut: " + seed);
+                    GeneratedRuntimeInvariant.verify(sim, owner, modifications, sim.elmList);
+                    for (String id : everyEdge) { check(repair.restoreTrace(id), "resolder " + id); settle(sim, owner); }
+                    CircuitMeasurementEndpoint[] after = endpoints(owner);
+                    for (int i = 0; i < probePoints.length; i++)
+                        check(GeneratedComponentConnectionBindings.sameEndpoint(probePoints[i], after[i]),
+                            "jumpers and cuts leave every probe point where it was: " + seed);
                     // The state signature also carries service time, which the powered check advanced,
                     // so the copper encoding is the exact intact-state comparison.
                     check(PcbConductorState.encode(owner.getCurrentConductorSnapshot()).equals(
@@ -231,10 +286,41 @@ public final class E08TraceRepairContractTest {
                 }
             }
             check(sawVin && sawLed, "both crack locations occur across the seeds");
+            refusesBranchedNet();
         } finally {
             CircuitElm.sim = prior; CirSim.theSim = singleton;
         }
         System.out.println("PASS: E08 trace repair contracts assertions=" + assertions);
+    }
+
+    /** A three-pad net cannot be expressed by one cut switch, so declaring it is refused. */
+    private static void refusesBranchedNet() {
+        GeneratedBoardInstance board = QuickPlayFamilyRegistry.generate(
+            QuickPlayFamilyRegistry.PARALLEL_DUAL_INDICATOR, 0);
+        board.enableCopperRepair();
+        Vector<String> pads = null; String netId = null;
+        for (String id : board.getBoard().getNetIds())
+            if (board.getBoard().getNet(id).getPadIds().size() > 2) {
+                netId = id; pads = new Vector<String>(board.getBoard().getNet(id).getPadIds());
+            }
+        check(pads != null, "the parallel indicator has a branched net");
+        SwitchElm any = null;
+        for (CircuitElm element : board.getSimulationElements())
+            if (element instanceof SwitchElm) any = (SwitchElm) element;
+        Vector<CopperCutLink> links = new Vector<CopperCutLink>();
+        links.add(new CopperCutLink(netId, any, pads.get(0), pads.get(1)));
+        boolean refused = false;
+        try { board.declareCopperCutLinks(links); }
+        catch (IllegalArgumentException expected) { refused = true; }
+        check(refused && board.getCopperCutLinks().isEmpty(), "a branched net takes no cut link");
+        for (CircuitElm element : board.getSimulationElements()) element.delete();
+    }
+
+    private static CircuitMeasurementEndpoint[] endpoints(GeneratedBoardInstance owner) {
+        String[] pads = { "J1.1", "J1.2", "R1.1", "R1.2", "LED1.A", "LED1.K" };
+        CircuitMeasurementEndpoint[] result = new CircuitMeasurementEndpoint[pads.length];
+        for (int i = 0; i < pads.length; i++) result[i] = owner.getSimulationBindings().getEndpoint(pads[i]);
+        return result;
     }
 
     /** A trace edge of the link's net whose cut really separates the link's two pads. */
