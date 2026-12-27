@@ -1,42 +1,27 @@
 # Task report — current checkpoint
 
-**Date:** 2026-12-27 · **Branch:** `master` · **Base:** `44b5b859` · **Task:** close E08 (player
-jumpers, copper cuts and restoration) and settle the four questions left for the owner, who delegated
-them. The previous checkpoint (REL-B save check) is in
-[archive/2026-12-26-rel-b-save-check-checkpoint.md](archive/2026-12-26-rel-b-save-check-checkpoint.md).
+**Date:** 2026-12-27 · **Branch:** `master` · **Base:** `50a8fced` · **Task:** U09, the two-channel
+oscilloscope. The previous checkpoint (E08 closure) is in
+[archive/2026-12-27-e08-closure-checkpoint.md](archive/2026-12-27-e08-closure-checkpoint.md).
 
 ## Outcome
 
-E08 is complete ([record](task-evidence/E08/README.md), limits there).
-
-- Soldering a jumper across a good trace stopped the simulator. Fixed.
-- A saved cut now carries the trace's own position, so it cannot move to another trace.
-- A branched net is refused a cut link instead of being simulated wrongly.
-
-The four questions, decided:
-
-| Question | Decision |
-|---|---|
-| Tell the player what timing is correct on RC and 555 jobs? | Yes; added to both tickets |
-| Ask before loading a session over the current board? | Yes, when the board is unfinished |
-| Damage for reversed capacitors and diodes? | Not now; a model feature for a later electrical milestone |
-| Cuts on other families and drag-to-place jumpers in E08? | No; added when content needs them |
+The scope has two channels, math, hold and AC/DC coupling ([record](task-evidence/U09/README.md)).
+**U09 is not closed:** the inputs do not load the circuit, which its roadmap card requires.
 
 ## Gates
 
 | Gate | Result |
 |---|---|
 | Player build, `scripts/build.ps1`, final source | PASS |
-| Full native gate, browser idle, final source | PASS: 217 Java suites plus independent oracles |
-| Browser, Player build: jumper repair with retest, cut, delay ticket | PASS, real input |
-| Browser, Player build: load confirmation, save and load of a cut, altered save refused | PASS, driven by script |
+| Full native gate, final source | PASS: 218 Java suites plus independent oracles |
+| Browser, Player build: scope flow on the 555 board | PASS, real input |
 
 ## Limits
 
-- jsdom UI tests not run (jsdom is not installed). The load confirmation was checked only in the
-  browser, with `window.confirm` replaced by a script; the native dialog itself was not seen.
-- The 555 ticket text was not viewed in the browser. Its timings are asserted by `E07TimerContractTest`.
-- `U04SessionContractTest` fails when run alone as a focused suite (also on earlier code).
+- The record lists the scope's own limits.
+- A `NEW BOARD` 555 job failed to prepare at launch seed `3810139542133085824` (EASY). Not caused by
+  the scope; not diagnosed.
 - Gmail not connected, so no completion email.
 
 ## Resources
@@ -47,5 +32,5 @@ The four questions, decided:
 
 ## Next action
 
-E08 is closed. The roadmap's "Next up" list has U09 (two-channel scope) as the next content milestone;
-it is unstarted.
+Owner direction, 2026-12-27: trace cuts and jumpers must work on every board. That work comes next,
+then U09 input loading.

@@ -44,7 +44,7 @@ body.tsj-workbench-ui .tsj-bench-meter .tsj-meter-status {
   white-space: nowrap; pointer-events: none;
 }
 body.tsj-workbench-ui .tsj-bench-meter .tsj-scope-trace {
-  position: absolute; z-index: 3; top: 55px; left: 17px; width: 198px; height: 60px;
+  position: absolute; z-index: 3; top: 52px; left: 10px; width: 212px; height: 176px;
   box-sizing: border-box; border: 5px solid #30292e; border-radius: 7px; background: #0e171b;
   box-shadow: inset 2px 3px 0 #314149; pointer-events: none;
 }
@@ -94,14 +94,24 @@ body.tsj-workbench-ui .tsj-bench-meter .tsj-meter-future button[aria-pressed='tr
 body.tsj-workbench-ui .tsj-bench-meter .tsj-meter-note { position: absolute; top: 416px; left: 12px; width: 210px; margin: 0; font-size: 8px; text-align: center; color: #30202b; }
 body.tsj-workbench-ui .tsj-bench-meter .tsj-continuity-indicator { position: absolute; z-index: 2; top: 60px; left: 27px; color: #213025; font: bold 9px Consolas, monospace; }
 body.tsj-workbench-ui .tsj-bench-meter .tsj-scope-controls {
-  position: absolute; z-index: 4; left: 17px; top: 120px; width: 198px; border-collapse: collapse;
+  position: absolute; z-index: 4; left: 10px; top: 236px; width: 212px; border-collapse: collapse;
 }
-body.tsj-workbench-ui .tsj-bench-meter .tsj-scope-controls td { padding: 0 1px; }
+body.tsj-workbench-ui .tsj-bench-meter .tsj-scope-controls td { padding: 2px 1px; }
 body.tsj-workbench-ui .tsj-bench-meter .tsj-scope-controls button {
-  width: 63px; min-height: 24px; padding: 2px 1px; border: 2px solid #19171d; border-radius: 6px;
-  background: #3e343b; color: #fff0cf; font-size: 7px; font-weight: 900;
+  width: 68px; min-height: 30px; padding: 2px 1px; border: 2px solid #19171d; border-radius: 6px;
+  background: #3e343b; color: #fff0cf; font-size: 9px; font-weight: 900;
 }
-body.tsj-workbench-ui .tsj-bench-meter[data-mode='SCOPE'] .tsj-meter-extras { visibility: hidden; }
+body.tsj-workbench-ui .tsj-bench-meter .tsj-scope-controls button.chsel { background: #fcae3f; color: #24202a; }
+/* The scope screen and its front panel take over the meter face; EXIT SCOPE returns the dial. */
+body.tsj-workbench-ui .tsj-bench-meter[data-mode='SCOPE'] .tsj-meter-extras,
+body.tsj-workbench-ui .tsj-bench-meter[data-mode='SCOPE'] .tsj-meter-dial,
+body.tsj-workbench-ui .tsj-bench-meter[data-mode='SCOPE'] .tsj-meter-off,
+body.tsj-workbench-ui .tsj-bench-meter[data-mode='SCOPE'] .tsj-meter-modes,
+body.tsj-workbench-ui .tsj-bench-meter[data-mode='SCOPE'] .tsj-meter-future,
+body.tsj-workbench-ui .tsj-bench-meter[data-mode='SCOPE'] .tsj-meter-future-label,
+body.tsj-workbench-ui .tsj-bench-meter[data-mode='SCOPE'] .tsj-meter-brand,
+body.tsj-workbench-ui .tsj-bench-meter[data-mode='SCOPE'] .tsj-continuity-indicator { display: none; }
+body.tsj-workbench-ui .tsj-bench-meter[data-mode='SCOPE']::before { display: none; }
 body.tsj-workbench-ui .tsj-bench-meter :focus-visible { outline: 3px solid #fff6b0; outline-offset: 3px; }
 body.tsj-workbench-ui[data-player-screen='MENU'] .tsj-bench-meter { visibility: hidden; }
 body.tsj-high-contrast .tsj-bench-meter { outline: 3px solid #ffdc80; }

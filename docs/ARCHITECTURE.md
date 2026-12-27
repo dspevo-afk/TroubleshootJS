@@ -4452,6 +4452,25 @@ The larger bounded history makes the smallest 1 ms/div span useful at fine
 steps; unsupported longer spans honestly remain `WINDOW`. The scope never
 advances the solver from a draw pass.
 
+### Two-channel scope — U09
+
+This replaces the one-channel description above. `OscilloscopeInstrumentMode`
+owns two channels on the same observation service, so both traces carry the same
+accepted solver timestamps. The black probe is the ground of both channels: CH1
+is the red probe and CH2 a third tip that `InstrumentController` holds and places
+with a left click while the front panel selects CH2. CH1 minus CH2 is computed
+only at shared instants. AC coupling subtracts the mean of the retained capture;
+it is not a modelled coupling capacitor. The inputs are ideal high impedance, as
+in U03, so neither channel loads the circuit.
+
+A held capture is a copy of both channels and survives only while the two
+subscriptions it came from do: moving a probe, power, topology, owner or graph
+changes discard it. The trigger uses the newest matching edge that already has
+80% of the screen behind it. `ScopeScreen` is the immutable picture the
+controller paints; the mode owns no canvas. The GWT compiler may rewrite
+`!(a >= b)` as `a < b`, which changes the result for `NaN`; do not seed a maximum
+with `NaN`.
+
 Component-side detachable bindings continue to resolve to the physical part
 currently installed in a slot. `ResistorSlotController` retargets those
 measurement endpoints together with the attachment wires during installation.

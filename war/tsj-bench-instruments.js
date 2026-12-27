@@ -34,6 +34,12 @@
   function selectMode(id) { select(modes.indexOf(id)); }
   function sync() {
     if (!panel || !dial) return;
+    var scope = panel.getAttribute('data-mode') === 'SCOPE';
+    var text = scope ? 'Black is the ground of both channels. CLICK picks which probe a left click places.'
+      : 'Click a mode, or turn the dial. Left / right click: red / black probe.';
+    if (note && panel.getAttribute('data-note-mode') !== String(scope)) {
+      panel.setAttribute('data-note-mode', String(scope)); note.textContent = text;
+    }
     var index = modes.indexOf(panel.getAttribute('data-mode')); if (index < 0) index = 0;
     var available = isMeterAvailable();
     dial.style.setProperty('--dial-angle', angles[index] + 'deg');

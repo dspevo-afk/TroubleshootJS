@@ -16,10 +16,11 @@ import com.google.gwt.user.client.ui.VerticalPanel;
 /** Common probe/UI lifecycle; all mode behavior is delegated to providers. */
 class InstrumentController {
     private static final int PROBE_MARKER_RADIUS = 5;
-    private static final int SCOPE_TRACE_WIDTH = 198;
-    private static final int SCOPE_TRACE_HEIGHT = 60;
+    private static final int SCOPE_TRACE_WIDTH = 202;
+    private static final int SCOPE_TRACE_HEIGHT = 166;
     static final double DIODE_MINIMUM_CURRENT = .00001;
     static final double DIODE_COMPLIANCE_THRESHOLD = 2.95;
+    private static final Color CHANNEL_TWO_COLOR = new Color(30, 120, 255);
 
     private final CirSim sim;
     private final CircuitMeasurementBoundary measurementAdapter;
@@ -33,15 +34,15 @@ class InstrumentController {
     private final Label continuityLabel;
     private final Canvas scopeTraceCanvas;
     private final Grid scopeControls;
-    private final Button scopeTimeButton;
-    private final Button scopeVoltageButton;
-    private final Button scopeTriggerButton;
+    private final Button[] scopeButtons = new Button[OscilloscopeInstrumentMode.CONTROL_COUNT];
     private final ContinuityFeedback continuityFeedback;
     private final InstrumentModeRegistry modeRegistry;
     private boolean interactionEnabled = true;
     private InstrumentModeStrategy activeStrategy;
     private ProbeTarget redProbe;
     private ProbeTarget blackProbe;
+    /** The scope's second tip; its ground is the black probe. */
+    private ProbeTarget channelTwoProbe;
     /* A solver-complete callback may request, but never run, another meter
      * transaction.  The deferred turn keeps measurement ownership outside the
      * just-finished solver operation and outside every paint path. */
@@ -55,6 +56,7 @@ class InstrumentController {
         final InstrumentModeStrategy activeStrategy;
         final ProbeTarget redProbe;
         final ProbeTarget blackProbe;
+        final ProbeTarget channelTwoProbe;
         final boolean interactionEnabled;
         final String readingText;
         final String statusText;
@@ -68,7 +70,8 @@ class InstrumentController {
         final Vector<ModeState> modeStates;
 
         DeveloperState(InstrumentModeStrategy activeStrategy, ProbeTarget redProbe,
-                ProbeTarget blackProbe, boolean interactionEnabled, String readingText, String statusText,
+                ProbeTarget blackProbe, ProbeTarget channelTwoProbe, boolean interactionEnabled,
+                String readingText, String statusText,
                 boolean continuityVisible, boolean continuityRequested,
                 int continuityPrepareCount, int continuityStartCount, int continuityStopCount,
                 int dcVoltagePlaceholderDisplayCount, int dcVoltageDisplayChangeCount,
@@ -76,6 +79,7 @@ class InstrumentController {
             this.activeStrategy = activeStrategy;
             this.redProbe = redProbe;
             this.blackProbe = blackProbe;
+            this.channelTwoProbe = channelTwoProbe;
             this.interactionEnabled = interactionEnabled;
             this.readingText = readingText;
             this.statusText = statusText;
@@ -153,28 +157,35 @@ class InstrumentController {
         continuityLabel.setStyleName("tsj-continuity-indicator");
         continuityLabel.setVisible(false);
         meterPanel.add(continuityLabel);
-        scopeControls = new Grid(1, 3);
+        scopeControls = new Grid(4, 3);
         scopeControls.setStyleName("tsj-scope-controls");
-        scopeTimeButton = new Button("TIME");
-        scopeVoltageButton = new Button("VOLTS");
-        scopeTriggerButton = new Button("TRIGGER");
-        scopeTimeButton.getElement().setAttribute("aria-label", "Cycle oscilloscope time per division");
-        scopeVoltageButton.getElement().setAttribute("aria-label", "Cycle oscilloscope volts per division");
-        scopeTriggerButton.getElement().setAttribute("aria-label", "Cycle oscilloscope trigger edge");
-        scopeControls.setWidget(0, 0, scopeTimeButton);
-        scopeControls.setWidget(0, 1, scopeVoltageButton);
-        scopeControls.setWidget(0, 2, scopeTriggerButton);
+        final String[][] scopeButtonText = {
+            { "CLICK: CH1", "Choose which scope channel a left click places" },
+            { "CH2 OFF", "Remove the scope channel 2 probe" },
+            { "HOLD", "Hold or resume the oscilloscope capture" },
+            { "CH1 V", "Cycle oscilloscope volts per division" },
+            { "CH2 V", "Cycle oscilloscope channel 2 volts per division" },
+            { "TIME", "Cycle oscilloscope time per division" },
+            { "CH1 DC", "Switch channel 1 between DC and AC coupling" },
+            { "CH2 DC", "Switch channel 2 between DC and AC coupling" },
+            { "EDGE", "Cycle oscilloscope trigger edge" },
+            { "TRIG CH1", "Switch the oscilloscope trigger channel" },
+            { "MATH OFF", "Show or hide channel 1 minus channel 2" },
+            { "EXIT SCOPE", "Exit the oscilloscope" }
+        };
+        for (int i = 0; i < scopeButtons.length; i++) {
+            final int control = i;
+            Button button = new Button(scopeButtonText[i][0]);
+            button.getElement().setAttribute("aria-label", scopeButtonText[i][1]);
+            button.getElement().setAttribute("data-scope-control", Integer.toString(i));
+            button.addClickHandler(new ClickHandler() {
+                public void onClick(ClickEvent event) { pressScopeControl(control); }
+            });
+            scopeButtons[i] = button;
+            scopeControls.setWidget(i / 3, i % 3, button);
+        }
         scopeControls.setVisible(false);
         meterPanel.add(scopeControls);
-        scopeTimeButton.addClickHandler(new ClickHandler() {
-            public void onClick(ClickEvent event) { cycleScopeControl(0); }
-        });
-        scopeVoltageButton.addClickHandler(new ClickHandler() {
-            public void onClick(ClickEvent event) { cycleScopeControl(1); }
-        });
-        scopeTriggerButton.addClickHandler(new ClickHandler() {
-            public void onClick(ClickEvent event) { cycleScopeControl(2); }
-        });
         panel.add(meterPanel);
         continuityFeedback = new BrowserContinuityFeedback();
     }
@@ -188,9 +199,7 @@ class InstrumentController {
         interactionEnabled = enabled;
         for (Button button : modeButtons.values())
             button.setEnabled(enabled);
-        scopeTimeButton.setEnabled(enabled);
-        scopeVoltageButton.setEnabled(enabled);
-        scopeTriggerButton.setEnabled(enabled);
+        setScopeButtonsEnabled(enabled);
         /*
          * A pending verification or temporary analysis only suspends player
          * input.  Keep the selected mode and probes so that settlement can
@@ -226,8 +235,8 @@ class InstrumentController {
         Vector<ModeState> states = new Vector<ModeState>();
         for (InstrumentModeStrategy strategy : modeRegistry.getAll())
             states.add(new ModeState(strategy.getId(), strategy.getState()));
-        return new DeveloperState(activeStrategy, redProbe, blackProbe, interactionEnabled,
-            readingLabel.getText(), statusLabel.getText(), continuityLabel.isVisible(),
+        return new DeveloperState(activeStrategy, redProbe, blackProbe, channelTwoProbe,
+            interactionEnabled, readingLabel.getText(), statusLabel.getText(), continuityLabel.isVisible(),
             continuityFeedback.isRequestedActive(),
             continuityFeedback.getPrepareCount(), continuityFeedback.getStartCount(),
             continuityFeedback.getStopCount(), dcVoltagePlaceholderDisplayCount,
@@ -246,6 +255,7 @@ class InstrumentController {
         meterPanel.getElement().setAttribute("data-mode", activeStrategy.getId());
         redProbe = saved.redProbe;
         blackProbe = saved.blackProbe;
+        channelTwoProbe = saved.channelTwoProbe;
         interactionEnabled = saved.interactionEnabled;
         dcVoltagePlaceholderDisplayCount = saved.dcVoltagePlaceholderDisplayCount;
         dcVoltageDisplayChangeCount = saved.dcVoltageDisplayChangeCount;
@@ -272,9 +282,7 @@ class InstrumentController {
             modeButtons.get(id).setStyleName("chsel", activeStrategy.getId().equals(id));
         for (Button button : modeButtons.values())
             button.setEnabled(interactionEnabled);
-        scopeTimeButton.setEnabled(interactionEnabled);
-        scopeVoltageButton.setEnabled(interactionEnabled);
-        scopeTriggerButton.setEnabled(interactionEnabled);
+        setScopeButtonsEnabled(interactionEnabled);
         scopeControls.setVisible(activeStrategy instanceof OscilloscopeInstrumentMode);
         setScopePresentationVisible(activeStrategy instanceof OscilloscopeInstrumentMode);
         if (activeStrategy instanceof OscilloscopeInstrumentMode) {
@@ -297,7 +305,10 @@ class InstrumentController {
             return;
         boolean changed = false;
         if (target != null) {
-            if (button == NativeEvent.BUTTON_LEFT) {
+            if (button == NativeEvent.BUTTON_LEFT && isPlacingChannelTwo()) {
+                changed = channelTwoProbe == null || !channelTwoProbe.isSameTarget(target);
+                channelTwoProbe = target;
+            } else if (button == NativeEvent.BUTTON_LEFT) {
                 changed = redProbe == null || !redProbe.isSameTarget(target);
                 redProbe = target;
             } else if (button == NativeEvent.BUTTON_RIGHT) {
@@ -318,6 +329,7 @@ class InstrumentController {
         invalidateDeferredMeasurementUpdate();
         redProbe = null;
         blackProbe = null;
+        channelTwoProbe = null;
         activeStrategy.refresh(this);
         updateReading();
     }
@@ -335,12 +347,15 @@ class InstrumentController {
     void onPhysicalProjectionChanged() {
         boolean redCleared = redProbe != null && !redProbe.isValid();
         boolean blackCleared = blackProbe != null && !blackProbe.isValid();
-        if (!redCleared && !blackCleared)
+        boolean secondCleared = channelTwoProbe != null && !channelTwoProbe.isValid();
+        if (!redCleared && !blackCleared && !secondCleared)
             return;
         if (redCleared)
             redProbe = null;
         if (blackCleared)
             blackProbe = null;
+        if (secondCleared)
+            channelTwoProbe = null;
         activeStrategy.refresh(this);
         updateReading();
         setContinuityFeedbackForStrategy(false);
@@ -574,6 +589,8 @@ class InstrumentController {
             return;
         drawProbe(graphics, redProbe, Color.red);
         drawProbe(graphics, blackProbe, Color.black);
+        if (activeStrategy instanceof OscilloscopeInstrumentMode)
+            drawProbe(graphics, channelTwoProbe, CHANNEL_TWO_COLOR);
     }
 
     /** The bench dial uses the same live guard, strategy and cleanup as native buttons. */
@@ -772,6 +789,20 @@ class InstrumentController {
         return blackProbe;
     }
 
+    ProbeTarget getChannelTwoProbeForStrategy() {
+        return channelTwoProbe;
+    }
+
+    void clearChannelTwoProbeForStrategy() {
+        channelTwoProbe = null;
+        sim.repaint();
+    }
+
+    private boolean isPlacingChannelTwo() {
+        return activeStrategy instanceof OscilloscopeInstrumentMode &&
+            ((OscilloscopeInstrumentMode) activeStrategy).isPlacingChannelTwo();
+    }
+
     double measureDcVoltageForStrategy(ProbeTarget red, ProbeTarget black) {
         return measurementAdapter.measureDcVoltage(red, black);
     }
@@ -801,20 +832,25 @@ class InstrumentController {
         measurementAdapter.stopObservingDifferentialVoltage(samples);
     }
 
-    void configureScopeControlsForStrategy(String time, String voltage, String trigger) {
-        scopeTimeButton.setText(time == null ? "TIME" : time);
-        scopeVoltageButton.setText(voltage == null ? "VOLTS" : voltage);
-        scopeTriggerButton.setText(trigger == null ? "TRIGGER" : trigger);
+    void configureScopeControlsForStrategy(String[] labels, boolean held,
+            boolean placingChannelTwo) {
+        for (int i = 0; i < scopeButtons.length; i++)
+            scopeButtons[i].setText(labels[i]);
+        scopeButtons[OscilloscopeInstrumentMode.HOLD].setStyleName("chsel", held);
+        scopeButtons[OscilloscopeInstrumentMode.PLACE].setStyleName("chsel", placingChannelTwo);
+    }
+
+    private void setScopeButtonsEnabled(boolean enabled) {
+        for (int i = 0; i < scopeButtons.length; i++)
+            scopeButtons[i].setEnabled(enabled);
     }
 
     /**
-     * Paints a bounded, read-only projection of the active scope subscription
-     * into the native meter screen. It never advances or reads CircuitJS on
-     * its own; callers have already obtained accepted solver-time samples.
+     * Paints a bounded, read-only projection of the active scope capture into
+     * the native meter screen. It never advances or reads CircuitJS on its own;
+     * the screen already holds accepted solver-time samples.
      */
-    void renderScopeTraceForStrategy(SolverTimeSample[] samples, double viewStart,
-            double captureSeconds, double voltsPerDivision, String legend,
-            String status, double maximumGap, boolean drawWaveform) {
+    void renderScopeScreenForStrategy(ScopeScreen screen) {
         if (scopeTraceCanvas == null)
             return;
         Graphics graphics = new Graphics(scopeTraceCanvas.getContext2d());
@@ -822,51 +858,68 @@ class InstrumentController {
         graphics.fillRect(0, 0, SCOPE_TRACE_WIDTH, SCOPE_TRACE_HEIGHT);
         graphics.setColor("#34515a");
         graphics.setLineWidth(1);
-        final int graphTop = 11;
-        final int graphHeight = 37;
+        final int graphTop = 14;
+        final int graphHeight = 128;
         for (int i = 0; i <= 10; i++) {
             int x = i * (SCOPE_TRACE_WIDTH - 1) / 10;
             graphics.drawLine(x, graphTop, x, graphTop + graphHeight);
         }
-        for (int i = 0; i <= 8; i++) {
-            int y = graphTop + i * graphHeight / 8;
+        for (int i = 0; i <= 2 * OscilloscopeInstrumentMode.HALF_DIVISIONS; i++) {
+            int y = graphTop + i * graphHeight / (2 * OscilloscopeInstrumentMode.HALF_DIVISIONS);
             graphics.drawLine(0, y, SCOPE_TRACE_WIDTH - 1, y);
         }
-        graphics.setFont(new Font("monospace", Font.BOLD, 7));
+        graphics.setColor("#7f9aa2");
+        graphics.drawLine(0, graphTop + graphHeight / 2, SCOPE_TRACE_WIDTH - 1,
+            graphTop + graphHeight / 2);
+        graphics.setFont(new Font("monospace", Font.BOLD, 8));
         graphics.setColor("#d5f7cc");
-        graphics.drawString(legend == null ? "SCOPE" : legend, 3, 8);
-        graphics.drawString(status == null ? "WINDOW" : status, 3, SCOPE_TRACE_HEIGHT - 3);
-        if (drawWaveform && samples != null && samples.length > 0 &&
-                finite(viewStart) && finite(captureSeconds) && captureSeconds > 0 &&
-                finite(voltsPerDivision) && voltsPerDivision > 0) {
-            double pixelsPerVolt = (graphHeight / 8.0) / voltsPerDivision;
-            int priorX = Integer.MIN_VALUE;
-            int priorY = 0;
-            double priorTime = Double.NaN;
-            graphics.setColor("#91ef7c");
-            graphics.setLineWidth(1.25);
-            for (int i = 0; i < samples.length; i++) {
-                SolverTimeSample sample = samples[i];
-                if (sample == null || !finite(sample.getTime()) || !finite(sample.getValue()) ||
-                        sample.getTime() < viewStart || sample.getTime() > viewStart + captureSeconds) {
-                    priorX = Integer.MIN_VALUE;
-                    continue;
-                }
-                int x = clamp((int)Math.round((sample.getTime() - viewStart) *
-                    (SCOPE_TRACE_WIDTH - 1) / captureSeconds), 0, SCOPE_TRACE_WIDTH - 1);
-                int y = clamp((int)Math.round(graphTop + graphHeight * .5 -
-                    sample.getValue() * pixelsPerVolt), graphTop, graphTop + graphHeight);
-                if (priorX != Integer.MIN_VALUE && isSafeScopeSegment(priorTime,
-                        sample.getTime(), maximumGap))
-                    graphics.drawLine(priorX, priorY, x, y);
-                priorX = x;
-                priorY = y;
-                priorTime = sample.getTime();
+        graphics.drawString(screen.header, 3, 10);
+        int captionY = SCOPE_TRACE_HEIGHT - 14;
+        for (int t = 0; t < screen.traces.length; t++) {
+            ScopeScreen.Trace trace = screen.traces[t];
+            if (trace.caption != null) {
+                graphics.setColor(trace.color);
+                graphics.drawString(trace.caption, 3, captionY);
+                captionY += 11;
             }
+            drawScopeTrace(graphics, screen, trace, graphTop, graphHeight);
         }
-        scopeTraceCanvas.getElement().setAttribute("aria-label", "Oscilloscope: " +
-            (status == null ? "WINDOW" : status) + ". " +
-            (legend == null ? "" : legend));
+        scopeTraceCanvas.getElement().setAttribute("aria-label",
+            "Oscilloscope: " + screen.description());
+    }
+
+    private void drawScopeTrace(Graphics graphics, ScopeScreen screen, ScopeScreen.Trace trace,
+            int graphTop, int graphHeight) {
+        if (!trace.drawable || !finite(screen.viewStart) || !finite(screen.captureSeconds) ||
+                screen.captureSeconds <= 0 || !finite(trace.voltsPerDivision) ||
+                trace.voltsPerDivision <= 0)
+            return;
+        double pixelsPerVolt = (graphHeight / (2.0 * OscilloscopeInstrumentMode.HALF_DIVISIONS)) /
+            trace.voltsPerDivision;
+        int priorX = Integer.MIN_VALUE;
+        int priorY = 0;
+        double priorTime = Double.NaN;
+        graphics.setColor(trace.color);
+        graphics.setLineWidth(1.25);
+        for (int i = 0; i < trace.samples.length; i++) {
+            SolverTimeSample sample = trace.samples[i];
+            if (sample == null || sample.getTime() < screen.viewStart ||
+                    sample.getTime() > screen.viewStart + screen.captureSeconds) {
+                priorX = Integer.MIN_VALUE;
+                continue;
+            }
+            int x = clamp((int)Math.round((sample.getTime() - screen.viewStart) *
+                (SCOPE_TRACE_WIDTH - 1) / screen.captureSeconds), 0, SCOPE_TRACE_WIDTH - 1);
+            int y = clamp((int)Math.round(graphTop + graphHeight * .5 -
+                (sample.getValue() - trace.offset) * pixelsPerVolt), graphTop,
+                graphTop + graphHeight);
+            if (priorX != Integer.MIN_VALUE && isSafeScopeSegment(priorTime,
+                    sample.getTime(), screen.maximumGap))
+                graphics.drawLine(priorX, priorY, x, y);
+            priorX = x;
+            priorY = y;
+            priorTime = sample.getTime();
+        }
     }
 
     ActiveMeasurementReadiness getActiveMeasurementReadinessForStrategy(ProbeTarget red,
@@ -954,6 +1007,8 @@ class InstrumentController {
             redProbe = null;
         if (blackProbe != null && !blackProbe.isValid())
             blackProbe = null;
+        if (channelTwoProbe != null && !channelTwoProbe.isValid())
+            channelTwoProbe = null;
         if (redProbe == null || blackProbe == null) {
             activeStrategy.getState().setContinuityDetected(false);
             setContinuityFeedbackForStrategy(false);
@@ -980,16 +1035,15 @@ class InstrumentController {
         sim.finishActiveMeasurementBeforeInstrumentExit();
     }
 
-    private void cycleScopeControl(int control) {
+    private void pressScopeControl(int control) {
         if (!isCurrentPlayerInteractionAllowed() || !(activeStrategy instanceof OscilloscopeInstrumentMode))
             return;
-        OscilloscopeInstrumentMode scope = (OscilloscopeInstrumentMode) activeStrategy;
-        if (control == 0)
-            scope.cycleTimeScale(this);
-        else if (control == 1)
-            scope.cycleVoltageScale(this);
-        else
-            scope.cycleTrigger(this);
+        if (control == OscilloscopeInstrumentMode.EXIT) {
+            toggleMode("SCOPE");
+            updateReading();
+            return;
+        }
+        ((OscilloscopeInstrumentMode) activeStrategy).press(this, control);
     }
 
     private InstrumentModeState getModeState(String id) {

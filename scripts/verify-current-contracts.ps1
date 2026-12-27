@@ -682,7 +682,8 @@ final class PhysicalSpecificationDeveloperVerifier {
         $Suite -contains 'E05PowerContractTest' -or
         $Suite -contains 'E05InstalledFixtureContractTest' -or
         $Suite -contains 'SensorControlFamilyContractTest' -or
-        $Suite -contains 'E07TimerContractTest'
+        $Suite -contains 'E07TimerContractTest' -or
+        $Suite -contains 'U09TwoChannelScopeContractTest'
     $needsE06NativeBridge = $Suite.Count -eq 0 -or $Suite -contains 'U05DifficultyContractTest' -or $Suite -contains 'ControlledSourceDerivativeContractTest' -or $Suite -contains 'E06ConverterPilotContractTest' -or $Suite -contains 'E06AcceptedStateContractTest' -or
         $Suite -contains 'Rb100ElectricalPilotContractTest' -or
         $Suite -contains 'ProceduralFamilyContractTest' -or
@@ -719,7 +720,8 @@ final class PhysicalSpecificationDeveloperVerifier {
         $Suite -contains 'Rb56NormalPackingCensusContractTest' -or
         $Suite -contains 'PcbBoardDensityContractTest' -or
         $Suite -contains 'QuickPlayPhysicalMatrixContractTest' -or
-        $Suite -contains 'E07TimerContractTest'
+        $Suite -contains 'E07TimerContractTest' -or
+        $Suite -contains 'U09TwoChannelScopeContractTest'
     $nativeLoggerShim = ''
     if ($needsQ30NativeLoggerBridge) {
         # CircuitJS's unconnected-node and convergence diagnostics use JSNI.
@@ -1113,6 +1115,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
         @{ Name = 'BenchInstrumentPresentationContractTest'; Marker = 'bench instrument presentation contracts ' },
         @{ Name = 'U02MeasurementContractTest'; Marker = 'U02 measurement contracts ' },
         @{ Name = 'U03ObservationContractTest'; Marker = 'U03 observation contracts ' },
+        @{ Name = 'U09TwoChannelScopeContractTest'; Marker = 'U09 two-channel scope contracts ' },
         @{ Name = 'WorkbenchLiftedLeadAppearanceContractTest'; Marker = 'lifted lead appearance contracts ' },
         @{ Name = 'P03PlacementContractTest'; Marker = 'P03 placement contracts ' },
         @{ Name = 'RouterQueueContractTest'; Marker = 'router queue parity ' },

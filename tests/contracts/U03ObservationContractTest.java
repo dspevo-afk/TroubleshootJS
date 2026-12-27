@@ -5,7 +5,7 @@ public final class U03ObservationContractTest {
     private static int assertions;
 
     public static void main(String[] args) {
-        scopeProviderIsOneChannelDifferential();
+        scopeProviderIsOneDifferentialProvider();
         acceptedReceiptPublishesOnlyAfterCompletion();
         triggerAndAliasStatesStayExplicit();
         everyTimebaseReadsMainsFrequency();
@@ -15,7 +15,7 @@ public final class U03ObservationContractTest {
         System.out.println("PASS: U03 observation contracts assertions=" + assertions);
     }
 
-    private static void scopeProviderIsOneChannelDifferential() {
+    private static void scopeProviderIsOneDifferentialProvider() {
         InstrumentModeRegistry registry = StandardInstrumentModeProviders.createRegistry();
         InstrumentModeStrategy scope = registry.get("SCOPE");
         check(scope instanceof OscilloscopeInstrumentMode,
