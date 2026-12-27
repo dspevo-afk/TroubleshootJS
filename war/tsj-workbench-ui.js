@@ -4,6 +4,8 @@
   var shell, overlay, dialog, content, heading, closeButton, modalStatus, shellStatus;
   var bridge, snapshot, discovery, backgroundObserver, queued = false;
   var auxiliary = '', renderedKey = '', lease = null, returnFocus = null, auxiliaryFocus = null;
+  // What the player last chose in the job form; the menu is rebuilt after each board.
+  var menuDraft = { profile: '', family: '', seed: '0', exactOpen: false };
   var savedContent = null, savedStart = null;
   var background = [], controls = {}, shopRows = [], shopCategories = [], shopSignature = '', shopCategory = '';
   var localMessage = '', settingsNotice = '', serial = 0, progressTimer = null;
@@ -526,13 +528,14 @@
       append(form, 'h3', 'Start a service job');
       var choices = append(form, 'div', undefined, 'tsj-product-choices');
       var profile = field(choices, 'Difficulty', 'select');
+      var draft = menuDraft;
       ['EASY', 'MEDIUM', 'HARD', 'PSYCHOTIC'].forEach(function (name) {
         var option = append(profile, 'option', name + (name === 'HARD' || name === 'PSYCHOTIC' ? ' — unavailable' : ''));
         option.value = name; option.disabled = name === 'HARD' || name === 'PSYCHOTIC';
       });
       var family = field(choices, 'Board family', 'select');
       function updateFamilies() {
-        var selected = family.value;
+        var selected = family.value || draft.family;
         family.replaceChildren();
         snapshot.families.forEach(function (item) {
           if (item.profile !== profile.value) return;
@@ -540,7 +543,10 @@
           if (item.id === selected) option.selected = true;
         });
       }
-      listen(profile, 'change', updateFamilies); updateFamilies();
+      if (draft.profile) profile.value = draft.profile;
+      listen(profile, 'change', function () { updateFamilies(); draft.profile = profile.value; draft.family = family.value; });
+      listen(family, 'change', function () { draft.family = family.value; });
+      updateFamilies();
       var token = snapshot.token, view = lease;
       button(form, 'New board', function () {
         // Entropy is not a board seed. The Java launch owner selects and publishes
@@ -549,14 +555,17 @@
       }, 'tsj-product-button tsj-product-primary');
       append(form, 'p', 'Every listed family uses procedural placement and routing. New boards try up to four candidate seeds within shared preparation limits; only a fully checked, distinct board reaches its customer ticket.', 'tsj-product-hint');
       var exact = append(form, 'details', undefined, 'tsj-product-exact');
+      exact.open = draft.exactOpen; listen(exact, 'toggle', function () { draft.exactOpen = exact.open; });
       append(exact, 'summary', 'Enter an exact seed');
       var seed = field(exact, 'Exact seed (signed decimal integer)');
-      seed.type = 'text'; seed.value = '0'; seed.required = true;
-      seed.maxLength = 20; seed.autocomplete = 'off'; seed.spellcheck = false;
+      seed.type = 'text'; seed.value = draft.seed; seed.required = true;
+      listen(seed, 'input', function () { draft.seed = seed.value; });
+      // Room for stray spaces in a paste; a short limit silently drops digits and names another seed.
+      seed.maxLength = 40; seed.autocomplete = 'off'; seed.spellcheck = false;
       append(exact, 'p', 'An exact seed can fail preparation. It is never replaced with another seed.', 'tsj-product-hint');
       var launch = append(exact, 'button', 'Prepare exact seed', 'tsj-product-button'); launch.type = 'submit';
       listen(form, 'submit', function (event) {
-        event.preventDefault(); invoke(token, view, 'launch', family.value, seed.value, profile.value);
+        event.preventDefault(); invoke(token, view, 'launch', family.value, seed.value.trim(), profile.value);
       });
       var replayDetails = append(parent, 'details', undefined, 'tsj-product-replay-disclosure');
       append(replayDetails, 'summary', 'Open a saved replay code');
@@ -659,9 +668,11 @@
     var shown = 0;
     shopRows.forEach(function (row) {
       row.card.hidden = !!((shopCategory && row.type !== shopCategory) || words.some(function (word, index) {
-        if (row.search.indexOf(word) >= 0 || row.compactSearch.indexOf(compactShopText(word)) >= 0) return false;
-        var expanded = metricShopValue(terms[index]);
-        return !expanded || !containsWholeShopNumber(row.search, expanded);
+        // A number names a whole value: 330 must not also list 3300 or 33000.
+        var number = metricShopValue(terms[index]) || (/^\d+(\.\d+)?$/.test(word) ? word : null);
+        if (number) return !containsWholeShopNumber(row.search, number) &&
+          !containsWholeShopNumber(row.compactSearch, compactShopText(word));
+        return row.search.indexOf(word) < 0 && row.compactSearch.indexOf(compactShopText(word)) < 0;
       }));
       if (!row.card.hidden) shown++;
     });

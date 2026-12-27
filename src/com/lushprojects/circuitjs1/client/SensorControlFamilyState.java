@@ -52,7 +52,7 @@ final class SensorControlFamilyState implements GeneratedBoardFamilyState,
             "Board powered during the functional check.",
             "Sensor LOW, then HIGH.",
             "J3.1 output header and the conditioned sensor response.",
-            "One LOW/HIGH repetition after CircuitJS settles each condition.",
+            "One LOW/HIGH repetition after the board settles from each condition.",
             "No physical lead is left lifted and no board source is changed.",
             new GeneratedCustomerRetestProfile.Executor() {
             public GeneratedCustomerRetestResult execute(CirSim sim,

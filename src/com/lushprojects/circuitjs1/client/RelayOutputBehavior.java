@@ -42,7 +42,7 @@ final class RelayOutputBehavior implements GeneratedBoardFamilyState, GeneratedA
                 "Connect the 12 V board supply and 5 V command input; check the power indicator.",
             "Control HIGH, then LOW; restore the previous command.",
             "Measure the load across J4 terminals 1 and 2.",
-            "Allow 25 ms of solver time after each command.",
+            "Allow 25 ms of simulated time after each command.",
             "Low-voltage DC only: 180 Ohm external load, no contact arcing or bounce model.",
             new GeneratedCustomerRetestProfile.Executor() {
                 public GeneratedCustomerRetestResult execute(CirSim sim, GeneratedBoardInstance owner) {

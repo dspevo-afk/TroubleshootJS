@@ -91,7 +91,7 @@ final class Rb30Behavior implements GeneratedBoardFamilyState, GeneratedActiveIn
                 "Observe each output across its own two-terminal load connector.",
             recipe == Recipe.RB56 ?
                 "Allow 400 ms for the power rails, then 30 ms after each input change." :
-                "Allow 30 ms of CircuitJS time after each input change.",
+                "Allow 30 ms of simulated time after each input change.",
             recipe == Recipe.RB56 ?
                 "Simulated AC input and isolated low-voltage load supply; all serviced leads reconnected." :
                 (channels.length == 1 ?
@@ -1108,7 +1108,9 @@ final class Rb30Behavior implements GeneratedBoardFamilyState, GeneratedActiveIn
             new Vector<GeneratedScenario<GeneratedObservedBehavior>>();
         result.add(new GeneratedScenario<GeneratedObservedBehavior>(recipe == Recipe.RB56 ?
             "RB56_OUTPUT_NOT_TRACKING" : "RB30_OUTPUT_NOT_TRACKING",
-            "OUTPUT_NOT_TRACKING", "One or both loads fail to follow their sensor inputs. Check each channel separately and together.",
+            "OUTPUT_NOT_TRACKING", channels.length == 1 ?
+                "The load fails to follow its sensor input. Check it with the input low and high." :
+                "One or both loads fail to follow their sensor inputs. Check each channel separately and together.",
             GeneratedObservedBehavior.RELAY_LOAD_NOT_SWITCHING,
             new GeneratedScenarioCompatibility<GeneratedObservedBehavior>() {
                 public boolean matches(GeneratedBoardInstance owner, BoardModificationController modifications,

@@ -683,7 +683,7 @@ final class ControlledIndicatorDeviceBehavior
                 "The board supply and both control inputs remain connected during the check.",
                 "Each external channel input is set HIGH, then LOW.",
                 "Each channel driver, load, resistor current, LED current, and supply support.",
-                "One HIGH/LOW repetition per channel after CircuitJS settles each command.",
+                "One HIGH/LOW repetition per channel after the board settles from each command.",
                 "All three external inputs and the supply indicator remain connected; physical parts are unchanged.",
                 new GeneratedCustomerRetestProfile.Executor() {
                     public GeneratedCustomerRetestResult execute(CirSim sim,

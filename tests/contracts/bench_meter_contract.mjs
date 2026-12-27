@@ -87,7 +87,8 @@ function meterAvailability(state, expected, label) {
 }
 meterAvailability({...snapshot,token:3,screen:'MENU',ready:false},false,'menu');
 meterAvailability({...snapshot,token:4,screen:'RETEST',ready:false},false,'retest');
-meterAvailability({...snapshot,token:5,screen:'WORKBENCH',completed:true},false,'completed workbench');
+// A board returned to after a passed retest keeps its instruments.
+meterAvailability({...snapshot,token:5,screen:'WORKBENCH',completed:true},true,'completed workbench');
 meterAvailability(snapshot,true,'ready workbench restoration');
 calls.length=0;
 const position=()=>({x:Number(panel.dataset.benchWorldX),y:Number(panel.dataset.benchWorldY)});

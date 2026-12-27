@@ -314,6 +314,8 @@ class InstrumentController {
     }
 
     void clearTargets() {
+        // A reading queued against the previous board must not run on the next one.
+        invalidateDeferredMeasurementUpdate();
         redProbe = null;
         blackProbe = null;
         activeStrategy.refresh(this);

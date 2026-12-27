@@ -47,6 +47,7 @@ class PcbWorkbenchController implements WorkbenchCapabilityContext {
     private final Label viewFeedback = new Label();
     private final Label jumperStatus = new Label();
     private boolean cutMode;
+    private PcbBoardSide faceBeforeTab = PcbBoardSide.TOP;
     private Button cutButton;
     private JavaScriptObject viewListeners;
     private JavaScriptObject viewFrame;
@@ -465,7 +466,8 @@ class PcbWorkbenchController implements WorkbenchCapabilityContext {
                 if(isOperationAvailable(part,remove) && dispatchOperation(part,remove)) {
                     renderer.setSelectedComponentId(null); renderer.setSelectedPartId(part.getId());
                     message="Part moved to tray.";
-                } else message="This part cannot be removed in its current state.";
+                } else message=modifications.isDetachmentReady() ? "This part cannot be removed in its current state." :
+                    "Wait for stored energy to discharge before moving parts.";
             } else if(renderHost.accepts(drop) && from==null && !part.isInstalled() && drop.kind==WorkbenchRenderHit.Kind.SLOT) {
                 WorkbenchOperation install=WorkbenchOperation.forPartAtSlot(WorkbenchOperation.INSTALL,part,drop.id);
                 if(isOperationAvailable(part,install) && dispatchOperation(part,install)) {
@@ -508,7 +510,7 @@ class PcbWorkbenchController implements WorkbenchCapabilityContext {
             if (!tabViewHeld) return false;
             tabViewHeld = false;
             if (isCurrentOwner() && attachedToSidebar) {
-                renderer.setViewingFace(PcbBoardSide.TOP);
+                renderer.setViewingFace(faceBeforeTab);
                 rebuildViewPanel(); viewChanged();
             }
             return true;
@@ -516,6 +518,7 @@ class PcbWorkbenchController implements WorkbenchCapabilityContext {
         if (tabViewHeld) return true;
         if (!isCurrentPhysicalActionable() || !attachedToSidebar || sim.dialogIsShowing()) return false;
         tabViewHeld = true;
+        faceBeforeTab = renderer.getViewingFace();
         renderer.setViewingFace(PcbBoardSide.BOTTOM);
         rebuildViewPanel(); viewChanged();
         return true;
@@ -565,7 +568,7 @@ class PcbWorkbenchController implements WorkbenchCapabilityContext {
                 renderer.setViewingFace(renderer.getViewingFace().opposite()); rebuildViewPanel();
             }}));
         viewPanel.add(zoom);
-        viewPanel.add(new Label("Wheel: zoom. Shift-drag or middle-drag: pan. Hold Space: inspection loupe. Hold Tab on the board: bottom view; release: top."));
+        viewPanel.add(new Label("Wheel: zoom. Shift-drag or middle-drag: pan. Hold Space: inspection loupe. Hold Tab on the board: bottom view while held."));
         viewPanel.add(new Label(renderer.getViewingFace() == PcbBoardSide.TOP ? "Top side / top copper" : "Bottom side / bottom copper"));
         final ListBox components = new ListBox();
         components.getElement().setAttribute("aria-label", "Select component");
@@ -629,6 +632,10 @@ class PcbWorkbenchController implements WorkbenchCapabilityContext {
             "Switch the board off before " + action + "." : cause.getMessage();
     }
 
+    private static native boolean isPopoverClosed(com.google.gwt.dom.client.Element panel) /*-{
+        if (!panel.hasAttribute('popover') || !panel.matches) return false;
+        try { return !panel.matches(':popover-open'); } catch (unsupported) { return false; }
+    }-*/;
     private void setCutMode(boolean on) {
         cutMode = on;
         if (cutButton != null) cutButton.setText(on ? "Stop cutting" : "Cut trace tool");
@@ -637,28 +644,32 @@ class PcbWorkbenchController implements WorkbenchCapabilityContext {
 
     /**
      * With the cut tool on, the left button cuts the intact trace under the pointer or resolders
-     * the cut under it, and the right button leaves the tool. Returns true when the click is used.
+     * the cut under it, and the right button leaves the tool. Returns true when the click is used;
+     * a click that hits no copper still reaches probes and parts.
      */
     boolean handleCutClick(int button, int x, int y) {
         if (!cutMode) return false;
+        // A closed Board view hides the tool's state, so it must not stay armed.
+        if (isPopoverClosed(viewPanel.getElement())) { setCutMode(false); return false; }
         if (!isCurrentPhysicalActionable()) return false;
         if (button == NativeEvent.BUTTON_RIGHT) { setCutMode(false); return true; }
         if (button != NativeEvent.BUTTON_LEFT) return false;
         CopperRepairController repair = modifications.getCopperRepair();
         if (repair == null) return false;
+        renderer.updateProjection();
+        String cutMark = renderer.findCutMarkAt(x, y);
+        String edge = cutMark == null ? renderer.findTraceEdgeAt(x, y) : null;
+        if (cutMark == null && edge == null) {
+            viewFeedback.setText("No visible trace there. View the copper side to reach it.");
+            return false;
+        }
         if (!sim.getBoardPowerController().isElectricallyUnpowered()) {
             viewFeedback.setText("Switch the board off before cutting."); return true;
         }
-        renderer.updateProjection();
         try {
-            String cutMark = renderer.findCutMarkAt(x, y);
-            if (cutMark != null) {
+            if (cutMark != null)
                 viewFeedback.setText(repair.restoreTrace(cutMark) ? "Cut resoldered." : "That trace is already joined.");
-            } else {
-                String edge = renderer.findTraceEdgeAt(x, y);
-                if (edge == null) viewFeedback.setText("No visible trace there. View the copper side to reach it.");
-                else viewFeedback.setText(repair.cutTrace(edge) ? "Trace cut." : "That trace is already cut.");
-            }
+            else viewFeedback.setText(repair.cutTrace(edge) ? "Trace cut." : "That trace is already cut.");
         } catch (IllegalStateException failed) {
             viewFeedback.setText(copperRefusal(failed, "cutting", "That cut could not be made."));
         }
@@ -861,6 +872,7 @@ class PcbWorkbenchController implements WorkbenchCapabilityContext {
                 instance.getPhysicalBoardRuntime().getInstalledPart(component), component);
             Vector<GeneratedComponentConnectionBinding> bindings = instance.getConnectionBindings().getForComponentOrEmpty(component);
             if (!sim.getBoardPowerController().isElectricallyUnpowered()) actions.add(new Label("Switch off board power to modify this part."));
+            else if (!modifications.isDetachmentReady()) actions.add(new Label("Wait for stored energy to discharge before removing or lifting a part."));
             if (!bindings.isEmpty()) addActions(actions,component,bindings,!sim.getBoardPowerController().isElectricallyUnpowered());
         } else {
             WorkbenchPartsProvider provider = instance.getPhysicalBoardRuntime().getWorkbenchPartsProviderForPart(partId);
@@ -997,7 +1009,7 @@ class PcbWorkbenchController implements WorkbenchCapabilityContext {
             return;
         BoardComponent component = instance.getBoard().getComponent(componentId);
         panel.add(styledLabel(component.getDisplayName(), "tsj-component-title"));
-        panel.add(new Label("Type: " + component.getType().toLowerCase()));
+        panel.add(new Label("Type: " + component.getType().toLowerCase().replace('_', ' ')));
         PhysicalBoardRuntime runtime = instance.getPhysicalBoardRuntime();
         WorkbenchPartsProvider partsProvider = runtime.getWorkbenchPartsProvider(componentId);
         PhysicalPart<?> installedPart = runtime.getInstalledPart(componentId);
@@ -1310,7 +1322,7 @@ class PcbWorkbenchController implements WorkbenchCapabilityContext {
                         Window.Location.reload();
                     } else {
                         finishFeedbackText =
-                            "Functional check failed. Continue troubleshooting.";
+                            "Customer retest did not pass. Continue troubleshooting.";
                         rebuildTicket();
                     }
                 }

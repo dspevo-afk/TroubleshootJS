@@ -18,6 +18,7 @@ final class PlayerSessionController {
     private boolean bridgeReady, released, qualificationPersistence;
     private JavaScriptObject bridge;
     private int viewToken;
+    private static final int RETEST_PERIOD_MILLIS = 5000, RETEST_SETTLE_PERIODS = 12;
     private PendingRetest pendingRetest;
 
     private final class PendingRetest {
@@ -25,10 +26,15 @@ final class PlayerSessionController {
         final Object owner;
         final GeneratedChallengeController challenge;
         final GeneratedCustomerRetestResult result;
+        int periods;
         final Timer watchdog = new Timer() {
             public void run() {
                 if (pendingRetest != PendingRetest.this) return;
-                finishRetest(true); refresh();
+                // A large board can need more than one period to settle after a passing
+                // retest restores the inputs. Do not discard that pass while it can still arrive.
+                boolean stillSettling = ++periods < RETEST_SETTLE_PERIODS && sim.stopMessage == null;
+                finishRetest(!stillSettling); refresh();
+                if (pendingRetest == PendingRetest.this) schedule(RETEST_PERIOD_MILLIS);
             }
         };
         PendingRetest(int token, Object owner, GeneratedChallengeController challenge,
@@ -55,8 +61,8 @@ final class PlayerSessionController {
                 QuickPlaySelection selected = new QuickPlaySelector().select();
                 launch(PlayerLaunchRequest.random(selected.getFamilyId(), Long.toString(selected.getSeed()),
                     PlayerFamilyCatalog.candidateProfile(selected.getFamilyId()).name()));
-            } else if (query.getValue("tsjFixture") != null) notice = "Developer fixtures require the separate developer mode.";
-        } catch (RuntimeException failure) { notice = "This replay is unsupported. Check its epoch, family, profile and exact seed."; }
+            } else if (query.getValue("tsjFixture") != null) notice = "This link is not available in the player game.";
+        } catch (RuntimeException failure) { notice = "This replay link could not be opened. Check that it was copied in full and matches this version."; }
         refresh();
     }
 
@@ -132,6 +138,7 @@ final class PlayerSessionController {
     private void launch(PlayerLaunchRequest selected, final PlayerSessionSave saved) {
         if (released || session.isQualification() || !sim.isGeneratedRuntimeSettled() || sim.generationCoordinator.isRunning())
             throw new IllegalStateException("The current board is busy");
+        clearRetest();
         final PlayerLaunchRequest request = newBoardIdentities.allocate(selected);
         final int token = session.begin(request);
         notice = ""; refresh();
@@ -149,10 +156,19 @@ final class PlayerSessionController {
                         }
                     } else session.failed(token, job.getOutcome() == GenerationJob.Outcome.CANCELLED,
                         job.getOutcome() == GenerationJob.Outcome.CANCELLED ? "Board preparation cancelled." :
+                        job.getOutcome() == GenerationJob.Outcome.TIMEOUT ?
+                        "Preparation ran past its time limit on this computer, so no board was made. " +
+                        "The previous board is retained. Keep this window in front and try again. Replay: " +
+                        request.replay() :
+                        saved != null ?
+                        "This session file could not be restored. The current board is unchanged." :
                         request.candidateSearch ?
                         "No unique valid board passed within this launch's limits. The previous board is retained. " +
                         "Family: " + request.familyId + "; difficulty: " + request.profile + "; launch seed: " + request.seed :
                         "This exact board could not be prepared for this difficulty. Try another seed or board. Replay: " + request.replay());
+                    // The session screen reports the outcome. A toolbar copy would stay on the
+                    // retained board after the player moves on.
+                    if (job.getOutcome() != GenerationJob.Outcome.PASS) sim.setGenerationBusy(false, "");
                     sim.refreshChallengeInteractionState(); refresh(); sim.repaint();
                 }
             };
@@ -268,7 +284,11 @@ final class PlayerSessionController {
             result.put("ok", JSONBoolean.getInstance(true));
         } catch (RuntimeException failure) {
             result.put("ok", JSONBoolean.getInstance(false));
-            put(result, "error", "The session could not be saved. Wait for the board to settle and try again; this format supports up to 8192 operations.");
+            // Waiting never helps a full history, so say which case this is.
+            put(result, "error", sim.getGeneratedBoardInstance().getPhysicalBoardRuntime()
+                .getSessionHistory().operations().size() > PlayerSessionSave.MAX_OPERATIONS ?
+                "This job has more steps than a session file can hold, so it cannot be saved." :
+                "The session could not be saved. Wait for the board to settle and try again.");
         }
         return result.toString();
     }
@@ -367,7 +387,7 @@ final class PlayerSessionController {
             // Functional profiles can leave ordinary analysis queued while
             // restoring the player's input. Completion belongs to that settled
             // owner, never to the synchronous return of the profile alone.
-            pendingRetest.watchdog.schedule(5000);
+            pendingRetest.watchdog.schedule(RETEST_PERIOD_MILLIS);
             finishRetest(false);
         } catch (RuntimeException failure) {
             if (sim.troubleshootDebug) CirSim.console("Customer retest failed: " + failure);

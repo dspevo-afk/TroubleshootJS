@@ -21,7 +21,8 @@
     // `ready` is emitted only for a current, semantically settled board.  Do
     // not require an additional presentation field here: older/live refreshes
     // may omit it while the same player session remains ready.
-    return !!(latest && latest.ready && !latest.completed &&
+    // A passed job stays on the bench ("keep using this board"), so it keeps its meter.
+    return !!(latest && latest.ready &&
       latest.screen === 'WORKBENCH' && !window.tsjWorkbenchOverlayOpen);
   }
   function select(index) {

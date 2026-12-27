@@ -32,7 +32,7 @@ final class NpnLowSideSwitchFamilyState implements GeneratedBoardFamilyState,
             "Set control HIGH and LOW and observe the controlled load response.",
             "Board powered during the functional check.",
             "External control HIGH, then LOW.", "J2.1 and the controlled load response.",
-            "One HIGH/LOW repetition after CircuitJS settles each command.",
+            "One HIGH/LOW repetition after the board settles from each command.",
             "Load supply remains connected; no other input is exercised.",
             new GeneratedCustomerRetestProfile.Executor() {
             public GeneratedCustomerRetestResult execute(CirSim sim,

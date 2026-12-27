@@ -112,7 +112,18 @@ final class PlayerShopCatalog {
         if ("RELAY".equals(type)) return "Relays";
         if ("CONNECTOR".equals(type)) return "Connectors";
         if ("FUSE".equals(type)) return "Fuses";
-        return type + " parts";
+        if ("NPN".equals(type)) return "NPN transistors";
+        if ("NMOS".equals(type)) return "N-channel MOSFETs";
+        if ("ZENER".equals(type)) return "Zener diodes";
+        if ("INDUCTOR".equals(type)) return "Inductors";
+        if ("REGULATOR".equals(type)) return "Regulators";
+        if ("CONVERTER".equals(type)) return "Converter modules";
+        if ("OPTOCOUPLER".equals(type)) return "Optocouplers";
+        if ("SENSOR_CONTROL".equals(type)) return "Sensor controllers";
+        if ("OUTPUT_HEADER".equals(type)) return "Output headers";
+        // Never show a raw type identifier to the player.
+        String words = type.replace('_', ' ').toLowerCase();
+        return Character.toUpperCase(words.charAt(0)) + words.substring(1) + " parts";
     }
 
     private static String fitLabel(PhysicalGeometryRealization geometry) {

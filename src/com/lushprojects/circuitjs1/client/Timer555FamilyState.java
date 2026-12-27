@@ -26,7 +26,7 @@ final class Timer555FamilyState implements GeneratedBoardFamilyState {
             "Board Power OFF, then ON.",
             triggered ? "One momentary START press after power-up." : "No external input transition.",
             "The timer output driving the indicator.",
-            "One power cycle and three solver-time observation windows.",
+            "One power cycle and three simulated-time observation windows.",
             "Input power and START remain the only exercised board functions.",
             new GeneratedCustomerRetestProfile.Executor() {
             public GeneratedCustomerRetestResult execute(CirSim sim, GeneratedBoardInstance instance) {
