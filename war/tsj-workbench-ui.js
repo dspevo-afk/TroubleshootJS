@@ -359,6 +359,11 @@
     if (!file.size || file.size > sessionFileLimit) {
       status('Choose a session file between 1 byte and 2 MiB. The current board has not changed.'); return;
     }
+    // A finished job has nothing left to lose; an unfinished board does.
+    if (snapshot.hasBoard === true && snapshot.completed !== true &&
+        !window.confirm('Loading this session replaces the current board. Unsaved repairs on it are lost. Load it?')) {
+      status('Nothing was loaded. The current board is unchanged.'); return;
+    }
     var read;
     try {
       read = { reader: new window.FileReader(), owner: bridge, token: token, view: view, picker: picker };
