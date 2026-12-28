@@ -1,8 +1,9 @@
 # TroubleshootJS Roadmap
 
-**Updated:** 2026-12-27 · **Mainline:** `master` · **Catalog:** Edition 3.0 (73 milestones)
+**Updated:** 2026-12-28 · **Mainline:** `master` · **Catalog:** Edition 3.0 (73 milestones)
 
-This page is the status summary. It stays short. The full milestone cards,
+This page is the status summary and the only current status source; the status
+lines inside the archived cards are not maintained. It stays short. The full milestone cards,
 product direction, reference-board taxonomy and definition of done live in the
 [Edition 3.0 catalog](archive/2026-10-27-roadmap.md#7-milestone-catalog-and-execution-order).
 Implemented ownership is described in [ARCHITECTURE.md](ARCHITECTURE.md). The
@@ -74,31 +75,61 @@ as a scoped task to build a large-board routing policy and envelope, not as more
   sides. Bottom-side parts need surface-mount packages, because through-hole
   pads block both copper layers; the owner deferred that on 2026-11-13.
 
+## Known problems
+
+Found or confirmed by the 2026-12-28 audit, most important first.
+
+1. **Preparation is slow.** The 30-part board took 23–85 s against a 90 s
+   limit (seven launches, all passed), the 56-part board 22–48 s, the timing
+   board 1–31 s. The page stalls for up to 1.2 s while preparing. Measured in a
+   background browser pane on the reference PC; a slower PC was never measured.
+2. **No keyboard probing** was found: probes are placed with the mouse.
+3. **Recorded earlier and not rerun:** slow signals overrun the scope history
+   ([U09](task-evidence/U09/README.md)); empty footprints are not clickable and
+   one-sided boards show no copper in the default view
+   ([playability pass](task-evidence/playability-pass/README.md)); reversed
+   capacitors are not modelled and reversed diodes take no damage.
+4. **Unused meter buttons** (HOLD, RANGE, MIN/MAX, current, capacitance and
+   others) are drawn but not implemented.
+5. **Testing gaps:** `U04SessionContractTest` fails when run alone; the GitHub
+   check has never passed because its self-hosted runner is not set up; the
+   jsdom UI tests have not run on the reference PC.
+6. **Release readiness:** the README lists six families of eighteen;
+   `CONTRIBUTING.md` is upstream CircuitJS text; there is no packaged download
+   and no place to send a problem report. Some tracked documents carry personal
+   details that the repository rules exclude.
+
 ## Next up
 
-In preferred order. Each needs its own authorization.
+Suggested order. Each needs its own authorization.
 
-1. **Stabilize what is playable (in progress, 2026-11-13).** Fix defects found
-   by playing the current build before adding scope. Two rounds done across all
-   board sizes: input state, probe markers, tray install, labels and numbering,
-   toolbar fit, meter OFF key; see
-   [playability pass](task-evidence/playability-pass/README.md). Open items are
-   listed in [TASK_REPORT.md](TASK_REPORT.md).
-2. **Board realism** is done in its agreed scope: RB30 compaction; RB56 compaction
-   was removed because it broke generation budgets; small boards stay one-sided
-   (owner, 2026-11-13); bottom-side parts wait for SMD packages; see
-   [board-realism](task-evidence/board-realism/README.md).
-3. **Content the alpha is missing.** E07 (555 timer board) and E08 (jumpers
-   and trace cuts, on every player board) are done
-   ([record](task-evidence/E08/README.md)). U09 (two-channel scope, 10 MOhm
-   inputs) is done ([record](task-evidence/U09/README.md)). U08 (LED brightness
-   follows current) is done ([record](task-evidence/U08/README.md)). E09 (powered
-   dual-unit chips: level warning and guard interlock boards) is done
-   ([record](task-evidence/E09/README.md)). E10 (sequential logic) has its
-   D flip-flop and counter boards ([record](task-evidence/E10/README.md)); SR,
-   JK and shift-register parts wait for a board that uses them.
-4. **Later lanes** enter through content that consumes them: E11–E14, U10–U12,
-   MCU-1/2, IMPORT-1 – IMPORT-5, the X series, then REL-1.
+1. **Cut preparation time,** starting with the 30-part board.
+2. **Release basics (X09):** current README, a downloadable build, a way to
+   report problems, keyboard probing, personal details removed.
+3. **New content:** E11, seven-segment display. E10's SR, JK and shift-register
+   parts wait for a board that uses them; so does U10 (logic probe).
+4. **Later lanes** enter through content that consumes them: E12–E14, U11–U12,
+   MCU-1/2, IMPORT-1 – IMPORT-5 and the other X milestones.
+
+Done since the last refresh: E07, E08 (jumpers and trace cuts on every player
+board), E09, U08, U09 and E10's D flip-flop and counter boards. Records are in
+[task-evidence/](task-evidence/). Board realism is done in its agreed scope:
+small boards stay one-sided and bottom-side parts wait for SMD packages
+([record](task-evidence/board-realism/README.md)).
+
+## What REL-1 still needs
+
+The [REL-1 card](archive/2026-10-27-roadmap.md#m-rel-1) requires all of this.
+Changing it is an owner decision, not yet taken.
+
+| Requirement | State |
+|---|---|
+| Q100, 100-part board | Parked; no layout has routed |
+| Four calibrated difficulty profiles | EASY and MEDIUM only. HARD has no milestone of its own; PSYCHOTIC is X05 |
+| X05, blind test with technicians | Skipped so far |
+| X09, packaging, accessibility, support policy | Not started |
+| Modest-machine evidence, independent review, reproducible download | Not done |
+| REL-B | Accepted |
 
 ## History
 

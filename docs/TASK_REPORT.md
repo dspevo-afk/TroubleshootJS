@@ -1,25 +1,38 @@
 # Task report — current checkpoint
 
-**Date:** 2026-12-28 · **Branch:** `master` · **Base:** `41b3ecdd` · **Task:** E10, sequential-logic boards.
-The E09 checkpoint is in
-[archive/2026-12-28-e09-checkpoint.md](archive/2026-12-28-e09-checkpoint.md).
+**Date:** 2026-12-28 · **Branch:** `master` · **Base:** `ddd14ddb` · **Task:** project audit and
+roadmap refresh. Documents only; no code changed.
+The E10 checkpoint is in
+[archive/2026-12-28-e10-checkpoint.md](archive/2026-12-28-e10-checkpoint.md).
 
 ## Outcome
 
-Two boards are done: the push-button light (74LVC1G74 D flip-flop) and the button counter (74HC393),
-each with a power-on reset, eight faults and MEDIUM difficulty. The full gate passed (224 suites and the independent oracles). Results and limits are in
-the [E10 record](task-evidence/E10/README.md). E10 stays "in progress" because SR, JK and
-shift-register parts have no board that uses them.
+The roadmap now matches what was found. The findings and their order are in
+[ROADMAP.md](ROADMAP.md#known-problems).
+
+## Checks
+
+- Built-in browser on the reference PC, build from `b814e8c3`: all 18 board families generated and
+  each failed its customer retest unrepaired, with no page errors.
+- Preparation times over repeated launches, with the browser pane in the background: 30-part board
+  23–85 s (seven runs, all passed; limit 90 s), 56-part 22–48 s, timing board 1–31 s. Suppressing
+  console logging did not remove the 30-part board's long preparations (77 s).
+- `U04SessionContractTest` fails when run alone (`NullPointerException` while building the RB56
+  optocoupler) and passed in the last full gate.
+- The full gate was not rerun; only documents changed since it passed.
+- **Not checked:** repair-to-pass flows, save and load, jumpers and cuts, the oscilloscope, other
+  browsers, a slower PC.
 
 ## Resources
 
-- No preview server or background run is left.
-- Untouched, still awaiting the owner: 28 worktrees and 8 stashes from the audit.
+- The preview server and browser tab opened for the audit are closed.
+- 27 of the 28 old worktree folders no longer exist on disk. No command of this work was found that
+  removed them. Their commits are on branches; unsaved edits in them, and the patch backup made on
+  2026-11-12, are gone. The owner had approved their removal. `git worktree prune` was not run.
+- Untouched: 8 stashes, `C:\tmp\tsj-audit-20261027` (15 changed files) and 4 unmerged local branches.
 - Gmail not connected, so no completion email.
 
 ## Next action
 
-Awaiting the owner's choice of direction. REL-1 depends on Q100 (parked), X05 (blind test with
-technicians, skipped by default), X09 (packaging, accessibility, licence review) and REL-B (done).
-The other open lanes are conditional content: U10 has no board that needs a logic probe, and E11
-(seven-segment display) would be the next new content. Default: E11. HARD difficulty stays deferred.
+Awaiting the owner's choice. Suggested: preparation time, then release basics (X09), then E11.
+The owner also needs to settle whether REL-1 still requires Q100 and HARD/PSYCHOTIC.
