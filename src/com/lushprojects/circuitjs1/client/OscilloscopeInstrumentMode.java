@@ -1,8 +1,9 @@
 package com.lushprojects.circuitjs1.client;
 
 /**
- * Two-channel high-impedance scope.  The black probe is the ground of both
- * channels, as on a bench scope; CH1 is the red probe and CH2 its own tip.
+ * Two-channel scope.  The black probe is the ground of both channels, as on a
+ * bench scope; CH1 is the red probe and CH2 its own tip.  Each connected input
+ * loads the circuit with 10 MOhm ({@link ScopeInputLoads}).
  * Both traces come directly from accepted solver-time observations, which share
  * one clock; drawing them never advances CircuitJS.
  */
@@ -66,6 +67,7 @@ final class OscilloscopeInstrumentMode extends AbstractInstrumentModeStrategy {
     public void deactivate(InstrumentController controller) {
         for (int i = 0; i < channels.length; i++) {
             stopSubscription(controller, channels[i]);
+            controller.disconnectScopeInputForStrategy(i);
             channels[i].selectedTip = null;
             channels[i].reference = null;
             clearAnalysis(channels[i]);
@@ -106,8 +108,11 @@ final class OscilloscopeInstrumentMode extends AbstractInstrumentModeStrategy {
     }
 
     public void onSimulationStepComplete(InstrumentController controller, boolean didAnalyze) {
-        if (channels[0].samples != null || channels[1].samples != null)
-            controller.updateReadingForStrategy();
+        for (int i = 0; i < channels.length; i++)
+            if (channels[i].samples != null || isWaitingForSamples(channels[i])) {
+                controller.updateReadingForStrategy();
+                return;
+            }
     }
 
     public void draw(InstrumentController controller, Graphics graphics) {
@@ -225,8 +230,10 @@ final class OscilloscopeInstrumentMode extends AbstractInstrumentModeStrategy {
             ProbeTarget tip) {
         ProbeTarget ground = selectedGround;
         channel.selectedTip = tip;
+        int input = channel == channels[0] ? 0 : 1;
         if (tip == null || ground == null) {
             stopSubscription(controller, channel);
+            controller.disconnectScopeInputForStrategy(input);
             channel.reference = null;
             return;
         }
@@ -235,12 +242,15 @@ final class OscilloscopeInstrumentMode extends AbstractInstrumentModeStrategy {
             /* Reference rejection occurs before any subscription. Keep the
              * physical selection so the player sees REF? rather than PROBES. */
             stopSubscription(controller, channel);
+            controller.disconnectScopeInputForStrategy(input);
             return;
         }
         if (channel.samples != null && same(channel.observedTip, tip) &&
                 same(channel.observedGround, ground) &&
-                channel.samples.getGeneration() == channel.generation)
+                channel.samples.getGeneration() == channel.generation) {
+            controller.connectScopeInputForStrategy(input, tip, ground);
             return;
+        }
         stopSubscription(controller, channel);
         channel.samples = controller.observeDifferentialVoltageForStrategy(tip, ground);
         if (channel.samples != null) {
@@ -248,6 +258,13 @@ final class OscilloscopeInstrumentMode extends AbstractInstrumentModeStrategy {
             channel.observedGround = ground;
             channel.generation = channel.samples.getGeneration();
         }
+        // Subscribe first: connecting changes the graph, and a scope reads only a ready board.
+        controller.connectScopeInputForStrategy(input, tip, ground);
+    }
+
+    private boolean isWaitingForSamples(Channel channel) {
+        return channel.samples == null && channel.selectedTip != null && selectedGround != null &&
+            admits(channel.reference);
     }
 
     private void stopSubscription(InstrumentController controller, Channel channel) {

@@ -832,6 +832,14 @@ class InstrumentController {
         measurementAdapter.stopObservingDifferentialVoltage(samples);
     }
 
+    void connectScopeInputForStrategy(int channel, ProbeTarget tip, ProbeTarget ground) {
+        sim.scopeInputs.connect(channel, tip, ground);
+    }
+
+    void disconnectScopeInputForStrategy(int channel) {
+        sim.scopeInputs.disconnect(channel);
+    }
+
     void configureScopeControlsForStrategy(String[] labels, boolean held,
             boolean placingChannelTwo) {
         for (int i = 0; i < scopeButtons.length; i++)

@@ -1,30 +1,25 @@
 # Task report — current checkpoint
 
-**Date:** 2026-12-27 · **Branch:** `master` · **Base:** `469848e9` · **Task:** E08 on every board:
-trace cuts and jumpers. The previous checkpoint (U09) is in
-[archive/2026-12-27-u09-checkpoint.md](archive/2026-12-27-u09-checkpoint.md).
+**Date:** 2026-12-27 · **Branch:** `master` · **Base:** `e1994078` · **Task:** U09, loaded scope
+inputs. The previous checkpoint (E08 on every board) is in
+[archive/2026-12-27-e08-every-board-checkpoint.md](archive/2026-12-27-e08-every-board-checkpoint.md).
 
 ## Outcome
 
-Owner direction, 2026-12-27: cuts and jumpers must work on every board. Done for every board a player
-can start ([record](task-evidence/E08/README.md)). A wiring the models cannot solve now switches the
-board off instead of retiring the job.
+U09 is closed: each connected scope input now puts 10 MOhm between its tip and the ground clip in the
+live circuit ([record](task-evidence/U09/README.md)).
 
 ## Gates
 
 | Gate | Result |
 |---|---|
-| Player build, `scripts/build.ps1`, final source | PASS, identity `98bfd1b639762cb8` |
+| Player build, `scripts/build.ps1`, final source | PASS, identity `f1c0e7eac5714ad0` |
 | Full native gate, final source | PASS, 219 Java suites with independent oracles |
-| Browser, Player build: 555 cut and jumper; 30-part jumpers | PASS, real input |
-
-An earlier full run stopped at `Q30CatalogTransferContractTest`: a second modification controller for
-one board threw "Copper projection already bound". The board now keeps one copper adapter.
+| Browser, Player build: scope with loaded inputs on the 555 board | PASS, real input |
 
 ## Limits
 
-- The record lists the feature's limits. The switch-off was not provoked by hand in the browser.
-- U09 is still open: the scope inputs do not load the circuit.
+- Scope inputs have no capacitance.
 - A `NEW BOARD` 555 job failed to prepare at launch seed `3810139542133085824` (EASY). Not diagnosed.
 - Gmail not connected, so no completion email.
 
@@ -36,6 +31,6 @@ one board threw "Copper projection already bound". The board now keeps one coppe
 
 ## Next action
 
-U09 input loading, then the 555 preparation failure, U08, E09, E10, U10 and E11. Defaults in use
-unless the owner says otherwise: HARD difficulty stays deferred, Q100 stays parked, and the X05 blind
-test with technicians is skipped.
+The 555 preparation failure, then U08, E09, E10, U10 and E11. Defaults in use unless the owner says
+otherwise: HARD difficulty stays deferred, Q100 stays parked, and the X05 blind test with technicians
+is skipped.

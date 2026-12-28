@@ -3,7 +3,7 @@ package com.lushprojects.circuitjs1.client;
 import java.util.Vector;
 
 /**
- * U09 two-channel scope: both channels are sampled from the real solver on one
+ * U09 two-channel scope: each connected input loads the circuit, both channels are sampled from the real solver on one
  * clock, CH1 minus CH2 is taken only at shared instants, a triggered view keeps
  * a full screen behind its edge, and clipped traces are reported as clipped.
  */
@@ -146,6 +146,8 @@ public final class U09TwoChannelScopeContractTest {
                 (out[middle].getValue() - cap[middle].getValue())) < 1e-12,
             "math is CH1 minus CH2 at the same instant");
 
+        inputsLoadTheCircuit(sim, owner, modifications, outputPin, capacitorPin, ground);
+
         sim.solverExecutor.invalidate();
         check(first.snapshot().length == 0 && second.snapshot().length == 0,
             "a board change clears both channels");
@@ -156,6 +158,63 @@ public final class U09TwoChannelScopeContractTest {
             sim.elmList.remove(element);
             element.delete();
         }
+    }
+
+    private static void inputsLoadTheCircuit(CirSim sim, GeneratedBoardInstance owner,
+            BoardModificationController modifications, CircuitPostMeasurementEndpoint outputPin,
+            CircuitPostMeasurementEndpoint capacitorPin, CircuitPostMeasurementEndpoint ground) {
+        int parts = sim.elmList.size();
+        Probe one = new Probe(outputPin), two = new Probe(capacitorPin), clip = new Probe(ground);
+        sim.scopeInputs.connect(0, one, null);
+        check(sim.elmList.size() == parts, "a tip without a ground clip loads nothing");
+        sim.scopeInputs.connect(0, one, clip);
+        sim.scopeInputs.connect(1, two, clip);
+        check(sim.elmList.size() == parts + 2 && loads(sim).size() == 2,
+            "each connected channel adds one load");
+        sim.analyzeCircuit();
+        sim.solverExecutor.advanceFor(.05);
+        for (int channel = 0; channel < 2; channel++) {
+            ScopeInputLoads.Load load = loads(sim).get(channel);
+            CircuitPostMeasurementEndpoint tip = channel == 0 ? outputPin : capacitorPin;
+            check(load.getNode(0) == tip.getElement().getNode(tip.getPostIndex()) &&
+                    load.getNode(1) == ground.getElement().getNode(ground.getPostIndex()),
+                "the load sits between its own tip and the ground clip");
+            double volts = tip.getElement().getPostVoltage(tip.getPostIndex()) -
+                ground.getElement().getPostVoltage(ground.getPostIndex());
+            // The output may be low at this instant; the timing capacitor never is.
+            check((channel == 0 || volts > .5) &&
+                    Math.abs(Math.abs(load.getCurrent()) - Math.abs(volts) / 1e7) < 1e-12,
+                "10 MOhm draws its real current: " + volts + " V " + load.getCurrent() + " A");
+        }
+        GeneratedRuntimeInvariant.verify(owner, modifications, sim.elmList);
+        check(true, "the board audit accepts the scope's loads");
+        sim.scopeInputs.connect(0, one, clip);
+        check(sim.elmList.size() == parts + 2, "reconnecting the same points adds nothing");
+        two.valid = false;
+        sim.analyzeCircuit();
+        check(sim.elmList.size() == parts + 1, "a probe that lost its part takes its load with it");
+        sim.scopeInputs.disconnect(0);
+        sim.scopeInputs.disconnect(1);
+        check(sim.elmList.size() == parts && loads(sim).isEmpty(), "removing the scope unloads it");
+        sim.analyzeCircuit();
+        sim.solverExecutor.advanceSteps(8);
+    }
+
+    private static Vector<ScopeInputLoads.Load> loads(CirSim sim) {
+        Vector<ScopeInputLoads.Load> found = new Vector<ScopeInputLoads.Load>();
+        for (CircuitElm element : sim.elmList)
+            if (element instanceof ScopeInputLoads.Load) found.add((ScopeInputLoads.Load) element);
+        return found;
+    }
+
+    private static final class Probe implements ProbeTarget {
+        private final CircuitPostMeasurementEndpoint endpoint;
+        boolean valid = true;
+        Probe(CircuitPostMeasurementEndpoint endpoint) { this.endpoint = endpoint; }
+        public boolean isValid() { return valid; }
+        public boolean isSameTarget(ProbeTarget other) { return other == this; }
+        public Point getMarkerPoint() { return null; }
+        public CircuitMeasurementEndpoint getMeasurementEndpoint() { return endpoint; }
     }
 
     private static SolverTimeSample sample(double time, double value) {

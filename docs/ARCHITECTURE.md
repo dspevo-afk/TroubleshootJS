@@ -4471,8 +4471,12 @@ accepted solver timestamps. The black probe is the ground of both channels: CH1
 is the red probe and CH2 a third tip that `InstrumentController` holds and places
 with a left click while the front panel selects CH2. CH1 minus CH2 is computed
 only at shared instants. AC coupling subtracts the mean of the retained capture;
-it is not a modelled coupling capacitor. The inputs are ideal high impedance, as
-in U03, so neither channel loads the circuit.
+it is not a modelled coupling capacitor. `ScopeInputLoads` puts a 10 MOhm resistor
+in the live solver graph between each admitted tip and the ground clip, repositions
+it on the probes' current posts before every analysis, and removes it with the
+probe, the channel or the scope. It is not a board element: the generated-graph
+audit recognises `ScopeInputLoads.Load` and nothing else extra. No input
+capacitance is modelled.
 
 A held capture is a copy of both channels and survives only while the two
 subscriptions it came from do: moving a probe, power, topology, owner or graph

@@ -1,7 +1,7 @@
 # U09 · Two-channel oscilloscope
 
 2026-12-27. Ownership is in [ARCHITECTURE.md](../../ARCHITECTURE.md) (two-channel scope).
-**Status: not closed.** Input loading is not modelled; see Limits.
+**Status: closed 2026-12-27**, once the inputs loaded the circuit.
 
 ## What a player can do
 
@@ -10,7 +10,8 @@ CH1 probe; press **CLICK: CH1** to make left click place the blue CH2 probe. Eac
 volts per division and DC or AC coupling. Time per division is shared. The trigger edge and trigger
 channel are selectable. **MATH 1-2** draws CH1 minus CH2, **HOLD** freezes the screen, **CH2 OFF**
 removes the second probe and **EXIT SCOPE** returns the meter. Each channel line shows frequency and
-period, or why it cannot, and `CLIP` when the trace leaves the screen.
+period, or why it cannot, and `CLIP` when the trace leaves the screen. Each connected input puts
+10 MOhm between its tip and the ground clip, so the scope loads the circuit as the DC V meter does.
 
 ## Also fixed
 
@@ -22,9 +23,10 @@ newest edge that already has 80% of a screen after it.
 | Check | Result |
 |---|---|
 | Full native gate, final source | See [TASK_REPORT.md](../../TASK_REPORT.md) |
-| `U09TwoChannelScopeContractTest`: math at shared instants only, trigger choice, clipping, and on the real solver with the seed 0 555 board: two channels with identical timestamps, output switching and capacitor ramp, both cleared by a board change | PASS |
+| `U09TwoChannelScopeContractTest`: math at shared instants only, trigger choice, clipping, and on the real solver with the seed 0 555 board: two channels with identical timestamps, output switching and capacitor ramp, both cleared by a board change; each connected input draws its 10 MOhm current, passes the board audit and unloads | PASS |
 | `U03ObservationContractTest`, `BenchInstrumentPresentationContractTest` | PASS |
 | Player build, real clicks, `tsj-alpha/7/EASY/TIMER_555/0`: two traces, 5 V/div, math, hold, AC coupling on a held capture, power off drops the hold, CH2 off, exit | PASS |
+| Same board with loaded inputs: two live traces, power cycle, DC V reads 4.989 V after leaving the scope, R3 removed with both inputs connected | PASS |
 
 The browser check found that the first build drew no traces: GWT had rewritten a comparison that
 relied on `NaN`. The Java tests could not see it.
@@ -40,8 +42,8 @@ relied on `NaN`. The Java tests could not see it.
 
 ## Limits
 
-- **Inputs do not load the circuit.** The card asks for actually loaded inputs; both channels are
-  ideal high impedance, as U03 was accepted. This is why U09 is not closed.
+- Inputs are 10 MOhm with no capacitance, so a probe does not slow a fast edge.
+- A channel showing `REF?` is not connected, so it loads nothing; a real ground clip would still be.
 - **History is 8,192 solver steps per channel.** On the 555 boards (0.1 ms steps) that is 0.8 s. On
   boards at the default 5 microsecond step it is 41 ms, so 20 ms and 100 ms per division read
   `WINDOW`. This limit is older than U09.

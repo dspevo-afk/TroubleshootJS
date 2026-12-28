@@ -2842,6 +2842,7 @@ MouseOutHandler, MouseWheelHandler {
 	}
 	if (boardModificationController != null)
 	    boardModificationController.beforeAnalysis();
+	scopeInputs.beforeAnalysis();
 	stopMessage = null;
 	stopElm = null;
 	int i, j;
@@ -5868,6 +5869,7 @@ MouseOutHandler, MouseWheelHandler {
 	}
 
     boolean reworkTripArmed = true;
+    final ScopeInputLoads scopeInputs = new ScopeInputLoads(this);
 
     /**
      * A player can cut or bridge a board into something the models cannot solve. Rather than
