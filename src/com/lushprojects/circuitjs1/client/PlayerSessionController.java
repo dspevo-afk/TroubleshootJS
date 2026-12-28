@@ -158,8 +158,9 @@ final class PlayerSessionController {
                         job.getOutcome() == GenerationJob.Outcome.CANCELLED ? "Board preparation cancelled." :
                         job.getOutcome() == GenerationJob.Outcome.TIMEOUT ?
                         "Preparation ran past its time limit on this computer, so no board was made. " +
-                        "The previous board is retained. Keep this window in front and try again. Replay: " +
-                        request.replay() :
+                        "The previous board is retained. Keep this window in front and try again." +
+                        // A new-board search has no accepted seed to replay yet.
+                        (request.candidateSearch ? "" : " Replay: " + request.replay()) :
                         saved != null ?
                         "This session file could not be restored. The current board is unchanged." :
                         request.candidateSearch ?
