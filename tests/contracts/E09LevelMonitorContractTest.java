@@ -16,18 +16,18 @@ public final class E09LevelMonitorContractTest {
             // Preparation rejects a recipe that reads a pad its plan does not declare.
             check(new LevelMonitorDiagnosticProvider(2L).getObservationProgram() != null,
                 "the diagnostic recipe builds");
-        GenerationRequest.ConstructionSession staged = GenerationRequest
-            .leaf(LevelMonitorGenerator.FAMILY_ID, 9L, false)
-            .resolve(new GenerationRequest.PlanCache()).beginConstruction();
-        int steps = 1;
-        while (!staged.advance()) steps++;
-        PcbBoardLayout spread = staged.result().instance.getPcbLayout();
-        PcbBoardLayout direct = new LevelMonitorGenerator().generate(9L).getPcbLayout();
-        check(steps > 1, "a level board routes over several job steps");
-        check(spread.getGenerationRoutingAttempts() == direct.getGenerationRoutingAttempts() &&
-            spread.getWidth() == direct.getWidth() && spread.getHeight() == direct.getHeight() &&
-            spread.getTraces().size() == direct.getTraces().size(),
-            "spreading the routing over job steps does not change the board");
+            GenerationRequest.ConstructionSession staged = GenerationRequest
+                .leaf(LevelMonitorGenerator.FAMILY_ID, 9L, false)
+                .resolve(new GenerationRequest.PlanCache()).beginConstruction();
+            int steps = 1;
+            while (!staged.advance()) steps++;
+            PcbBoardLayout spread = staged.result().instance.getPcbLayout();
+            PcbBoardLayout direct = new LevelMonitorGenerator().generate(9L).getPcbLayout();
+            check(steps > 1, "a level board routes over several job steps");
+            check(spread.getGenerationRoutingAttempts() == direct.getGenerationRoutingAttempts() &&
+                spread.getWidth() == direct.getWidth() && spread.getHeight() == direct.getHeight() &&
+                spread.getTraces().size() == direct.getTraces().size(),
+                "spreading the routing over job steps does not change the board");
         } finally { CircuitElm.sim = prior; }
         System.out.println("PASS: E09 level monitor contracts assertions=" + assertions);
     }

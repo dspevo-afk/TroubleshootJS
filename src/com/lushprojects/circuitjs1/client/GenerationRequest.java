@@ -354,11 +354,13 @@ final class GenerationRequest {
             Rb15Plan plan=prepared.rb15;
             stagedConstruction = prepared.stagedFamily == null ? null :
                 prepared.stagedFamily.beginConstruction(prepared.stagedPlan);
-            leafBoard = stagedConstruction != null || plan != null || prepared.plan != null ||
-                !LevelMonitorGenerator.FAMILY_ID.equals(prepared.request.descriptor.getDeviceIntent().getId()) ?
-                null : LevelMonitorGenerator.routingBoard();
+            String leafFamily = stagedConstruction != null || plan != null || prepared.plan != null ?
+                null : prepared.request.descriptor.getDeviceIntent().getId();
+            leafBoard = LevelMonitorGenerator.FAMILY_ID.equals(leafFamily) ?
+                LevelMonitorGenerator.routingBoard() : InterlockGenerator.FAMILY_ID.equals(leafFamily) ?
+                InterlockGenerator.routingBoard() : null;
             routing = leafBoard != null ? ProceduralPcbLayout.begin(leafBoard,
-                    prepared.request.descriptor.getRootSeed(), LevelMonitorGenerator.FAMILY_ID) :
+                    prepared.request.descriptor.getRootSeed(), leafFamily) :
                 stagedConstruction != null || plan == null ? null :
                 new SeededPcbLayoutGenerator().begin(plan.board(),
                     plan.layoutSeed, plan.routingSeed, prepared.request.getSupportedEnvelope());

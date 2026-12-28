@@ -5773,10 +5773,10 @@ active, power-off Q1 removal, catalog replacement, and repair verification.
 
 `PoweredDualChipElm` is one eight-pin solver element for one physical package.
 Both units share the package's real VCC and GND pins, so losing supply or removing
-the part affects both. It models only what the board needs: an open-collector
-comparator output that is a finite resistance to the GND pin when on and an open
-when off, a finite supply current drawn between VCC and GND, and no output action
-outside the stated supply range. A unit's state follows the previous accepted
+the part affects both. It models only what the boards need: an output that is a
+finite resistance to the chip's GND pin (open-collector comparator) or to its GND
+or VCC pin (push-pull gate) and otherwise open, a finite supply current drawn
+between VCC and GND, and no output action outside the stated supply range. A unit's state follows the previous accepted
 solver step; it has no propagation delay, input bias current, offset or slew
 model. `PoweredChipSpecification` is the typed catalog identity, and
 `PhysicalServicePart` owns replacement: one internal unit is never replaced
@@ -5798,6 +5798,20 @@ routes one attempt per step (`ProceduralPcbLayout.begin`) and then assembles
 with that sealed layout. A diagnostic proof likewise copies its owner's sealed
 layout for each hypothesis instead of routing again; the copy is taken only when
 the routing seeds, parts, pads and nets match, and only inside that call.
+
+`DOOR_INTERLOCK` ("Guard interlock board") uses a 74HC2G00 dual NAND on a DIP-8
+adapter (`LOGIC_DIP_8`, the same geometry with the gate chip's pin names). Off-board
+door and guard switches on J2 and J3 pull two inputs up against R1 and R2. The
+first gate lights NOT READY; the second inverts it and lights READY, at 3.3 V or
+5 V. The player sets each switch separately. Admitted faults are R3 or R4 open,
+either LED open, and either gate output dead. An open pull-down is not admitted:
+this model reads a floating input as low, so it would have no symptom. It shares
+the level board's chip element, part identity and stepped routing.
+
+A connector harness endpoint for an off-board part must be a post of that part or
+of a lead the copper rebuild does not otherwise need. Binding it to the far end of
+a board wire makes the rebuild treat that wire as part of the cable and leave a
+second path beside the copper, which CircuitJS stops as a wire loop.
 
 ## Task 39 — semantic player operations and customer retest
 

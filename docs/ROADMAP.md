@@ -15,11 +15,11 @@ family, receives a customer complaint, probes a procedurally placed and routed P
 with a solver-backed multimeter or scope, replaces parts from the shop, and runs a
 customer retest. Sessions can be saved and restored.
 
-- **Playable today:** fifteen board families. EASY has twelve (indicator, indicator B, protected
-  indicator, dual indicator, RC timing, 555 timer, level warning, BJT driver, MOSFET driver,
-  relay output, sensor control, 15-part procedural control). MEDIUM has three (two-channel
+- **Playable today:** sixteen board families. EASY has thirteen (indicator, indicator B, protected
+  indicator, dual indicator, RC timing, 555 timer, level warning, guard interlock, BJT driver,
+  MOSFET driver, relay output, sensor control, 15-part procedural control). MEDIUM has three (two-channel
   controller, 30-part multi-rail control, 56-part isolated AC control).
-- **Not available:** HARD and PSYCHOTIC difficulty, 100-part boards, logic/MCU
+- **Not available:** HARD and PSYCHOTIC difficulty, 100-part boards, MCU
   content, circuit import.
 - **Release state:** REL-A (limited alpha) accepted. REL-B (advanced beta)
   accepted by the owner on 2026-11-15; the Player save/replay/restore gate it
@@ -27,7 +27,7 @@ customer retest. Sessions can be saved and restored.
 
 ## Milestone status
 
-46 complete · 1 in progress · 1 parked · 25 unstarted.
+47 complete · 1 parked · 25 unstarted.
 
 | Lane | Complete | In progress / parked | Unstarted |
 |---|---|---|---|
@@ -35,7 +35,7 @@ customer retest. Sessions can be saved and restored.
 | Architecture (A) | A01–A11 | | |
 | Physical board (P) | P01–P09 | | |
 | Workbench and instruments (U) | U01–U09 | | U10–U12 |
-| Electrical content (E) | E01–E08 | E09 | E10–E14 |
+| Electrical content (E) | E01–E09 | | E10–E14 |
 | Diagnostics (D) | D01 | | |
 | Board-scale qualification (Q) | Q15, Q30, Q60 | Q100 (parked) | |
 | Releases | REL-A, REL-B | | REL-1 |
@@ -92,8 +92,10 @@ In preferred order. Each needs its own authorization.
    and trace cuts, on every player board) are done
    ([record](task-evidence/E08/README.md)). U09 (two-channel scope, 10 MOhm
    inputs) is done ([record](task-evidence/U09/README.md)). U08 (LED brightness
-   follows current) is done ([record](task-evidence/U08/README.md)).
-4. **Later lanes** enter through content that consumes them: E09–E14, U10–U12,
+   follows current) is done ([record](task-evidence/U08/README.md)). E09 (powered
+   dual-unit chips: level warning and guard interlock boards) is done
+   ([record](task-evidence/E09/README.md)).
+4. **Later lanes** enter through content that consumes them: E10–E14, U10–U12,
    MCU-1/2, IMPORT-1 – IMPORT-5, the X series, then REL-1.
 
 ## History

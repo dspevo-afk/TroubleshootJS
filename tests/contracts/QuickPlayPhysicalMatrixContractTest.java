@@ -10,10 +10,10 @@ public final class QuickPlayPhysicalMatrixContractTest {
     private static final int TARGET = 20;
     private static final int MAX_ROOTS = 48;
     /**
-     * The small group is the catalog up to the medium boards, without the level warning
-     * board: its two-row chip makes layout slow enough to need a group of its own.
+     * The small group is the catalog up to the medium boards, without the two powered chip
+     * boards: their two-row packages need layout time that goes in groups of their own.
      */
-    private static final int SMALL_CATALOG_END = 13, SMALL_CATALOG_FAMILY_COUNT = 12;
+    private static final int SMALL_CATALOG_END = 14, SMALL_CATALOG_FAMILY_COUNT = 12;
     private static final String[] CATALOG_FAMILIES = {
         QuickPlayFamilyRegistry.LED_INDICATOR,
         QuickPlayFamilyRegistry.DIODE_PROTECTED_INDICATOR,
@@ -21,6 +21,7 @@ public final class QuickPlayPhysicalMatrixContractTest {
         QuickPlayFamilyRegistry.RC_DELAY,
         QuickPlayFamilyRegistry.TIMER_555,
         QuickPlayFamilyRegistry.LEVEL_MONITOR,
+        QuickPlayFamilyRegistry.DOOR_INTERLOCK,
         QuickPlayFamilyRegistry.NPN_LOW_SIDE_SWITCH,
         QuickPlayFamilyRegistry.NMOS_LOW_SIDE_SWITCH,
         QuickPlayFamilyRegistry.RELAY_OUTPUT,
@@ -114,7 +115,7 @@ public final class QuickPlayPhysicalMatrixContractTest {
     private static Vector<String> selectedFamilies(String[] args) {
         Vector<String> registered = PlayerFamilyCatalog.registeredFamilies();
         Vector<String> catalog = PlayerFamilyCatalog.families();
-        check(registered.size() == 15 && registered.contains(Rb56Plan.FAMILY_ID) &&
+        check(registered.size() == 16 && registered.contains(Rb56Plan.FAMILY_ID) &&
             catalog.contains(Rb56Plan.FAMILY_ID) &&
             PlayerFamilyCatalog.isNormalPlayerEnabled(Rb56Plan.FAMILY_ID),
             "RB56 is registered and present in the normal-player catalog");
@@ -154,7 +155,8 @@ public final class QuickPlayPhysicalMatrixContractTest {
     private static Vector<String> smallCatalog(Vector<String> catalog) {
         Vector<String> small = new Vector<String>();
         for (int i = 0; i < SMALL_CATALOG_END; i++)
-            if (!QuickPlayFamilyRegistry.LEVEL_MONITOR.equals(catalog.get(i))) small.add(catalog.get(i));
+            if (!QuickPlayFamilyRegistry.LEVEL_MONITOR.equals(catalog.get(i)) &&
+                    !QuickPlayFamilyRegistry.DOOR_INTERLOCK.equals(catalog.get(i))) small.add(catalog.get(i));
         return small;
     }
 

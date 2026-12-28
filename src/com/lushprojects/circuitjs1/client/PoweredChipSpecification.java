@@ -6,6 +6,8 @@ import java.util.Vector;
 final class PoweredChipSpecification implements PhysicalSpecification {
     static final PoweredChipSpecification LM393 =
         new PoweredChipSpecification(PoweredDualChipElm.Kind.LM393_COMPARATOR);
+    static final PoweredChipSpecification HC2G00 =
+        new PoweredChipSpecification(PoweredDualChipElm.Kind.HC2G00_NAND);
 
     private final PoweredDualChipElm.Kind kind;
 
@@ -14,9 +16,15 @@ final class PoweredChipSpecification implements PhysicalSpecification {
     public String getSpecificationId() { return "E09_" + kind.name() + "_V1"; }
     public Vector<PhysicalRating> getRatings() { return new Vector<PhysicalRating>(); }
 
-    String partName() { return "LM393 comparator IC"; }
-    String catalogLabel() { return "LM393 dual comparator (DIP-8)"; }
-    PhysicalPackage physicalPackage() { return PhysicalPackages.COMPARATOR_DIP_8; }
+    private boolean gates() { return kind == PoweredDualChipElm.Kind.HC2G00_NAND; }
+
+    String partName() { return gates() ? "74HC2G00 dual NAND IC" : "LM393 comparator IC"; }
+    String catalogLabel() {
+        return gates() ? "74HC2G00 dual NAND gate (DIP-8 adapter)" : "LM393 dual comparator (DIP-8)";
+    }
+    PhysicalPackage physicalPackage() {
+        return gates() ? PhysicalPackages.LOGIC_DIP_8 : PhysicalPackages.COMPARATOR_DIP_8;
+    }
 
     Vector<CircuitElm> createBacking(int x, int y) {
         Vector<CircuitElm> elements = new Vector<CircuitElm>();

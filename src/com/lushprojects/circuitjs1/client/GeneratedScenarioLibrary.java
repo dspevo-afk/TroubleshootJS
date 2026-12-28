@@ -147,6 +147,26 @@ final class GeneratedScenarioLibrary {
         return new GeneratedScenarioCatalog<GeneratedObservedBehavior>(candidates);
     }
 
+    static GeneratedScenarioCatalog<GeneratedObservedBehavior> interlock() {
+        Vector<GeneratedScenario<GeneratedObservedBehavior>> candidates =
+            new Vector<GeneratedScenario<GeneratedObservedBehavior>>();
+        InterlockScenarioCompatibility compatibility = new InterlockScenarioCompatibility();
+        String[][] complaints = {
+            { "INTERLOCK_READY_NEVER", "READY_NEVER_LIGHTS",
+                "The READY lamp never comes on, even with everything shut." },
+            { "INTERLOCK_NOT_READY_NEVER", "NOT_READY_NEVER_LIGHTS",
+                "The NOT READY lamp never comes on." },
+            { "INTERLOCK_READY_STUCK", "READY_ON_WITH_DOOR_OPEN",
+                "The READY lamp stays on with the door and guard open." } };
+        GeneratedObservedBehavior[] behaviors = { GeneratedObservedBehavior.INTERLOCK_READY_LAMP_DEAD,
+            GeneratedObservedBehavior.INTERLOCK_NOT_READY_LAMP_DEAD,
+            GeneratedObservedBehavior.INTERLOCK_READY_LAMP_STUCK };
+        for (int i = 0; i < complaints.length; i++)
+            candidates.add(new GeneratedScenario<GeneratedObservedBehavior>(complaints[i][0],
+                complaints[i][1], complaints[i][2], behaviors[i], compatibility, compatibility));
+        return new GeneratedScenarioCatalog<GeneratedObservedBehavior>(candidates);
+    }
+
     static GeneratedScenarioCatalog<GeneratedObservedBehavior> sensorControl() {
         Vector<GeneratedScenario<GeneratedObservedBehavior>> candidates =
             new Vector<GeneratedScenario<GeneratedObservedBehavior>>();

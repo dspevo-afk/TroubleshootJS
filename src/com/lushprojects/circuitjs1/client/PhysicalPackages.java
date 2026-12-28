@@ -135,6 +135,11 @@ final class PhysicalPackages {
         "COMPARATOR_DIP_8",
         new String[] { "OUT1", "IN1-", "IN1+", "GND", "IN2+", "IN2-", "OUT2", "VCC" },
         false, dip8("OUT1", "IN1-", "IN1+", "GND", "IN2+", "IN2-", "OUT2", "VCC"));
+    /** E09 74HC2G00 on a DIP-8 adapter: the same two rows, with the gate chip's pin names. */
+    static final PhysicalPackage LOGIC_DIP_8 = fixedPackage(
+        "LOGIC_DIP_8",
+        new String[] { "1A", "1B", "2Y", "GND", "2A", "2B", "1Y", "VCC" },
+        false, dip8("1A", "1B", "2Y", "GND", "2A", "2B", "1Y", "VCC"));
     static final PhysicalPackage TIMER_SIP_8 = fixedPackage(
         "TIMER_SIP_8",
         new String[] { "RESET", "VCC", "DIS", "THRES", "TRIG", "GND", "CTRL", "OUT" },

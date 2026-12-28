@@ -277,6 +277,7 @@ final class PcbTwoLayerRules {
             physical == PhysicalPackages.E04_DECISION_CONTROL_5 ||
             physical == PhysicalPackages.TIMER_SIP_8 ||
             physical == PhysicalPackages.COMPARATOR_DIP_8 ||
+            physical == PhysicalPackages.LOGIC_DIP_8 ||
             physical == PhysicalPackages.RADIAL_ELECTROLYTIC_CAPACITOR ||
             physical == PhysicalPackages.RADIAL_CERAMIC_CAPACITOR ||
             physical == PhysicalPackages.THROUGH_HOLE_CONNECTOR_2 ||
