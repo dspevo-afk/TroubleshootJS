@@ -15,8 +15,8 @@ family, receives a customer complaint, probes a procedurally placed and routed P
 with a solver-backed multimeter or scope, replaces parts from the shop, and runs a
 customer retest. Sessions can be saved and restored.
 
-- **Playable today:** fourteen board families. EASY has eleven (indicator, indicator B, protected
-  indicator, dual indicator, RC timing, 555 timer, BJT driver, MOSFET driver,
+- **Playable today:** fifteen board families. EASY has twelve (indicator, indicator B, protected
+  indicator, dual indicator, RC timing, 555 timer, level warning, BJT driver, MOSFET driver,
   relay output, sensor control, 15-part procedural control). MEDIUM has three (two-channel
   controller, 30-part multi-rail control, 56-part isolated AC control).
 - **Not available:** HARD and PSYCHOTIC difficulty, 100-part boards, logic/MCU
@@ -27,7 +27,7 @@ customer retest. Sessions can be saved and restored.
 
 ## Milestone status
 
-45 complete · 1 in progress · 1 parked · 26 unstarted.
+46 complete · 1 in progress · 1 parked · 25 unstarted.
 
 | Lane | Complete | In progress / parked | Unstarted |
 |---|---|---|---|
@@ -35,7 +35,7 @@ customer retest. Sessions can be saved and restored.
 | Architecture (A) | A01–A11 | | |
 | Physical board (P) | P01–P09 | | |
 | Workbench and instruments (U) | U01–U09 | | U10–U12 |
-| Electrical content (E) | E01–E08 | | E09–E14 |
+| Electrical content (E) | E01–E08 | E09 | E10–E14 |
 | Diagnostics (D) | D01 | | |
 | Board-scale qualification (Q) | Q15, Q30, Q60 | Q100 (parked) | |
 | Releases | REL-A, REL-B | | REL-1 |

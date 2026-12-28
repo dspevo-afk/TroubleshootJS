@@ -14,6 +14,33 @@ interface GeneratedFaultEffect {
     CircuitElm getValueMutationTarget();
 }
 
+/** The defect lives in the chip itself, so it leaves the board with the removed part. */
+class ChipOutputOpenFaultEffect implements GeneratedFaultEffect {
+    private final PoweredDualChipElm chip;
+    private final int unit;
+
+    ChipOutputOpenFaultEffect(PoweredDualChipElm chip, int unit) {
+        if (chip == null || unit < 0 || unit > 1)
+            throw new IllegalArgumentException("Missing chip output fault target");
+        this.chip = chip;
+        this.unit = unit;
+    }
+
+    public void setApplied(boolean applied) { chip.setOutputDead(unit, applied); }
+
+    public boolean isApplied() { return chip.isOutputDead(unit); }
+
+    public CircuitMeasurementEndpoint getPublicTerminal(CircuitElm backingElement, int terminal) {
+        if (backingElement != chip || terminal < 0 || terminal >= PoweredDualChipElm.PIN_COUNT)
+            throw new IllegalArgumentException("Invalid faulted component terminal");
+        return new CircuitPostMeasurementEndpoint(chip, terminal);
+    }
+
+    public Vector<CircuitElm> getPrivateSimulationElements() { return new Vector<CircuitElm>(); }
+
+    public CircuitElm getValueMutationTarget() { return null; }
+}
+
 class SwitchOpenFaultEffect implements GeneratedFaultEffect {
     private final SwitchElm switchElement;
 

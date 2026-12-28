@@ -19,5 +19,7 @@ enum GeneratedFaultType {
     NMOS_DS_SHORT,
     NMOS_GATE_OPEN,
     /** E08: a hairline crack in one copper trace; repaired by a player jumper. */
-    TRACE_CRACK
+    TRACE_CRACK,
+    /** E09: one output stage inside a chip no longer drives; the whole chip is replaced. */
+    IC_OUTPUT_OPEN
 }

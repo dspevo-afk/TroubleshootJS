@@ -56,13 +56,14 @@ final class QuickPlayDeveloperVerifier {
 
     private static void verifyEligibleFamilies() {
         Vector<String> families = QuickPlayFamilyRegistry.getNormalPlayerFamilyIds();
-        require(families.size() == 11 &&
+        require(families.size() == 12 &&
             QuickPlayFamilyRegistry.isNormalPlayerEligible(QuickPlayFamilyRegistry.LED_TRACE_REPAIR) &&
             QuickPlayFamilyRegistry.isNormalPlayerEligible("LED_INDICATOR") &&
             QuickPlayFamilyRegistry.isNormalPlayerEligible("DIODE_PROTECTED_INDICATOR") &&
             QuickPlayFamilyRegistry.isNormalPlayerEligible("PARALLEL_DUAL_INDICATOR") &&
             QuickPlayFamilyRegistry.isNormalPlayerEligible("RC_DELAY") &&
             QuickPlayFamilyRegistry.isNormalPlayerEligible("TIMER_555") &&
+            QuickPlayFamilyRegistry.isNormalPlayerEligible("LEVEL_MONITOR") &&
             QuickPlayFamilyRegistry.isNormalPlayerEligible("NPN_LOW_SIDE_SWITCH") &&
             QuickPlayFamilyRegistry.isNormalPlayerEligible("NMOS_LOW_SIDE_SWITCH") &&
             QuickPlayFamilyRegistry.isNormalPlayerEligible("RELAY_OUTPUT") &&
@@ -149,15 +150,15 @@ final class QuickPlayDeveloperVerifier {
         expected.add(ControlledIndicatorBlockContributions.FAMILY_ID);
         expected.add(Rb30Plan.FAMILY_ID);
         expected.add(Rb56Plan.FAMILY_ID);
-        require(catalog.size() == 14 && catalog.equals(expected),
+        require(catalog.size() == 15 && catalog.equals(expected),
             "Quick Play enabled catalog order or normal family census changed");
         Vector<String> registered = PlayerFamilyCatalog.registeredFamilies();
         Vector<String> expectedRegistered = new Vector<String>(expected);
-        require(registered.size() == 14 && registered.equals(expectedRegistered) &&
+        require(registered.size() == 15 && registered.equals(expectedRegistered) &&
             PlayerFamilyCatalog.isNormalPlayerEnabled(Rb30Plan.FAMILY_ID) &&
             PlayerFamilyCatalog.isNormalPlayerEnabled(Rb56Plan.FAMILY_ID) &&
             PlayerFamilyCatalog.candidateProfile(Rb56Plan.FAMILY_ID) == DifficultyProfile.MEDIUM,
-            "Enabled13 retain exact registered identities and MEDIUM RB56 profile");
+            "Enabled families retain exact registered identities and MEDIUM RB56 profile");
         boolean heldRejected = false;
         try { PlayerLaunchRequest.random(Rb56Plan.FAMILY_ID, "0", "HARD"); }
         catch (IllegalArgumentException unavailableProfile) { heldRejected = true; }

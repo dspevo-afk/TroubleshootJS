@@ -4,6 +4,6 @@ package com.lushprojects.circuitjs1.client;
 public final class PcbNormalPackingCensusContractTestGroup8 {
     private PcbNormalPackingCensusContractTestGroup8() { }
     public static void main(String[] args) {
-        PcbNormalPackingCensusContractTest.runRange(12, 1, 3, 1, "rb30-root-Long.MIN_VALUE");
+        PcbNormalPackingCensusContractTest.runRange(13, 1, 3, 1, "rb30-root-Long.MIN_VALUE");
     }
 }

@@ -684,6 +684,8 @@ final class PhysicalSpecificationDeveloperVerifier {
         $Suite -contains 'E05InstalledFixtureContractTest' -or
         $Suite -contains 'SensorControlFamilyContractTest' -or
         $Suite -contains 'E07TimerContractTest' -or
+        $Suite -contains 'E09PoweredChipContractTest' -or
+        $Suite -contains 'E09LevelMonitorContractTest' -or
         $Suite -contains 'U09TwoChannelScopeContractTest'
     $needsE06NativeBridge = $Suite.Count -eq 0 -or $Suite -contains 'E08EveryBoardCopperContractTest' -or $Suite -contains 'U05DifficultyContractTest' -or $Suite -contains 'ControlledSourceDerivativeContractTest' -or $Suite -contains 'E06ConverterPilotContractTest' -or $Suite -contains 'E06AcceptedStateContractTest' -or
         $Suite -contains 'Rb100ElectricalPilotContractTest' -or
@@ -722,6 +724,8 @@ final class PhysicalSpecificationDeveloperVerifier {
         $Suite -contains 'PcbBoardDensityContractTest' -or
         $Suite -contains 'QuickPlayPhysicalMatrixContractTest' -or
         $Suite -contains 'E07TimerContractTest' -or
+        $Suite -contains 'E09PoweredChipContractTest' -or
+        $Suite -contains 'E09LevelMonitorContractTest' -or
         $Suite -contains 'U09TwoChannelScopeContractTest'
     $nativeLoggerShim = ''
     if ($needsQ30NativeLoggerBridge) {
@@ -1001,8 +1005,8 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
         @{ Name = 'PcbPackingMetricsContractTest'; Marker = 'PCB packing metrics contracts ' },
         @{ Name = 'PcbPackingProbeReceiptContractTest'; Marker = 'PCB packing probe receipt contracts ' },
         @{ Name = 'PcbNormalPackingCensusContractTest'; Marker = 'PCB normal packing census base-families-0-2 ' },
-        @{ Name = 'PcbNormalPackingCensusContractTestGroup2'; Marker = 'PCB normal packing census base-families-3-5 ' },
-        @{ Name = 'PcbNormalPackingCensusContractTestGroup3'; Marker = 'PCB normal packing census base-families-6-9 ' },
+        @{ Name = 'PcbNormalPackingCensusContractTestGroup2'; Marker = 'PCB normal packing census base-families-3-6 ' },
+        @{ Name = 'PcbNormalPackingCensusContractTestGroup3'; Marker = 'PCB normal packing census base-families-7-10 ' },
         @{ Name = 'PcbNormalPackingCensusContractTestGroup4'; Marker = 'PCB normal packing census trace-repair-and-controlled-indicator-all-roots ' },
         @{ Name = 'PcbNormalPackingCensusContractTestGroup5'; Marker = 'PCB normal packing census rb30-root-0 ' },
         @{ Name = 'PcbNormalPackingCensusContractTestGroup6'; Marker = 'PCB normal packing census rb30-root-17 ' },
@@ -1034,6 +1038,8 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
         @{ Name = 'E06ConverterPilotContractTest'; Marker = 'E06 nominal pilot mechanics ' },
         @{ Name = 'E06AcceptedStateContractTest'; Marker = 'E06 accepted-state contracts ' },
         @{ Name = 'E07TimerContractTest'; Marker = 'E07 timer contracts ' },
+        @{ Name = 'E09PoweredChipContractTest'; Marker = 'E09 powered chip contracts ' },
+        @{ Name = 'E09LevelMonitorContractTest'; Marker = 'E09 level monitor contracts ' },
         @{ Name = 'Rb56PowerStageContractTest'; Marker = 'RB56 power-stage contracts ' },
         @{ Name = 'Rb100PlanContractTest'; Marker = 'RB100 plan contracts ' },
         @{ Name = 'Rb100ElectricalPilotContractTest'; Marker = 'RB100 electrical pilot contracts ' },
@@ -1277,6 +1283,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
                 'RB15_CONTROL', 'LED_INDICATOR_B', 'COMPOSED_CONTROLLED_INDICATOR')
             $physicalGroups = @(
                 @{ Args = @('--small-catalog'); Families = $smallFamilies; Budget = 180000 },
+                @{ Args = @('--family', 'LEVEL_MONITOR'); Families = @('LEVEL_MONITOR'); Budget = 180000 },
                 @{ Args = @('--family', 'RB30_CONTROL'); Families = @('RB30_CONTROL'); Budget = 600000 },
                 @{ Args = @('--family', 'RB56_CONTROL'); Families = @('RB56_CONTROL'); Budget = 600000 }
             )
@@ -1313,7 +1320,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
                 }
             }
             $outputs[$testClass] = [String]::Join([Environment]::NewLine, $physicalOutputs)
-            $coverage = 'PASS: physical matrix partition coverage families=13 accepted=260 exactReplays=260 smallChildBudgetMs=180000 mediumChildBudgetMs=600000'
+            $coverage = 'PASS: physical matrix partition coverage families=15 accepted=300 exactReplays=300 smallChildBudgetMs=180000 levelMonitorChildBudgetMs=180000 mediumChildBudgetMs=600000'
             Write-Host $coverage
             $receipts.Add($coverage)
             continue
@@ -1335,7 +1342,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
             if ($familyFrames.Count -ne 1) { throw 'Missing unique procedural family catalog frame' }
             $families = @($familyFrames[0].Groups[1].Value -split ',')
             $expectedFamilies = @('LED_INDICATOR', 'DIODE_PROTECTED_INDICATOR',
-                'PARALLEL_DUAL_INDICATOR', 'RC_DELAY', 'TIMER_555', 'NPN_LOW_SIDE_SWITCH',
+                'PARALLEL_DUAL_INDICATOR', 'RC_DELAY', 'TIMER_555', 'LEVEL_MONITOR', 'NPN_LOW_SIDE_SWITCH',
                 'NMOS_LOW_SIDE_SWITCH', 'RELAY_OUTPUT', 'SENSOR_CONTROL',
                 'RB15_CONTROL', 'LED_INDICATOR_B', 'COMPOSED_CONTROLLED_INDICATOR',
                 'RB30_CONTROL', 'RB56_CONTROL')

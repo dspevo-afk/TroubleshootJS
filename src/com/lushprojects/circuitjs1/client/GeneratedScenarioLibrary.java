@@ -127,6 +127,26 @@ final class GeneratedScenarioLibrary {
         return new GeneratedScenarioCatalog<GeneratedObservedBehavior>(candidates);
     }
 
+    static GeneratedScenarioCatalog<GeneratedObservedBehavior> levelMonitor() {
+        Vector<GeneratedScenario<GeneratedObservedBehavior>> candidates =
+            new Vector<GeneratedScenario<GeneratedObservedBehavior>>();
+        LevelMonitorScenarioCompatibility compatibility = new LevelMonitorScenarioCompatibility();
+        String[][] complaints = {
+            { "LEVEL_LOW_NEVER", "LOW_WARNING_NEVER_LIGHTS", "The LOW warning lamp never comes on." },
+            { "LEVEL_HIGH_NEVER", "HIGH_WARNING_NEVER_LIGHTS", "The HIGH warning lamp never comes on." },
+            { "LEVEL_LOW_STUCK", "LOW_WARNING_ON_AT_NORMAL",
+                "The LOW warning lamp is on even when the level is normal." },
+            { "LEVEL_HIGH_STUCK", "HIGH_WARNING_ON_AT_NORMAL",
+                "The HIGH warning lamp is on even when the level is normal." } };
+        GeneratedObservedBehavior[] behaviors = { GeneratedObservedBehavior.LEVEL_LOW_LAMP_DEAD,
+            GeneratedObservedBehavior.LEVEL_HIGH_LAMP_DEAD, GeneratedObservedBehavior.LEVEL_LOW_LAMP_STUCK,
+            GeneratedObservedBehavior.LEVEL_HIGH_LAMP_STUCK };
+        for (int i = 0; i < complaints.length; i++)
+            candidates.add(new GeneratedScenario<GeneratedObservedBehavior>(complaints[i][0],
+                complaints[i][1], complaints[i][2], behaviors[i], compatibility, compatibility));
+        return new GeneratedScenarioCatalog<GeneratedObservedBehavior>(candidates);
+    }
+
     static GeneratedScenarioCatalog<GeneratedObservedBehavior> sensorControl() {
         Vector<GeneratedScenario<GeneratedObservedBehavior>> candidates =
             new Vector<GeneratedScenario<GeneratedObservedBehavior>>();

@@ -346,13 +346,20 @@ final class GenerationRequest {
         private final SeededPcbLayoutGenerator.Session routing;
         private final BoundedGeneratedBoardAssembler.LayoutSession compositionRouting;
         private final StagedFamilyCapability.ConstructionSession stagedConstruction;
+        /** A small board whose routing takes long enough to be spread over several job steps. */
+        private final TroubleshootBoard leafBoard;
         private Construction result;
         ConstructionSession(Prepared prepared) {
             this.prepared=prepared;
             Rb15Plan plan=prepared.rb15;
             stagedConstruction = prepared.stagedFamily == null ? null :
                 prepared.stagedFamily.beginConstruction(prepared.stagedPlan);
-            routing = stagedConstruction != null || plan == null ? null :
+            leafBoard = stagedConstruction != null || plan != null || prepared.plan != null ||
+                !LevelMonitorGenerator.FAMILY_ID.equals(prepared.request.descriptor.getDeviceIntent().getId()) ?
+                null : LevelMonitorGenerator.routingBoard();
+            routing = leafBoard != null ? ProceduralPcbLayout.begin(leafBoard,
+                    prepared.request.descriptor.getRootSeed(), LevelMonitorGenerator.FAMILY_ID) :
+                stagedConstruction != null || plan == null ? null :
                 new SeededPcbLayoutGenerator().begin(plan.board(),
                     plan.layoutSeed, plan.routingSeed, prepared.request.getSupportedEnvelope());
             compositionRouting=prepared.plan != null && prepared.plan.isControlledIndicator() ?
@@ -371,6 +378,14 @@ final class GenerationRequest {
                     compositionRouting.initialMetadata()); return true;
             }
             if(routing!=null && !routing.advance())return false;
+            if (leafBoard != null) {
+                PcbBoardLayout routed = routing.result();
+                routed.seal();
+                ProceduralPcbLayout.beginReuse(routed, leafBoard);
+                try { result = prepared.construct((PcbBoardLayout) null); }
+                finally { ProceduralPcbLayout.endReuse(); }
+                return true;
+            }
             result=prepared.construct(routing==null?(PcbBoardLayout)null:routing.result());
             return true;
         }

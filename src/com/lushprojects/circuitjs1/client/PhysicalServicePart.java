@@ -4,16 +4,29 @@ import java.util.Vector;
 
 /** A serviceable package owning all ordinary electrical backing and its actual exposed posts. */
 final class PhysicalServicePart extends FixedPhysicalPart<PhysicalSpecification>
-        implements PhysicalPartDetachmentReadiness {
+        implements PhysicalPartDetachmentReadiness, GeneratedFaultOwningPart {
     private final Vector<CircuitElm> elements;
+    private final GeneratedFaultBinding faultBinding;
 
     PhysicalServicePart(String id, PhysicalSpecification spec, PhysicalNameplate label,
             PhysicalPackage physicalPackage, Vector<CircuitElm> elements,
             PhysicalPartProvenance provenance) {
+        this(id, spec, label, physicalPackage, elements, provenance, null);
+    }
+
+    /** The generated original of a chip carries the fault inside it, so it leaves with the package. */
+    PhysicalServicePart(String id, PhysicalSpecification spec, PhysicalNameplate label,
+            PhysicalPackage physicalPackage, Vector<CircuitElm> elements,
+            PhysicalPartProvenance provenance, GeneratedFaultBinding faultBinding) {
         super(id, spec, label.forPhysicalPartId(id), physicalPackage,
             terminals(id, spec, physicalPackage, elements), elements, provenance,
             PhysicalPartRenderProbeProviders.SERVICE, serviceCapabilities());
         this.elements = new Vector<CircuitElm>(elements);
+        this.faultBinding = faultBinding;
+    }
+
+    public boolean ownsGeneratedFault(GeneratedFaultBinding binding) {
+        return faultBinding != null && faultBinding == binding;
     }
 
     private static Vector<PhysicalPartCapability> serviceCapabilities() {
@@ -34,7 +47,8 @@ final class PhysicalServicePart extends FixedPhysicalPart<PhysicalSpecification>
     boolean hasTypedPowerRecipe() {
         return getSpecification() instanceof InductorSpecification || getSpecification() instanceof ZenerSpecification ||
             getSpecification() instanceof OptocouplerSpecification ||
-            getSpecification() instanceof Timer555Specification;
+            getSpecification() instanceof Timer555Specification ||
+            getSpecification() instanceof PoweredChipSpecification;
     }
     public boolean isDetachmentReady(CirSim sim, GeneratedBoardInstance owner) {
         // Loose parts have no board attachment to cut. Other service recipes retain their behavior.
@@ -60,10 +74,13 @@ final class PhysicalServicePart extends FixedPhysicalPart<PhysicalSpecification>
             Math.abs(winding.current) < InductorSpecification.DETACH_CURRENT_LIMIT_AMPS &&
             Math.abs(winding.ind.current) < InductorSpecification.DETACH_CURRENT_LIMIT_AMPS;
     }
-    public boolean isFaulted() { return primary() instanceof ProtectionFuseElm && ((ProtectionFuseElm)primary()).blown; }
+    public boolean isFaulted() { return getFailureState().isFailed(); }
     public PhysicalFailureState getFailureState() {
-        boolean failed = isFaulted();
-        return new PhysicalFailureState(failed ? PhysicalFailureState.SECONDARY_FAILURE : PhysicalFailureState.HEALTHY, failed);
+        if (faultBinding != null && faultBinding.isApplied())
+            return new PhysicalFailureState(PhysicalFailureState.GENERATED_FAULT, true);
+        boolean blown = primary() instanceof ProtectionFuseElm && ((ProtectionFuseElm)primary()).blown;
+        return new PhysicalFailureState(blown ? PhysicalFailureState.SECONDARY_FAILURE :
+            PhysicalFailureState.HEALTHY, blown);
     }
 
     /** Allocate one bundle, then translate its complete actual posts away from all retained graph endpoints. */
@@ -98,6 +115,7 @@ final class PhysicalServicePart extends FixedPhysicalPart<PhysicalSpecification>
         if (spec instanceof ZenerSpecification) return ((ZenerSpecification)spec).createBacking(x, y);
         if (spec instanceof OptocouplerSpecification) return ((OptocouplerSpecification)spec).createBacking(x, y);
         if (spec instanceof Timer555Specification) return ((Timer555Specification)spec).createBacking(x, y);
+        if (spec instanceof PoweredChipSpecification) return ((PoweredChipSpecification)spec).createBacking(x, y);
         throw new IllegalArgumentException("Unknown typed power service recipe");
     }
 
@@ -112,6 +130,8 @@ final class PhysicalServicePart extends FixedPhysicalPart<PhysicalSpecification>
             OptocouplerSpecification.requireBacking(spec, pkg, elements);
         else if (spec instanceof Timer555Specification || pkg == PhysicalPackages.TIMER_SIP_8)
             Timer555Specification.requireBacking(spec, pkg, elements);
+        else if (spec instanceof PoweredChipSpecification || pkg == PhysicalPackages.COMPARATOR_DIP_8)
+            PoweredChipSpecification.requireBacking(spec, pkg, elements);
         else if (spec instanceof FuseSpecification)
             FuseSpecification.requireBacking(spec, pkg, elements);
         else if (spec instanceof FactoryLinkSpecification || pkg.getGeometry().getRaisedCrossover() != null)

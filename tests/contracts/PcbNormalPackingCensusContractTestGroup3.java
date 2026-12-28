@@ -4,6 +4,6 @@ package com.lushprojects.circuitjs1.client;
 public final class PcbNormalPackingCensusContractTestGroup3 {
     private PcbNormalPackingCensusContractTestGroup3() { }
     public static void main(String[] args) {
-        PcbNormalPackingCensusContractTest.runRange(6, 4, 0, 4, "base-families-6-9");
+        PcbNormalPackingCensusContractTest.runRange(7, 4, 0, 4, "base-families-7-10");
     }
 }

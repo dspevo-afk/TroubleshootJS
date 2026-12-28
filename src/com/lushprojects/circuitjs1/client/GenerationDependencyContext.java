@@ -1099,6 +1099,12 @@ final class GenerationDependencyContext {
             return modelDumpTokens(tokens, connectionGeometry) + frameValue(doubleBits(E06ConverterContract.BIAS_VOLTS)) +
                 frameValue(doubleBits(E06ConverterContract.BIAS_RESISTANCE_OHMS)) +
                 frameValue(E06PwmControllerElm.BiasElm.CONVERGENCE_POLICY);
+        case PoweredDualChipElm.DUMP_TYPE:
+            // E09 powered chip: kind and failed stages are dumped; unit states are live.
+            require(element.getClass() == PoweredDualChipElm.class && tokens.size() == 8,
+                "Unaudited powered chip dump shape");
+            return modelDumpTokens(tokens, connectionGeometry) +
+                frameValue(((PoweredDualChipElm) element).getKind().canonical());
         case 165:
             // E07 555 timer: flags carry reset/ground-pin topology; token 6 is
             // the live OUT pin voltage (the latch state), which is restart state.

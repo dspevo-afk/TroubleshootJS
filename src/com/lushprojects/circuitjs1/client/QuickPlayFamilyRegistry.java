@@ -17,6 +17,7 @@ final class QuickPlayFamilyRegistry {
     static final String NMOS_LOW_SIDE_SWITCH = "NMOS_LOW_SIDE_SWITCH";
     static final String SENSOR_CONTROL = "SENSOR_CONTROL";
     static final String TIMER_555 = Timer555Generator.FAMILY_ID;
+    static final String LEVEL_MONITOR = LevelMonitorGenerator.FAMILY_ID;
     private QuickPlayFamilyRegistry() { }
 
     static Vector<String> getNormalPlayerFamilyIds() {
@@ -26,6 +27,7 @@ final class QuickPlayFamilyRegistry {
         result.add(PARALLEL_DUAL_INDICATOR);
         result.add(RC_DELAY);
         result.add(TIMER_555);
+        result.add(LEVEL_MONITOR);
         result.add(NPN_LOW_SIDE_SWITCH);
         result.add(NMOS_LOW_SIDE_SWITCH);
         result.add(RELAY_OUTPUT);
@@ -41,7 +43,7 @@ final class QuickPlayFamilyRegistry {
             LED_TRACE_REPAIR.equals(familyId) ||
             DIODE_PROTECTED_INDICATOR.equals(familyId) ||
             PARALLEL_DUAL_INDICATOR.equals(familyId) || RC_DELAY.equals(familyId) ||
-            TIMER_555.equals(familyId) ||
+            TIMER_555.equals(familyId) || LEVEL_MONITOR.equals(familyId) ||
             NPN_LOW_SIDE_SWITCH.equals(familyId) || NMOS_LOW_SIDE_SWITCH.equals(familyId);
     }
 
@@ -60,6 +62,8 @@ final class QuickPlayFamilyRegistry {
             return new RcDelayGenerator().generate(seed);
         if (TIMER_555.equals(familyId))
             return new Timer555Generator().generate(seed);
+        if (LEVEL_MONITOR.equals(familyId))
+            return new LevelMonitorGenerator().generate(seed);
         if (NPN_LOW_SIDE_SWITCH.equals(familyId))
             return new NpnLowSideSwitchGenerator().generate(seed);
         if (NMOS_LOW_SIDE_SWITCH.equals(familyId))

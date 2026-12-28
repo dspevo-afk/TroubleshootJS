@@ -130,6 +130,11 @@ final class PhysicalPackages {
      * order keeps the reset/supply, timing and output groups adjacent so a
      * single declared copper layer can reach every pin.
      */
+    /** E09 LM393 as a two-row DIP: pins 1-4 along the bottom, 5-8 back along the top. */
+    static final PhysicalPackage COMPARATOR_DIP_8 = fixedPackage(
+        "COMPARATOR_DIP_8",
+        new String[] { "OUT1", "IN1-", "IN1+", "GND", "IN2+", "IN2-", "OUT2", "VCC" },
+        false, dip8("OUT1", "IN1-", "IN1+", "GND", "IN2+", "IN2-", "OUT2", "VCC"));
     static final PhysicalPackage TIMER_SIP_8 = fixedPackage(
         "TIMER_SIP_8",
         new String[] { "RESET", "VCC", "DIS", "THRES", "TRIG", "GND", "CTRL", "OUT" },
@@ -350,9 +355,25 @@ final class PhysicalPackages {
 
     /** Compact, authoritative five-lead through-hole control package. */
     private static PhysicalPackageGeometry timerSip8() {
+        return sip8("RESET", "VCC", "DIS", "THRES", "TRIG", "GND", "CTRL", "OUT");
+    }
+
+    private static PhysicalPackageGeometry dip8(String... ids) {
         Vector<PhysicalPackageGeometry.Terminal> terminals =
             new Vector<PhysicalPackageGeometry.Terminal>();
-        String[] ids = { "RESET", "VCC", "DIS", "THRES", "TRIG", "GND", "CTRL", "OUT" };
+        for (int i = 0; i < ids.length; i++) {
+            boolean bottom = i < 4;
+            int x = 40 + 60 * (bottom ? i : 7 - i);
+            terminals.add(terminal(ids[i], x, bottom ? 270 : 40, x, bottom ? 205 : 105,
+                x, bottom ? 232 : 78, 0, bottom ? 1 : -1, 60));
+        }
+        return geometry(260, 310, terminals, new Rectangle(15, 105, 230, 100),
+            new Rectangle(8, 98, 244, 114), new Rectangle(5, 5, 250, 300));
+    }
+
+    private static PhysicalPackageGeometry sip8(String... ids) {
+        Vector<PhysicalPackageGeometry.Terminal> terminals =
+            new Vector<PhysicalPackageGeometry.Terminal>();
         for (int i = 0; i < ids.length; i++) {
             int x = 30 + 50 * i;
             terminals.add(terminal(ids[i], x, 150, x, 95, x, 117, 0, 1, 60));

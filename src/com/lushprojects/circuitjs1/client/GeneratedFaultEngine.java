@@ -134,6 +134,13 @@ class GeneratedFaultEngine {
         return new GeneratedFaultCandidate(binding, compatible);
     }
 
+    /** E09: one of a chip's two output stages stops driving. */
+    static GeneratedFaultCandidate chipOutputOpen(String id, String familyId, long seed,
+            String componentId, PoweredDualChipElm chip, int unit) {
+        return candidate(new GeneratedFault(id, GeneratedFaultType.IC_OUTPUT_OPEN,
+            componentId, familyId, seed), new ChipOutputOpenFaultEffect(chip, unit));
+    }
+
     /** E08: a hairline crack at a series switch where one trace joins two pads. */
     static GeneratedFaultCandidate traceCrack(String id, String familyId, long seed,
             String pathId, SwitchElm switchElement, String firstPadId, String secondPadId) {

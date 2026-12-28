@@ -226,7 +226,12 @@ public final class A02CandidateContractTest {
             "RB15_CONTROL/0/RELAY_COIL_OPEN/K1", "RB15_CONTROL/0/RELAY_CONTACT_OPEN/K1",
             "RB15_CONTROL/0/BASE_RESISTOR_OPEN/RDRIVE",
             "LED_INDICATOR_B/0/TRACE_CRACK/VIN_R1_TRACE", "LED_INDICATOR_B/0/TRACE_CRACK/R1_LED_TRACE",
-            "LED_INDICATOR_B/0/RESISTOR_OPEN/R1", "LED_INDICATOR_B/0/LED_OPEN/LED1"
+            "LED_INDICATOR_B/0/RESISTOR_OPEN/R1", "LED_INDICATOR_B/0/LED_OPEN/LED1",
+            "LEVEL_MONITOR/0/RESISTOR_OPEN/R1", "LEVEL_MONITOR/0/RESISTOR_OPEN/R2",
+            "LEVEL_MONITOR/0/RESISTOR_OPEN/R4", "LEVEL_MONITOR/0/RESISTOR_OPEN/R5",
+            "LEVEL_MONITOR/0/LED_OPEN/LED1",
+            "LEVEL_MONITOR/0/IC_OUTPUT_OPEN/U1/LEVEL_U1_OUT1_OPEN",
+            "LEVEL_MONITOR/0/IC_OUTPUT_OPEN/U1/LEVEL_U1_OUT2_OPEN"
         };
         try {
             java.lang.reflect.Method normal = Task41DeveloperVerifier.class
@@ -246,8 +251,11 @@ public final class A02CandidateContractTest {
                 generate.setAccessible(true);
                 GeneratedBoardInstance regenerated = (GeneratedBoardInstance) generate.invoke(route);
                 try {
+                    GeneratedFault fault = regenerated.getFaultBinding().getFault();
                     String fixture = family.get(route) + "/" + seed.get(route) + "/" + type.get(route) + "/" +
-                        regenerated.getFaultBinding().getFault().getTargetComponentId();
+                        fault.getTargetComponentId();
+                    // A two-unit chip has one dead-output fault per unit on the same part.
+                    if (fault.getType() == GeneratedFaultType.IC_OUTPUT_OPEN) fixture += "/" + fault.getId();
                     require(!actual.contains(fixture), "duplicate corpus fixture: " + fixture);
                     actual.add(fixture);
                     require(key.get(route).equals(regenerated.getFaultBinding().getFault()

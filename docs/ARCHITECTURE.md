@@ -5769,6 +5769,36 @@ Browser evidence covers the symptom-only complaint, 5 V gate/source, the
 D-S-short low-control case with both J2.1 and Q1.G at 0 V while the load stays
 active, power-off Q1 removal, catalog replacement, and repair verification.
 
+## Powered dual-unit chips and the level warning board (E09)
+
+`PoweredDualChipElm` is one eight-pin solver element for one physical package.
+Both units share the package's real VCC and GND pins, so losing supply or removing
+the part affects both. It models only what the board needs: an open-collector
+comparator output that is a finite resistance to the GND pin when on and an open
+when off, a finite supply current drawn between VCC and GND, and no output action
+outside the stated supply range. A unit's state follows the previous accepted
+solver step; it has no propagation delay, input bias current, offset or slew
+model. `PoweredChipSpecification` is the typed catalog identity, and
+`PhysicalServicePart` owns replacement: one internal unit is never replaced
+alone, and only the generated original owns the fault inside it.
+
+`LEVEL_MONITOR` (player name "Level warning board") uses an LM393 in DIP-8. An
+off-board sensor on J2, modelled as a resistance to ground with R1 pulling up,
+is compared with thresholds at one third and two thirds of the 9 V or 12 V
+supply. LED1 lights below the low threshold and LED2 above the high one through
+the shared R5. Sensor levels are LOW, NORMAL and HIGH; the customer retest and
+the complaints read only the two lamps across those three levels. Admitted
+faults are R1, R2, R4 or R5 open, LED1 open, and either comparator output dead.
+The generator declares three placement groups (connectors, comparator with its
+divider, lamps). Without them the two-row chip on one copper face routed only
+after dozens of rejected placements, about five seconds a board.
+
+A level board still needs several routing attempts, so its construction job
+routes one attempt per step (`ProceduralPcbLayout.begin`) and then assembles
+with that sealed layout. A diagnostic proof likewise copies its owner's sealed
+layout for each hypothesis instead of routing again; the copy is taken only when
+the routing seeds, parts, pads and nets match, and only inside that call.
+
 ## Task 39 — semantic player operations and customer retest
 
 Generated boards expose one family-neutral `GeneratedBoardOperationCatalog`

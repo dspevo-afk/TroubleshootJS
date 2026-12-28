@@ -39,7 +39,7 @@ final class ServiceableBoardConstruction {
                 continue;
             }
             if (spec instanceof InductorSpecification || spec instanceof ZenerSpecification || spec instanceof OptocouplerSpecification ||
-                    spec instanceof Timer555Specification) {
+                    spec instanceof Timer555Specification || spec instanceof PoweredChipSpecification) {
                 completeTypedService(board, elements, components, connections, runtime, original, id);
                 continue;
             }

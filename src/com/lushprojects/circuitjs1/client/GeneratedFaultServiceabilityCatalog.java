@@ -70,11 +70,13 @@ final class GeneratedFaultServiceabilityCatalog {
         case BASE_RESISTOR_OPEN:
         case NMOS_DS_OPEN:
         case NMOS_DS_SHORT:
+        case IC_OUTPUT_OPEN:
             return serviceable(GeneratedFaultLocus.componentInternal(componentId),
                 fault.getType() == GeneratedFaultType.TRANSISTOR_CE_OPEN ||
                 fault.getType() == GeneratedFaultType.TRANSISTOR_CE_SHORT ||
                 fault.getType() == GeneratedFaultType.NMOS_DS_OPEN ||
-                fault.getType() == GeneratedFaultType.NMOS_DS_SHORT ?
+                fault.getType() == GeneratedFaultType.NMOS_DS_SHORT ||
+                fault.getType() == GeneratedFaultType.IC_OUTPUT_OPEN ?
                     OBSERVE_PUBLIC : OBSERVE_COMPONENT,
                 ISOLATE_REMOVE, REPAIR_REPLACE);
         default:

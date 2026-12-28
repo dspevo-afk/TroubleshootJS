@@ -9,13 +9,18 @@ public final class QuickPlayPhysicalMatrixContractTest {
     private static int checks;
     private static final int TARGET = 20;
     private static final int MAX_ROOTS = 48;
-    private static final int SMALL_CATALOG_FAMILY_COUNT = 12;
+    /**
+     * The small group is the catalog up to the medium boards, without the level warning
+     * board: its two-row chip makes layout slow enough to need a group of its own.
+     */
+    private static final int SMALL_CATALOG_END = 13, SMALL_CATALOG_FAMILY_COUNT = 12;
     private static final String[] CATALOG_FAMILIES = {
         QuickPlayFamilyRegistry.LED_INDICATOR,
         QuickPlayFamilyRegistry.DIODE_PROTECTED_INDICATOR,
         QuickPlayFamilyRegistry.PARALLEL_DUAL_INDICATOR,
         QuickPlayFamilyRegistry.RC_DELAY,
         QuickPlayFamilyRegistry.TIMER_555,
+        QuickPlayFamilyRegistry.LEVEL_MONITOR,
         QuickPlayFamilyRegistry.NPN_LOW_SIDE_SWITCH,
         QuickPlayFamilyRegistry.NMOS_LOW_SIDE_SWITCH,
         QuickPlayFamilyRegistry.RELAY_OUTPUT,
@@ -109,7 +114,7 @@ public final class QuickPlayPhysicalMatrixContractTest {
     private static Vector<String> selectedFamilies(String[] args) {
         Vector<String> registered = PlayerFamilyCatalog.registeredFamilies();
         Vector<String> catalog = PlayerFamilyCatalog.families();
-        check(registered.size() == 14 && registered.contains(Rb56Plan.FAMILY_ID) &&
+        check(registered.size() == 15 && registered.contains(Rb56Plan.FAMILY_ID) &&
             catalog.contains(Rb56Plan.FAMILY_ID) &&
             PlayerFamilyCatalog.isNormalPlayerEnabled(Rb56Plan.FAMILY_ID),
             "RB56 is registered and present in the normal-player catalog");
@@ -124,7 +129,7 @@ public final class QuickPlayPhysicalMatrixContractTest {
         if (args.length == 0) {
             selected.addAll(catalog);
         } else if (args.length == 1 && "--small-catalog".equals(args[0])) {
-            for (int i = 0; i < SMALL_CATALOG_FAMILY_COUNT; i++) selected.add(catalog.get(i));
+            selected.addAll(smallCatalog(catalog));
         } else if (args.length == 2 && "--family".equals(args[0]) &&
                 catalog.contains(args[1])) {
             selected.add(args[1]);
@@ -140,12 +145,17 @@ public final class QuickPlayPhysicalMatrixContractTest {
             check(selected.equals(catalog), "Default selection must cover the full catalog");
         if (args.length == 1 && "--small-catalog".equals(args[0])) {
             check(selected.size() == SMALL_CATALOG_FAMILY_COUNT,
-                "Small catalog must contain the prior ten leaves and composed family");
-            for (int i = 0; i < SMALL_CATALOG_FAMILY_COUNT; i++)
-                check(selected.get(i).equals(catalog.get(i)),
-                    "Small catalog selection changed at index " + i);
+                "Small catalog must contain the leaf families and composed family");
+            check(selected.equals(smallCatalog(catalog)), "Small catalog selection changed");
         }
         return selected;
+    }
+
+    private static Vector<String> smallCatalog(Vector<String> catalog) {
+        Vector<String> small = new Vector<String>();
+        for (int i = 0; i < SMALL_CATALOG_END; i++)
+            if (!QuickPlayFamilyRegistry.LEVEL_MONITOR.equals(catalog.get(i))) small.add(catalog.get(i));
+        return small;
     }
 
     private static GeneratedBoardInstance generate(String family, DifficultyProfile profile, long seed) {
