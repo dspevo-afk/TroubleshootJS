@@ -140,6 +140,11 @@ final class PhysicalPackages {
         "LOGIC_DIP_8",
         new String[] { "1A", "1B", "2Y", "GND", "2A", "2B", "1Y", "VCC" },
         false, dip8("1A", "1B", "2Y", "GND", "2A", "2B", "1Y", "VCC"));
+    /** E10 74LVC1G74 on a DIP-8 adapter; a leading N marks an active-low pin. */
+    static final PhysicalPackage FLIPFLOP_DIP_8 = fixedPackage(
+        "FLIPFLOP_DIP_8",
+        new String[] { "CLK", "D", "NQ", "GND", "Q", "NRST", "NSET", "VCC" },
+        false, dip8("CLK", "D", "NQ", "GND", "Q", "NRST", "NSET", "VCC"));
     static final PhysicalPackage TIMER_SIP_8 = fixedPackage(
         "TIMER_SIP_8",
         new String[] { "RESET", "VCC", "DIS", "THRES", "TRIG", "GND", "CTRL", "OUT" },

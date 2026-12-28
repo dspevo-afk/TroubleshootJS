@@ -5813,6 +5813,33 @@ of a lead the copper rebuild does not otherwise need. Binding it to the far end 
 a board wire makes the rebuild treat that wire as part of the cable and leave a
 second path beside the copper, which CircuitJS stops as a wire loop.
 
+## Sequential logic and the push-button light board (E10)
+
+The same chip element also models a 74LVC1G74 D flip-flop on a DIP-8 adapter
+(`FLIPFLOP_DIP_8`): clock, D, not-Q, ground, Q, not-reset, not-set, supply. It
+stores one bit. A low reset or set pin overrides the clock; otherwise a rising
+clock stores D, but only when the chip was already powered on the previous step,
+so a button held during power-up is not an edge. Losing supply clears the bit,
+so it powers up with Q low. There is no propagation delay, setup or hold time,
+metastability or clock bounce, and a floating input reads low.
+
+`PUSH_TOGGLE` (player name "Push-button light board") ties not-Q back to D. The
+J2 button clocks the chip against pull-down R1, so each press switches between
+ON (Q, R3, LED1) and STANDBY (not-Q, R4, LED2). R2 and C1 hold reset low while
+power rises and the J3 button pulls it low. Both buttons are momentary off-board
+contacts, so the board has no held input state. The player presses each one; the
+customer retest and the complaints read the two lamps after reset and three
+presses, then restore the fitted chip's stored bit. Admitted faults are R2, R3
+or R4 open, C1 shorted, either LED open and either output dead. An open C1 or R1
+is not admitted because this model shows no symptom for it. Session restore and
+a power cycle both return the light to STANDBY.
+
+It is registered as MEDIUM. Its diagnosis waits for C1 to drain before each
+resistance check across the board, and reads C1 last because the meter's own
+current charges it with no path out when R2 is open. The recipe reads only the
+points that separate the eight faults: a full two-state voltage sweep of them
+did not fit the 640-step generation budget.
+
 ## Task 39 — semantic player operations and customer retest
 
 Generated boards expose one family-neutral `GeneratedBoardOperationCatalog`

@@ -358,7 +358,8 @@ final class GenerationRequest {
                 null : prepared.request.descriptor.getDeviceIntent().getId();
             leafBoard = LevelMonitorGenerator.FAMILY_ID.equals(leafFamily) ?
                 LevelMonitorGenerator.routingBoard() : InterlockGenerator.FAMILY_ID.equals(leafFamily) ?
-                InterlockGenerator.routingBoard() : null;
+                InterlockGenerator.routingBoard() : ToggleLightGenerator.FAMILY_ID.equals(leafFamily) ?
+                ToggleLightGenerator.routingBoard() : null;
             routing = leafBoard != null ? ProceduralPcbLayout.begin(leafBoard,
                     prepared.request.descriptor.getRootSeed(), leafFamily) :
                 stagedConstruction != null || plan == null ? null :

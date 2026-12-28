@@ -167,6 +167,25 @@ final class GeneratedScenarioLibrary {
         return new GeneratedScenarioCatalog<GeneratedObservedBehavior>(candidates);
     }
 
+    static GeneratedScenarioCatalog<GeneratedObservedBehavior> toggleLight() {
+        Vector<GeneratedScenario<GeneratedObservedBehavior>> candidates =
+            new Vector<GeneratedScenario<GeneratedObservedBehavior>>();
+        ToggleLightScenarioCompatibility compatibility = new ToggleLightScenarioCompatibility();
+        String[][] complaints = {
+            { "TOGGLE_ON_NEVER", "ON_NEVER_LIGHTS",
+                "The ON lamp never comes on, however often the button is pressed." },
+            { "TOGGLE_STANDBY_NEVER", "STANDBY_NEVER_LIGHTS", "The STANDBY lamp never comes on." },
+            { "TOGGLE_BUTTON_DOES_NOTHING", "BUTTON_DOES_NOTHING",
+                "Pressing the button changes nothing." } };
+        GeneratedObservedBehavior[] behaviors = { GeneratedObservedBehavior.TOGGLE_ON_LAMP_DEAD,
+            GeneratedObservedBehavior.TOGGLE_STANDBY_LAMP_DEAD,
+            GeneratedObservedBehavior.TOGGLE_BUTTON_IGNORED };
+        for (int i = 0; i < complaints.length; i++)
+            candidates.add(new GeneratedScenario<GeneratedObservedBehavior>(complaints[i][0],
+                complaints[i][1], complaints[i][2], behaviors[i], compatibility, compatibility));
+        return new GeneratedScenarioCatalog<GeneratedObservedBehavior>(candidates);
+    }
+
     static GeneratedScenarioCatalog<GeneratedObservedBehavior> sensorControl() {
         Vector<GeneratedScenario<GeneratedObservedBehavior>> candidates =
             new Vector<GeneratedScenario<GeneratedObservedBehavior>>();

@@ -8,6 +8,8 @@ final class PoweredChipSpecification implements PhysicalSpecification {
         new PoweredChipSpecification(PoweredDualChipElm.Kind.LM393_COMPARATOR);
     static final PoweredChipSpecification HC2G00 =
         new PoweredChipSpecification(PoweredDualChipElm.Kind.HC2G00_NAND);
+    static final PoweredChipSpecification LVC1G74 =
+        new PoweredChipSpecification(PoweredDualChipElm.Kind.LVC1G74_FLIPFLOP);
 
     private final PoweredDualChipElm.Kind kind;
 
@@ -16,14 +18,26 @@ final class PoweredChipSpecification implements PhysicalSpecification {
     public String getSpecificationId() { return "E09_" + kind.name() + "_V1"; }
     public Vector<PhysicalRating> getRatings() { return new Vector<PhysicalRating>(); }
 
-    private boolean gates() { return kind == PoweredDualChipElm.Kind.HC2G00_NAND; }
-
-    String partName() { return gates() ? "74HC2G00 dual NAND IC" : "LM393 comparator IC"; }
+    String partName() {
+        switch (kind) {
+        case HC2G00_NAND: return "74HC2G00 dual NAND IC";
+        case LVC1G74_FLIPFLOP: return "74LVC1G74 flip-flop IC";
+        default: return "LM393 comparator IC";
+        }
+    }
     String catalogLabel() {
-        return gates() ? "74HC2G00 dual NAND gate (DIP-8 adapter)" : "LM393 dual comparator (DIP-8)";
+        switch (kind) {
+        case HC2G00_NAND: return "74HC2G00 dual NAND gate (DIP-8 adapter)";
+        case LVC1G74_FLIPFLOP: return "74LVC1G74 D flip-flop (DIP-8 adapter)";
+        default: return "LM393 dual comparator (DIP-8)";
+        }
     }
     PhysicalPackage physicalPackage() {
-        return gates() ? PhysicalPackages.LOGIC_DIP_8 : PhysicalPackages.COMPARATOR_DIP_8;
+        switch (kind) {
+        case HC2G00_NAND: return PhysicalPackages.LOGIC_DIP_8;
+        case LVC1G74_FLIPFLOP: return PhysicalPackages.FLIPFLOP_DIP_8;
+        default: return PhysicalPackages.COMPARATOR_DIP_8;
+        }
     }
 
     Vector<CircuitElm> createBacking(int x, int y) {

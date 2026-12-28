@@ -117,8 +117,8 @@ final class SupportedEnvelope {
         PhysicalPackages.THROUGH_HOLE_OUTPUT_HEADER_2,PhysicalPackages.RELAY_SPDT,
         PhysicalPackages.TO220_REGULATOR_4,PhysicalPackages.E04_DECISION_CONTROL_5,
         PhysicalPackages.TIMER_SIP_8,PhysicalPackages.COMPARATOR_DIP_8,
-        PhysicalPackages.LOGIC_DIP_8};
-    private static final int[] PACKAGE_CAPS={8,1,2,3,2,2,1,2,4,1,1,1,1,1,1,1};
+        PhysicalPackages.LOGIC_DIP_8,PhysicalPackages.FLIPFLOP_DIP_8};
+    private static final int[] PACKAGE_CAPS={8,1,2,3,2,2,1,2,4,1,1,1,1,1,1,1,1};
     private static int packageIndex(PhysicalPackage physical) {
         for(int i=0;i<PACKAGES.length;i++) if(PACKAGES[i]==physical) return i;
         return -1; // A forged equal ID does not qualify an untested footprint.

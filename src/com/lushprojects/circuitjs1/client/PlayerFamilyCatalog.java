@@ -8,7 +8,7 @@ import java.util.Vector;
 final class PlayerFamilyCatalog {
     static final String EXECUTION_DECLARATION_VERSION = "PLAYER_FAMILY_EXECUTION@1";
     private static final String[] BUILT_IN_ROUTES = {
-        "led", "diode", "parallel", "rc", "timer", "level", "interlock", "npn", "nmos", "relay",
+        "led", "diode", "parallel", "rc", "timer", "level", "interlock", "toggle", "npn", "nmos", "relay",
         "sensor-control", "control-board", "led-trace", "controlled-indicator"
     };
     private static final RegistrationBoundary CURRENT = currentRegistration();
@@ -131,7 +131,8 @@ final class PlayerFamilyCatalog {
             if (!isRegistered(id)) throw new IllegalArgumentException("Unknown player family");
             StagedFamilyCapability capability = stagedCapability(id);
             DifficultyProfile profile = capability != null ? capability.candidateProfile() :
-                ControlledIndicatorBlockContributions.FAMILY_ID.equals(id) ?
+                ControlledIndicatorBlockContributions.FAMILY_ID.equals(id) ||
+                    QuickPlayFamilyRegistry.PUSH_TOGGLE.equals(id) ?
                     DifficultyProfile.MEDIUM : DifficultyProfile.EASY;
             GenerationExecutionPolicy policy = capability != null ? capability.executionPolicy() :
                 GenerationExecutionPolicy.SMALL_BOARD;
@@ -153,6 +154,7 @@ final class PlayerFamilyCatalog {
             if (QuickPlayFamilyRegistry.TIMER_555.equals(id)) return "555 timer board";
             if (QuickPlayFamilyRegistry.LEVEL_MONITOR.equals(id)) return "Level warning board";
             if (QuickPlayFamilyRegistry.DOOR_INTERLOCK.equals(id)) return "Guard interlock board";
+            if (QuickPlayFamilyRegistry.PUSH_TOGGLE.equals(id)) return "Push-button light board";
             if (QuickPlayFamilyRegistry.NPN_LOW_SIDE_SWITCH.equals(id)) return "BJT output driver";
             if (QuickPlayFamilyRegistry.NMOS_LOW_SIDE_SWITCH.equals(id)) return "MOSFET output driver";
             if (QuickPlayFamilyRegistry.RELAY_OUTPUT.equals(id)) return "Relay output board";

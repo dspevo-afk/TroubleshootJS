@@ -1,14 +1,16 @@
 package com.lushprojects.circuitjs1.client;
 
 /**
- * E09 small powered chips in an 8-pin package: two independent units sharing one
- * supply pair. Behaviour depends on the real supply pins. Each output is a finite
- * resistance to the chip's own GND or VCC pin, so an unpowered chip drives
- * nothing and a loaded output drops voltage.
+ * Small powered chips in an 8-pin package with two outputs sharing one supply pair:
+ * E09's dual comparator and dual NAND, and E10's D flip-flop with Q and not-Q.
+ * Behaviour depends on the real supply pins. Each output is a finite resistance to
+ * the chip's own GND or VCC pin, so an unpowered chip drives nothing and a loaded
+ * output drops voltage.
  *
- * Bounded model: unit state follows the previous accepted solver step, so there
- * is no propagation delay, slew, current limit or input clamp diode. The supply
- * range is the declared one; outside it both outputs are released.
+ * Bounded model: output state follows the previous accepted solver step, so there
+ * is no propagation delay, slew, current limit, setup/hold time, metastability or
+ * input clamp diode. The supply range is the declared one; outside it both outputs
+ * are released and the flip-flop forgets its state. It powers up with Q low.
  */
 final class PoweredDualChipElm extends CircuitElm {
     static final int DUMP_TYPE = 424;
@@ -21,7 +23,9 @@ final class PoweredDualChipElm extends CircuitElm {
         /** LM393 dual open-collector comparator: OUT1 IN1- IN1+ GND IN2+ IN2- OUT2 VCC. */
         LM393_COMPARATOR(7, 3, 2, 36, 12000, 40, false),
         /** 74HC2G00 dual 2-input NAND: 1A 1B 2Y GND 2A 2B 1Y VCC. */
-        HC2G00_NAND(7, 3, 2, 6, 1000000, 80, true);
+        HC2G00_NAND(7, 3, 2, 6, 1000000, 80, true),
+        /** 74LVC1G74 D flip-flop: CP D notQ GND Q notRD notSD VCC. */
+        LVC1G74_FLIPFLOP(7, 3, 1.65, 5.5, 500000, 40, true);
 
         final int vccPin, gndPin;
         final double minimumSupply, maximumSupply, quiescentOhms, outputOhms;
@@ -38,8 +42,10 @@ final class PoweredDualChipElm extends CircuitElm {
             this.pushPull = pushPull;
         }
 
+        /** Output 0 is comparator/gate one or Q; output 1 is comparator/gate two or not-Q. */
         int outputPin(int unit) {
             if (this == LM393_COMPARATOR) return unit == 0 ? 0 : 6;
+            if (this == LVC1G74_FLIPFLOP) return unit == 0 ? 4 : 2;
             return unit == 0 ? 6 : 2;
         }
 
@@ -59,6 +65,8 @@ final class PoweredDualChipElm extends CircuitElm {
     private final boolean[] low = new boolean[2];
     private final boolean[] inputHigh = new boolean[4];
     private boolean powered;
+    /** Flip-flop only: the stored bit and the clock level at the last accepted step. */
+    private boolean stored, clockWasHigh;
     /** A failed output stage, bit per unit. Set only by the generated fault. */
     private int deadOutputs;
 
@@ -105,6 +113,7 @@ final class PoweredDualChipElm extends CircuitElm {
         super.reset();
         powered = false;
         low[0] = low[1] = false;
+        stored = clockWasHigh = false;
         for (int i = 0; i < inputHigh.length; i++) inputHigh[i] = false;
     }
 
@@ -135,18 +144,51 @@ final class PoweredDualChipElm extends CircuitElm {
 
     @Override void solverStepAccepted() {
         double ground = volts[kind.gndPin], supply = volts[kind.vccPin] - ground;
+        boolean wasPowered = powered;
         powered = supply >= kind.minimumSupply && supply <= kind.maximumSupply;
         if (!powered) {
             low[0] = low[1] = false;
+            stored = clockWasHigh = false;
             return;
         }
-        if (kind == Kind.LM393_COMPARATOR) {
+        if (kind == Kind.LVC1G74_FLIPFLOP) {
+            clockFlipFlop(ground, supply, wasPowered);
+        } else if (kind == Kind.LM393_COMPARATOR) {
             // A millivolt of hysteresis keeps equal inputs from chattering numerically.
             compare(0, volts[2] - volts[1]);
             compare(1, volts[4] - volts[5]);
         } else {
             low[0] = isHigh(0, volts[0] - ground, supply) & isHigh(1, volts[1] - ground, supply);
             low[1] = isHigh(2, volts[4] - ground, supply) & isHigh(3, volts[5] - ground, supply);
+        }
+    }
+
+    /**
+     * Stores D on a rising clock edge. Clear and preset are active low, override the
+     * clock, and drive both outputs high if both are held, as the part does. A clock
+     * already high when power arrives is not an edge.
+     */
+    private void clockFlipFlop(double ground, double supply, boolean wasPowered) {
+        boolean clock = isHigh(0, volts[0] - ground, supply);
+        boolean data = isHigh(1, volts[1] - ground, supply);
+        boolean clear = !isHigh(2, volts[5] - ground, supply);
+        boolean preset = !isHigh(3, volts[6] - ground, supply);
+        if (clear) stored = false;
+        else if (preset) stored = true;
+        else if (wasPowered && clock && !clockWasHigh) stored = data;
+        clockWasHigh = clock;
+        low[0] = !(preset || stored);
+        low[1] = !(clear || !stored && !preset);
+    }
+
+    /** The flip-flop's stored bit, so an observation can put it back the way it found it. */
+    boolean getStoredBit() { return stored; }
+
+    void setStoredBit(boolean value) {
+        stored = value;
+        if (kind == Kind.LVC1G74_FLIPFLOP && powered) {
+            low[0] = !value;
+            low[1] = value;
         }
     }
 
@@ -190,7 +232,8 @@ final class PoweredDualChipElm extends CircuitElm {
     }
 
     @Override void getInfo(String[] arr) {
-        arr[0] = kind == Kind.LM393_COMPARATOR ? "LM393 comparator" : "74HC2G00 NAND";
+        arr[0] = kind == Kind.LM393_COMPARATOR ? "LM393 comparator" :
+            kind == Kind.HC2G00_NAND ? "74HC2G00 NAND" : "74LVC1G74 flip-flop";
         arr[1] = "Vcc = " + getVoltageText(volts[kind.vccPin] - volts[kind.gndPin]);
     }
 }
