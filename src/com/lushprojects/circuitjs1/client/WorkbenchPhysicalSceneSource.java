@@ -36,7 +36,7 @@ final class WorkbenchPhysicalSceneSource {
                     mount.append('/').append(modifications.isLeadConnected(slot,b.getPadId()));
                 String signature=mount.toString();
                 if(!signature.equals(mounts.get(slot))) { mounts.put(slot,signature); mountIdentities.put(slot,new Object()); }
-                state.append('/').append(signature).append('/').append(instance.getOperationalStates().isIlluminated(slot));
+                state.append('/').append(signature).append('/').append(instance.getOperationalStates().getLedGlow(slot));
             }
         }
         for(String id:instance.getBoard().getComponentIds()) if(runtime.getInstalledPart(id)==null && mounts.containsKey(id)) {

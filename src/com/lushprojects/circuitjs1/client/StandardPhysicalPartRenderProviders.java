@@ -445,7 +445,7 @@ final class StandardPhysicalPartRenderProviders {
             boolean reversed = LED_METADATA.isReversed(context.getPart());
             Point cathode = reversed ? first : second;
             drawLens(graphics, context, nameplate, geometry.getBodyBounds(),
-                reversed ? second : first, cathode, context.isIlluminated());
+                reversed ? second : first, cathode, context.getGlow());
             graphics.setColor(WorkbenchVisualTheme.SILK);
             graphics.setFont(new Font(WorkbenchVisualTheme.FONT, 0, Math.max(10, context.scale(11))));
             int cathodeIndex=reversed?0:1;
@@ -461,7 +461,7 @@ final class StandardPhysicalPartRenderProviders {
             drawLooseLeads(graphics, geometry, context);
             Rectangle body = geometry.getBodyBounds();
             drawLens(graphics, context, nameplate, body, geometry.getTerminal(0).getPoint(),
-                geometry.getTerminal(1).getPoint(), false);
+                geometry.getTerminal(1).getPoint(), 0);
             drawPartLabel(graphics, context, selected ? "SELECTED" : "LED",
                 body.x, body.y - context.scale(8));
             context.markBodyDrawn();
@@ -472,17 +472,24 @@ final class StandardPhysicalPartRenderProviders {
         }
 
         private void drawLens(Graphics graphics, PhysicalPartRenderContext context,
-                LedNameplate nameplate, Rectangle b, Point anode, Point cathode, boolean illuminated) {
+                LedNameplate nameplate, Rectangle b, Point anode, Point cathode, double glow) {
             WorkbenchVisualTheme.ellipse(graphics, b.x + 1, b.y + 2, b.width, b.height,
                 WorkbenchVisualTheme.SHADOW);
             WorkbenchVisualTheme.ellipse(graphics, b.x, b.y, b.width, b.height,
                 WorkbenchVisualTheme.BODY_EDGE);
             int rim = Math.max(1, Math.min(b.width, b.height) / 12);
             WorkbenchVisualTheme.ellipse(graphics, b.x + rim, b.y + rim,
-                b.width - rim * 2, b.height - rim * 2, lensColor(nameplate, 24, illuminated ? 218 : 128));
+                b.width - rim * 2, b.height - rim * 2,
+                lensColor(nameplate, 24, 128 + (int) Math.round(90 * glow)));
             WorkbenchVisualTheme.ellipse(graphics, b.x + b.width * .25, b.y + b.height * .17,
-                b.width * .35, b.height * .27, illuminated ? lensColor(nameplate, 174, 80) :
-                "rgba(255,255,255,0.27)");
+                b.width * .35, b.height * .27, "rgba(255,255,255,0.27)");
+            if (glow > 0) {
+                graphics.context.save();
+                graphics.context.setGlobalAlpha(glow);
+                WorkbenchVisualTheme.ellipse(graphics, b.x + b.width * .25, b.y + b.height * .17,
+                    b.width * .35, b.height * .27, lensColor(nameplate, 174, 80));
+                graphics.context.restore();
+            }
             graphics.context.save();
             WorkbenchVisualTheme.ellipsePath(graphics, b.x, b.y, b.width, b.height);
             graphics.context.clip();

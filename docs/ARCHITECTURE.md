@@ -5076,9 +5076,12 @@ markings, physical part identity, stable IDs, external power bindings,
 undo/redo state, or board geometry.
 
 `GeneratedComponentOperationalStates` is a small runtime adapter from stable
-component ID to solved LED current. The PCB renderer uses it only to add a
-visible illumination halo to the existing LED body; the red plastic package
-and all printed/nameplate state remain unchanged.
+component ID to solved LED current. It answers two questions: whether an LED is
+lit (at least 1 mA, used by validators and complaints) and how brightly the
+installed package glows (U08). The glow is CircuitJS's own logarithmic LED curve
+in 12 steps, zero for reverse current and below 0.2 mA, so a job whose indicator
+"does not light" shows a dark LED. Loose parts are unpowered. Only the lens
+colour changes; geometry, probe targets and printed state do not.
 
 Task 32 adds the immutable generic `GeneratedScenario<T>` representation and
 `GeneratedScenarioCatalog<T>`. A scenario owns stable scenario and complaint

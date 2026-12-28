@@ -27,14 +27,14 @@ customer retest. Sessions can be saved and restored.
 
 ## Milestone status
 
-44 complete · 1 in progress · 1 parked · 27 unstarted.
+45 complete · 1 in progress · 1 parked · 26 unstarted.
 
 | Lane | Complete | In progress / parked | Unstarted |
 |---|---|---|---|
 | Baseline | T49, N00, R00 | | |
 | Architecture (A) | A01–A11 | | |
 | Physical board (P) | P01–P09 | | |
-| Workbench and instruments (U) | U01–U07, U09 | | U08, U10–U12 |
+| Workbench and instruments (U) | U01–U09 | | U10–U12 |
 | Electrical content (E) | E01–E08 | | E09–E14 |
 | Diagnostics (D) | D01 | | |
 | Board-scale qualification (Q) | Q15, Q30, Q60 | Q100 (parked) | |
@@ -91,7 +91,8 @@ In preferred order. Each needs its own authorization.
 3. **Content the alpha is missing.** E07 (555 timer board) and E08 (jumpers
    and trace cuts, on every player board) are done
    ([record](task-evidence/E08/README.md)). U09 (two-channel scope, 10 MOhm
-   inputs) is done ([record](task-evidence/U09/README.md)).
+   inputs) is done ([record](task-evidence/U09/README.md)). U08 (LED brightness
+   follows current) is done ([record](task-evidence/U08/README.md)).
 4. **Later lanes** enter through content that consumes them: E09–E14, U10–U12,
    MCU-1/2, IMPORT-1 – IMPORT-5, the X series, then REL-1.
 

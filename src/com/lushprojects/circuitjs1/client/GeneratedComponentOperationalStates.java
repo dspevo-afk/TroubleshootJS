@@ -4,6 +4,13 @@ import java.util.HashMap;
 
 class GeneratedComponentOperationalStates {
     private static final double LED_ILLUMINATED_CURRENT = .001;
+    /** Brightness steps the board can show, from dark to full. */
+    static final int LED_GLOW_LEVELS = 12;
+    /**
+     * Below this the board shows no light. A resistor a hundred times its value leaves about
+     * 0.1 mA, and that job's customer says the indicator does not light.
+     */
+    private static final double LED_VISIBLE_CURRENT = .0002;
     private final HashMap<String, LEDElm> leds = new HashMap<String, LEDElm>();
 
     void completePhysicalBindings(PhysicalBoardRuntime runtime) {
@@ -38,5 +45,22 @@ class GeneratedComponentOperationalStates {
     boolean isIlluminated(String componentId) {
         LEDElm led = leds.get(componentId);
         return led != null && led.getCurrent() >= LED_ILLUMINATED_CURRENT;
+    }
+
+    /** How brightly the installed LED glows, from the current the solver puts through it. */
+    int getLedGlow(String componentId) {
+        LEDElm led = leds.get(componentId);
+        return led == null ? 0 : glowLevel(led.getCurrent(), led.maxBrightnessCurrent);
+    }
+
+    /**
+     * CircuitJS's own LED brightness curve, logarithmic in forward current. Reverse current
+     * gives no light, and current past the LED's full-brightness rating adds none.
+     */
+    static int glowLevel(double current, double fullCurrent) {
+        if (!(current >= LED_VISIBLE_CURRENT) || !(fullCurrent > 0))
+            return 0;
+        double brightness = Math.min(1, 1 + .2 * Math.log(current / fullCurrent));
+        return brightness > 0 ? (int) Math.ceil(brightness * LED_GLOW_LEVELS) : 0;
     }
 }

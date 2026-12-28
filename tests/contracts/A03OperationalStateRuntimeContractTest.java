@@ -34,6 +34,21 @@ public final class A03OperationalStateRuntimeContractTest {
         }
     }
 
+    private static void glowFollowsForwardCurrent() {
+        int full = GeneratedComponentOperationalStates.LED_GLOW_LEVELS;
+        require(glow(0) == 0 && glow(-.02) == 0 && glow(Double.NaN) == 0,
+            "no forward current gives no light, reverse current included");
+        require(glow(.00002) == 0 && glow(.00015) == 0,
+            "the current left by a much-too-large resistor shows no light");
+        require(glow(.0002) > 0 && glow(.0002) < glow(.001) && glow(.001) < glow(.005) &&
+            glow(.005) < full, "brightness rises with current");
+        require(glow(.01) == full && glow(1) == full, "past full rating the LED is no brighter");
+    }
+
+    private static int glow(double amps) {
+        return GeneratedComponentOperationalStates.glowLevel(amps, .01);
+    }
+
     private static void verifySeed(CirSim sim, long seed) {
         BoundedGeneratedBoardAssembler.Result direct = null;
         BoundedGeneratedBoardAssembler.Result replay = null;
@@ -95,6 +110,7 @@ public final class A03OperationalStateRuntimeContractTest {
 
     private static void verifyOperationalScene(CirSim sim,
             GeneratedBoardInstance instance, String label) {
+        glowFollowsForwardCurrent();
         GeneratedComponentOperationalStates states = instance.getOperationalStates();
         require(states != null, label + " owns a non-null operational-state map");
 

@@ -426,8 +426,10 @@ final class PhysicalPartRenderContext {
             PcbCopperAccess.canProbe(pad, viewedSide) ? pad : null;
     }
 
-    boolean isIlluminated() {
-        return placement != null && getInstance().getOperationalStates().isIlluminated(getComponentId());
+    /** Installed LED brightness, 0 to 1; a loose part is unpowered. */
+    double getGlow() {
+        return placement == null ? 0 : getInstance().getOperationalStates().getLedGlow(getComponentId()) /
+            (double) GeneratedComponentOperationalStates.LED_GLOW_LEVELS;
     }
 
     int screenX(int value) { return loose ? renderer.screenWorkbenchXForProvider(value) : renderer.screenXForProvider(value); }
