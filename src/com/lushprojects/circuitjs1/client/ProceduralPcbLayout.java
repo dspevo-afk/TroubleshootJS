@@ -1,5 +1,8 @@
 package com.lushprojects.circuitjs1.client;
 
+import java.util.Collections;
+import java.util.Vector;
+
 /** Shared physical planning for every leaf family, independent of fault and difficulty. */
 final class ProceduralPcbLayout {
     private ProceduralPcbLayout() { }
@@ -45,8 +48,49 @@ final class ProceduralPcbLayout {
 
     static PcbBoardLayout generate(TroubleshootBoard board, long root, String family) {
         declare(board);
-        return new SeededPcbLayoutGenerator().generate(board,
+        if (reusable != null && reusable.matchesGenerationSeeds(
+                    seed(family, root, NamedRandomStreams.Concern.PLACEMENT),
+                    seed(family, root, NamedRandomStreams.Concern.ROUTING)) &&
+                signature(board).equals(reusableBoard))
+            return reusable.copySealed();
+        SeededPcbLayoutGenerator.Session session = begin(board, root, family);
+        while (!session.advance()) { }
+        return session.result();
+    }
+
+    /** The same routing as generate, one attempt per advance, for a job that must stay responsive. */
+    static SeededPcbLayoutGenerator.Session begin(TroubleshootBoard board, long root, String family) {
+        declare(board);
+        return new SeededPcbLayoutGenerator().begin(board,
             seed(family, root, NamedRandomStreams.Concern.PLACEMENT),
             seed(family, root, NamedRandomStreams.Concern.ROUTING), SupportedEnvelope.current());
+    }
+
+    private static PcbBoardLayout reusable;
+    private static String reusableBoard;
+
+    /**
+     * Lets a proof rebuild its owner's board without routing the same copper again. Only the
+     * same seeds and the same parts, pads and nets take the frozen layout. Pair with endReuse.
+     */
+    static void beginReuse(PcbBoardLayout routed, TroubleshootBoard board) {
+        if (reusable != null) throw new IllegalStateException("A routed layout is already offered for reuse");
+        if (routed == null || !routed.isSealed()) return;
+        reusableBoard = signature(board);
+        reusable = routed;
+    }
+
+    static void endReuse() { reusable = null; reusableBoard = null; }
+
+    private static String signature(TroubleshootBoard board) {
+        StringBuilder out = new StringBuilder();
+        Vector<String> ids = board.getComponentIds();
+        Collections.sort(ids);
+        for (String id : ids)
+            out.append(id).append(':').append(board.getComponent(id).getPhysicalPackage().getId()).append(';');
+        ids = board.getPadIds();
+        Collections.sort(ids);
+        for (String id : ids) out.append(id).append('=').append(board.getPad(id).getNetId()).append(';');
+        return out.toString();
     }
 }

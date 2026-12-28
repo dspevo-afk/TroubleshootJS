@@ -568,7 +568,10 @@ final class GeneratedDiagnosticProofService {
             GeneratedFaultCandidate hypothesis = candidates.get(nextHypothesis);
             require(hypothesis != null, "Diagnostic replay has no canonical hypothesis");
             activeHypothesis = hypothesis;
-            GeneratedBoardInstance candidate = provider.generateHypothesis(activeHypothesis);
+            GeneratedBoardInstance candidate;
+            ProceduralPcbLayout.beginReuse(owner.getPcbLayout(), owner.getBoard());
+            try { candidate = provider.generateHypothesis(activeHypothesis); }
+            finally { ProceduralPcbLayout.endReuse(); }
             /* Retain any non-null returned owner before admission rejects it;
              * even a developer-only replay may have allocated a private graph. */
             if (candidate != null) {
