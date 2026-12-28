@@ -11,7 +11,7 @@ final class Timer555DiagnosticProvider extends LeafDiagnosticProvider {
         target = "RA";
     }
 
-    public String getProviderId() { return "timer-555-diagnostic@1"; }
+    public String getProviderId() { return "timer-555-diagnostic@2"; }
 
     public GeneratedDiagnosticPlan getDiagnosticPlan() {
         String[] transitions = freeRunning ?
@@ -34,7 +34,7 @@ final class Timer555DiagnosticProvider extends LeafDiagnosticProvider {
             new String[] { WorkbenchOperation.RECONNECT_LEAD },
             operations,
             new String[] { "TIMER_DISCHARGE_SAMPLE", "TIMER_EARLY_SAMPLE", "TIMER_LATE_SAMPLE",
-                "TIMER_POWER_OFF_SETTLE" },
+                "TIMER_POWER_OFF_SETTLE", "TIMER_CAPACITOR_DECAY" },
             new String[] { "VCC", "TIMING", "GND" }, 6, false, false, "NONE");
     }
 
@@ -65,7 +65,11 @@ final class Timer555DiagnosticProvider extends LeafDiagnosticProvider {
             .measure(GeneratedDiagnosticProgram.Kind.DC_VOLTAGE, "TIMER_LATE_THRES", "U1.THRES", "J1.2")
             .measure(GeneratedDiagnosticProgram.Kind.DC_VOLTAGE, "TIMER_SUPPLY", "J1.1", "J1.2")
             .power("BOARD_POWER_OFF_FINAL", BoardPowerState.UNPOWERED)
-            .waitSample("TIMER_POWER_OFF_SETTLE", .750).settle()
+            .waitSample("TIMER_POWER_OFF_SETTLE", .750)
+            // A 12 V flasher can still hold C1 above the ohmmeter's residual limit here.
+            .waitForReadinessSample("TIMER_CAPACITOR_DECAY", GeneratedDiagnosticProgram.Kind.RESISTANCE,
+                "C1.+", "C1.-", 1.0)
+            .settle()
             .measure(GeneratedDiagnosticProgram.Kind.RESISTANCE, "OHM_C1+_C1-", "C1.+", "C1.-")
             // Resistance alone separates RA open from RA off-value. A continuity
             // step is omitted: on the pulse board RA feeds C1 directly, and the

@@ -26,6 +26,8 @@ public final class E07TimerContractTest {
             try { verifyTriggered(pulse); } finally { detach(pulse, prior); }
             verifyFaultSymptoms(0L);
             verifyFaultSymptoms(1L);
+            // Seeds 0, 2 and 4 are the 5 V, 9 V and 12 V flashers.
+            for (long seed = 0; seed <= 4; seed += 2) verifyProofDischargeBound(seed);
         } finally { CircuitElm.sim = prior; }
         System.out.println("PASS: E07 timer contracts assertions=" + assertions);
     }
@@ -160,6 +162,29 @@ public final class E07TimerContractTest {
         ra.setResistance(15000);
         check(run(f, GeneratedTemporalBehavior.Profile.REPAIR) == GeneratedRepairStatus.CORRECTLY_RESTORED,
             "restored pulse passes");
+    }
+
+    /**
+     * The solvability proof reads C1 in ohms after a power cycle. Its waits must be long enough
+     * for the capacitor to fall below the meter's residual limit, from any point of the flash.
+     */
+    private static void verifyProofDischargeBound(long seed) {
+        Fixture f = install(seed, null);
+        try {
+            CircuitElm c1 = f.owner.getComponentBindings().getSingleElement("C1");
+            double worst = 0;
+            for (int phase = 0; phase < 6; phase++) {
+                setPower(f, BoardPowerState.POWERED);
+                f.sim.advanceGeneratedTemporalProfile(.3 + .08 * phase);
+                setPower(f, BoardPowerState.UNPOWERED);
+                // The same two waits the proof takes, in its own slice sizes.
+                f.sim.advanceGeneratedTemporalProfile(.75);
+                for (int slice = 0; slice < 10; slice++) f.sim.advanceGeneratedTemporalProfile(.1);
+                worst = Math.max(worst, Math.abs(c1.getVoltageDiff()));
+            }
+            check(worst < ActiveMeasurementReadiness.RESIDUAL_VOLTAGE_THRESHOLD_VOLTS,
+                "seed " + seed + " C1 is readable within the proof's waits, held " + worst + " V");
+        } finally { detach(f, null); }
     }
 
     private static void verifyFaultSymptoms(long seed) {

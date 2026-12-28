@@ -1,26 +1,30 @@
 # Task report — current checkpoint
 
-**Date:** 2026-12-27 · **Branch:** `master` · **Base:** `e1994078` · **Task:** U09, loaded scope
-inputs. The previous checkpoint (E08 on every board) is in
-[archive/2026-12-27-e08-every-board-checkpoint.md](archive/2026-12-27-e08-every-board-checkpoint.md).
+**Date:** 2026-12-27 · **Branch:** `master` · **Base:** `da1759dc` · **Task:** the 555 job that failed
+to prepare. The previous checkpoint (U09 input loading) is in
+[archive/2026-12-27-u09-loading-checkpoint.md](archive/2026-12-27-u09-loading-checkpoint.md).
 
 ## Outcome
 
-U09 is closed: each connected scope input now puts 10 MOhm between its tip and the ground clip in the
-live circuit ([record](task-evidence/U09/README.md)).
+Fixed. The solvability proof read C1 in ohms 0.75 s after power-off. On a 12 V or 9 V flasher C1 can
+still be above the meter's 0.25 V residual limit then, which raised a programming failure and ended
+the whole launch, including its other candidate seeds. The proof now waits, as long as needed up to
+1 s more, for C1 to be readable (`timer-555-diagnostic@2`). Launch seed `3810139542133085824` and its
+two other even/12 V candidates reach the customer ticket.
 
 ## Gates
 
 | Gate | Result |
 |---|---|
-| Player build, `scripts/build.ps1`, final source | PASS, identity `f1c0e7eac5714ad0` |
+| Player build, `scripts/build.ps1`, final source | PASS, identity `adc6909c205132f0` |
 | Full native gate, final source | PASS, 219 Java suites with independent oracles |
-| Browser, Player build: scope with loaded inputs on the 555 board | PASS, real input |
+| `E07TimerContractTest`: C1 readable within the proof's waits for 5, 9 and 12 V | PASS |
+| Browser, Player build: exact replay of the failing seeds | PASS |
 
 ## Limits
 
-- Scope inputs have no capacitance.
-- A `NEW BOARD` 555 job failed to prepare at launch seed `3810139542133085824` (EASY). Not diagnosed.
+- A proof program that cannot execute still ends the launch instead of moving to the next candidate.
+  Left as is so that such a defect stays visible; other families were not surveyed for it.
 - Gmail not connected, so no completion email.
 
 ## Resources
@@ -31,6 +35,5 @@ live circuit ([record](task-evidence/U09/README.md)).
 
 ## Next action
 
-The 555 preparation failure, then U08, E09, E10, U10 and E11. Defaults in use unless the owner says
-otherwise: HARD difficulty stays deferred, Q100 stays parked, and the X05 blind test with technicians
-is skipped.
+U08, E09, E10, U10 and E11. Defaults in use unless the owner says otherwise: HARD difficulty stays
+deferred, Q100 stays parked, and the X05 blind test with technicians is skipped.
