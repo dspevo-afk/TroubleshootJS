@@ -256,14 +256,14 @@ worktrees remain clean. Their paths and branch dispositions are:
 
 | Worktree path | Branch / `HEAD` | Gate A disposition |
 | --- | --- | --- |
-| `C:\Users\david\Desktop\TroubleshootJS` | `codex/post43-roadmap-redesign` / `acd2c265…` | Current authoring worktree; retained and not switched. |
-| `C:\Users\david\AppData\Local\Temp\TroubleshootJS-task43-recovery-assessment` | `codex/task43-recovery-assessment` / `4d392428…` | Clean unique-documentation source; retained until owner releases it. |
-| `C:\Users\david\Desktop\pcb-routing-scalability-audit` | `codex/pcb-routing-scalability-audit` / `0681cc61…` | Clean contained audit worktree; retained until owner releases it. |
-| `C:\Users\david\Desktop\state-lifecycle-integrity-audit` | `codex/state-lifecycle-integrity-audit` / `792a6da8…` | Clean unique-documentation source; retained until owner releases it. |
-| `C:\Users\david\Desktop\TroubleshootJS\.worktrees\procedural-generation-audit` | `codex/procedural-generation-audit` / `1eebf1a9…` | Clean contained audit worktree; retained until owner releases it. |
-| `C:\Users\david\Desktop\TroubleshootJS\.worktrees\troubleshooting-realism-audit` | `codex/troubleshooting-realism-audit` / `1875234c…` | Clean contained audit worktree; retained until owner releases it. |
-| `C:\Users\david\Desktop\TroubleshootJS\.worktrees\ui-workbench-shell` | `codex/ui-workbench-shell` / `7bbb9de5…` | Clean contained implementation worktree; retained until owner releases it. |
-| `C:\Users\david\Desktop\verification-integrity-audit` | `codex/verification-integrity-audit` / `14d97a66…` | Clean unique-documentation source; retained until owner releases it. |
+| `<user-profile>\Desktop\TroubleshootJS` | `codex/post43-roadmap-redesign` / `acd2c265…` | Current authoring worktree; retained and not switched. |
+| `<user-profile>\AppData\Local\Temp\TroubleshootJS-task43-recovery-assessment` | `codex/task43-recovery-assessment` / `4d392428…` | Clean unique-documentation source; retained until owner releases it. |
+| `<user-profile>\Desktop\pcb-routing-scalability-audit` | `codex/pcb-routing-scalability-audit` / `0681cc61…` | Clean contained audit worktree; retained until owner releases it. |
+| `<user-profile>\Desktop\state-lifecycle-integrity-audit` | `codex/state-lifecycle-integrity-audit` / `792a6da8…` | Clean unique-documentation source; retained until owner releases it. |
+| `<user-profile>\Desktop\TroubleshootJS\.worktrees\procedural-generation-audit` | `codex/procedural-generation-audit` / `1eebf1a9…` | Clean contained audit worktree; retained until owner releases it. |
+| `<user-profile>\Desktop\TroubleshootJS\.worktrees\troubleshooting-realism-audit` | `codex/troubleshooting-realism-audit` / `1875234c…` | Clean contained audit worktree; retained until owner releases it. |
+| `<user-profile>\Desktop\TroubleshootJS\.worktrees\ui-workbench-shell` | `codex/ui-workbench-shell` / `7bbb9de5…` | Clean contained implementation worktree; retained until owner releases it. |
+| `<user-profile>\Desktop\verification-integrity-audit` | `codex/verification-integrity-audit` / `14d97a66…` | Clean unique-documentation source; retained until owner releases it. |
 
 ## Stash disposition
 

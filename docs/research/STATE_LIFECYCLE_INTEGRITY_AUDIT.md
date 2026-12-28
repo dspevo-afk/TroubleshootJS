@@ -17,7 +17,7 @@
 
 [Observed] The audit was performed in a dedicated worktree and branch:
 
-- Worktree: `C:\Users\david\Desktop\state-lifecycle-integrity-audit`
+- Worktree: `<user-profile>\Desktop\state-lifecycle-integrity-audit`
 - Branch: `codex/state-lifecycle-integrity-audit`
 - Accepted baseline at audit start: `2ccc3b6fb3c6197b5dcadc12cdd63f6ab0ef6ca6`
 - Baseline source: the then-current `origin/master`

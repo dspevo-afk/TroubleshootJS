@@ -3,7 +3,7 @@
 Audit date: 2026-08-19
 Repository: `TroubleshootJS`
 Audit branch: `codex/verification-integrity-audit`
-Audit worktree: `C:\Users\david\Desktop\verification-integrity-audit`
+Audit worktree: `<user-profile>\Desktop\verification-integrity-audit`
 Authoritative prompt ref: `origin/codex/prompt-dropbox` at `236c7e6f37a9af9c5011ed73b1fcf5fcbb730f4e`
 Accepted audit baseline: `origin/master` at `2ccc3b6fb3c6197b5dcadc12cdd63f6ab0ef6ca6` (`Add Task 42 Codex inbox prompt`)
 
@@ -34,7 +34,7 @@ This is a read-only integrity audit. Temporary source mutations were used only a
 [Observed] The build was run with the repository’s JDK 8 toolchain:
 
 ```text
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build.ps1 -JavaHome 'C:\Users\david\Desktop\TroubleshootJS\.tools\jdk8-download\jdk8u502-b07' -Target Compile -Style OBF
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build.ps1 -JavaHome '<user-profile>\Desktop\TroubleshootJS\.tools\jdk8-download\jdk8u502-b07' -Target Compile -Style OBF
 ```
 
 It passed after every temporary mutation was restored. The audit preview used port `8898` and was stopped after the final checks; no other preview or concurrent worktree was stopped.

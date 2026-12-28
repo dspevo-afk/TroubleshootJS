@@ -13287,7 +13287,7 @@ started.
 - **Next roadmap milestone:** Task 44 — blocked and unstarted pending Task 43P acceptance and Owner Review.
 - **Intended commit message:** `Reconcile post-Task-43 integrity evidence`.
 - **Remote/upstream:** configured remote `origin`; branch/upstream `codex/post43-mainline-consolidation` tracking `origin/codex/post43-mainline-consolidation`.
-- **Notification:** destination `dspevock@stateofthearcelectric.com`; intended subject `TroubleshootJS: Task 43P integrity reconciliation pushed`.
+- **Notification:** destination (address removed); intended subject `TroubleshootJS: Task 43P integrity reconciliation pushed`.
 - **Publication boundary:** This report is written before publication. The authoritative final commit SHA, push result, and notification result are established after the report is written and are available from repository history and the final Codex task response. No final SHA, push result, or notification result is claimed here.
 
 ## Historical Gate B closure status

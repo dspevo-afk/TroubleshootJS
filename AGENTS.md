@@ -158,7 +158,7 @@ no-commit or no-push:
    do not force-push or guess another remote.
 4. After verified publication, send the established completion email through
    connected Gmail, unless disabled by the user. No alternate delivery mechanism.
-   To: `dspevock@stateofthearcelectric.com`
+   To: the owner's notification address (not recorded in this repository)
    Subject: `TroubleshootJS: <task/commit summary> pushed`
    Body: task, exact SHA/message, branch, changes, validation, limitations/follow-ups
    and next unstarted milestone. Avoid duplicates. If Gmail is unavailable or
