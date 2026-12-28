@@ -19,6 +19,7 @@ shift-register parts have no board that uses them.
 
 ## Next action
 
-U10, then E11. Owner call if wanted: whether E10 closes without SR, JK and shift-register parts.
-Defaults in use unless the owner says otherwise: HARD difficulty stays
-deferred, Q100 stays parked, and the X05 blind test with technicians is skipped.
+Awaiting the owner's choice of direction. REL-1 depends on Q100 (parked), X05 (blind test with
+technicians, skipped by default), X09 (packaging, accessibility, licence review) and REL-B (done).
+The other open lanes are conditional content: U10 has no board that needs a logic probe, and E11
+(seven-segment display) would be the next new content. Default: E11. HARD difficulty stays deferred.
