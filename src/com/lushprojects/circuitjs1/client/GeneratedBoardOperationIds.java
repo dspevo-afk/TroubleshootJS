@@ -19,6 +19,7 @@ final class GeneratedBoardOperationIds {
     /** Momentary press and release of an off-board pushbutton. */
     static final String START_BUTTON_PRESS = "START_BUTTON_PRESS";
     static final String LIGHT_BUTTON_PRESS = "LIGHT_BUTTON_PRESS";
+    static final String COUNT_BUTTON_PRESS = "COUNT_BUTTON_PRESS";
     static final String RESET_BUTTON_PRESS = "RESET_BUTTON_PRESS";
     static final String CUSTOMER_RETEST = "CUSTOMER_RETEST";
 

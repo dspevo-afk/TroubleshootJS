@@ -9,6 +9,7 @@ final class ChipPinout {
             physicalPackage == PhysicalPackages.COMPARATOR_DIP_8 ||
             physicalPackage == PhysicalPackages.LOGIC_DIP_8 ||
             physicalPackage == PhysicalPackages.FLIPFLOP_DIP_8 ||
+            physicalPackage == PhysicalPackages.COUNTER_DIP_14 ||
             physicalPackage == PhysicalPackages.OPTOCOUPLER_4 ||
             physicalPackage == PhysicalPackages.ISOLATED_CONVERTER_7;
     }

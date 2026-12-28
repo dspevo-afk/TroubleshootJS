@@ -741,13 +741,24 @@ final class Task41DeveloperVerifier {
         for (String familyId : QuickPlayFamilyRegistry.getNormalPlayerFamilyIds()) {
             if (isControlledIndicatorFamily(familyId)) continue;
             GeneratedBoardInstance representative = QuickPlayFamilyRegistry.generate(familyId, 0);
+            // Most faults of a family share a fixture seed, and building a board routes it,
+            // so each seed's admitted catalog is built once.
+            Vector<Long> builtSeeds = new Vector<Long>();
+            Vector<Vector<GeneratedFaultCandidate>> catalogs =
+                new Vector<Vector<GeneratedFaultCandidate>>();
             for (GeneratedFaultCandidate candidate : GeneratedFaultServiceabilityAdmission
                     .getAdmittedCandidates(representative.getFaultCandidates())) {
                 long seed = normalFixtureSeed(familyId, candidate.getFault().getType());
                 // Preserve the established seed/type corpus while requiring the
                 // exact semantic hypothesis in that seed's admitted catalog.
+                int built = builtSeeds.indexOf(Long.valueOf(seed));
+                if (built < 0) {
+                    built = builtSeeds.size();
+                    builtSeeds.add(Long.valueOf(seed));
+                    catalogs.add(normalAdmittedCandidates(familyId, seed));
+                }
                 GeneratedFaultCandidate selected = GeneratedFaultEngine.selectHypothesis(
-                    candidate.getHypothesisKey(), normalAdmittedCandidates(familyId, seed));
+                    candidate.getHypothesisKey(), catalogs.get(built));
                 routes.add(new Route(familyId, seed, selected.getFault().getType(),
                     selected.getFault().getTargetComponentId(),
                     selected.getHypothesisKey()));

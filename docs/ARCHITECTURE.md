@@ -5771,7 +5771,8 @@ active, power-off Q1 removal, catalog replacement, and repair verification.
 
 ## Powered dual-unit chips and the level warning board (E09)
 
-`PoweredDualChipElm` is one eight-pin solver element for one physical package.
+`PoweredDualChipElm` is one solver element for one physical package: eight pins,
+or fourteen for the E10 counter.
 Both units share the package's real VCC and GND pins, so losing supply or removing
 the part affects both. It models only what the boards need: an output that is a
 finite resistance to the chip's GND pin (open-collector comparator) or to its GND
@@ -5839,6 +5840,21 @@ resistance check across the board, and reads C1 last because the meter's own
 current charges it with no path out when R2 is open. The recipe reads only the
 points that separate the eight faults: a full two-state voltage sweep of them
 did not fit the 640-step generation budget.
+
+`PUSH_COUNTER` ("Button counter board") uses the same element as a 74HC393 dual
+4-bit ripple counter in DIP-14 (`COUNTER_DIP_14`). Each half counts falling clock
+edges and a high reset clears it; a clock already low at power-up is not an edge
+and both halves start at zero. The J2 button raises the clock against R1, so a
+release counts once. C1 holds reset high while power rises, R2 pulls it low and
+the J3 button raises it. Lamps on the two lowest bits of the first half show zero
+to three. The second half's clock and reset are tied to ground, and every unused
+output has its own unconnected pad that is still driven and can be probed. An
+observation saves and restores the first half's count. Admitted faults are R2, R3
+or R4 open, C1 shorted, either LED open and either of the two used outputs dead.
+
+Two 74LVC1G74 chips as a ripple counter were tried first and do not route on one
+copper face (about half of sampled seeds failed), which is why the board carries
+one counter chip.
 
 ## Task 39 — semantic player operations and customer retest
 

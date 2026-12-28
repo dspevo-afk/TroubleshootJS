@@ -1,38 +1,46 @@
 package com.lushprojects.circuitjs1.client;
 
 /**
- * Small powered chips in an 8-pin package with two outputs sharing one supply pair:
- * E09's dual comparator and dual NAND, and E10's D flip-flop with Q and not-Q.
- * Behaviour depends on the real supply pins. Each output is a finite resistance to
- * the chip's own GND or VCC pin, so an unpowered chip drives nothing and a loaded
- * output drops voltage.
+ * Small powered chips whose two units share one supply pair: E09's dual comparator
+ * and dual NAND, E10's D flip-flop with Q and not-Q, and E10's dual four-bit ripple
+ * counter. Behaviour depends on the real supply pins. Each output is a finite
+ * resistance to the chip's own GND or VCC pin, so an unpowered chip drives nothing
+ * and a loaded output drops voltage.
  *
  * Bounded model: output state follows the previous accepted solver step, so there
- * is no propagation delay, slew, current limit, setup/hold time, metastability or
- * input clamp diode. The supply range is the declared one; outside it both outputs
- * are released and the flip-flop forgets its state. It powers up with Q low.
+ * is no propagation delay or ripple delay, slew, current limit, setup/hold time,
+ * metastability or input clamp diode. The supply range is the declared one; outside
+ * it every output is released and stored state is lost. The flip-flop and both
+ * counters power up at zero.
  */
 final class PoweredDualChipElm extends CircuitElm {
     static final int DUMP_TYPE = 424;
-    static final int PIN_COUNT = 8;
+    private static final int MOST_PINS = 14;
     private static final double RELEASED = 1e-9;
     private static final double INPUT_LEAK = 1e-8;
 
     /** Pin numbers are zero-based package order. */
     enum Kind {
         /** LM393 dual open-collector comparator: OUT1 IN1- IN1+ GND IN2+ IN2- OUT2 VCC. */
-        LM393_COMPARATOR(7, 3, 2, 36, 12000, 40, false),
+        LM393_COMPARATOR(8, 7, 3, 2, 36, 12000, 40, false, new int[] { 0, 6 }),
         /** 74HC2G00 dual 2-input NAND: 1A 1B 2Y GND 2A 2B 1Y VCC. */
-        HC2G00_NAND(7, 3, 2, 6, 1000000, 80, true),
+        HC2G00_NAND(8, 7, 3, 2, 6, 1000000, 80, true, new int[] { 6, 2 }),
         /** 74LVC1G74 D flip-flop: CP D notQ GND Q notRD notSD VCC. */
-        LVC1G74_FLIPFLOP(7, 3, 1.65, 5.5, 500000, 40, true);
+        LVC1G74_FLIPFLOP(8, 7, 3, 1.65, 5.5, 500000, 40, true, new int[] { 4, 2 }),
+        /**
+         * 74HC393 dual 4-bit ripple counter: 1CP 1MR 1Q0 1Q1 1Q2 1Q3 GND 2Q3 2Q2 2Q1
+         * 2Q0 2MR 2CP VCC. Outputs are listed by counter, lowest bit first.
+         */
+        HC393_COUNTER(14, 13, 6, 2, 6, 500000, 50, true, new int[] { 2, 3, 4, 5, 10, 9, 8, 7 });
 
-        final int vccPin, gndPin;
+        final int pinCount, vccPin, gndPin;
         final double minimumSupply, maximumSupply, quiescentOhms, outputOhms;
         final boolean pushPull;
+        private final int[] outputs;
 
-        Kind(int vccPin, int gndPin, double minimumSupply, double maximumSupply,
-                double quiescentOhms, double outputOhms, boolean pushPull) {
+        Kind(int pinCount, int vccPin, int gndPin, double minimumSupply, double maximumSupply,
+                double quiescentOhms, double outputOhms, boolean pushPull, int[] outputs) {
+            this.pinCount = pinCount;
             this.vccPin = vccPin;
             this.gndPin = gndPin;
             this.minimumSupply = minimumSupply;
@@ -40,16 +48,21 @@ final class PoweredDualChipElm extends CircuitElm {
             this.quiescentOhms = quiescentOhms;
             this.outputOhms = outputOhms;
             this.pushPull = pushPull;
+            this.outputs = outputs;
         }
 
-        /** Output 0 is comparator/gate one or Q; output 1 is comparator/gate two or not-Q. */
-        int outputPin(int unit) {
-            if (this == LM393_COMPARATOR) return unit == 0 ? 0 : 6;
-            if (this == LVC1G74_FLIPFLOP) return unit == 0 ? 4 : 2;
-            return unit == 0 ? 6 : 2;
-        }
+        int outputCount() { return outputs.length; }
 
-        private boolean isOutput(int pin) { return pin == outputPin(0) || pin == outputPin(1); }
+        /**
+         * For the two-output kinds, output 0 is comparator/gate one or Q and output 1 is
+         * comparator/gate two or not-Q. The counter's eight are 1Q0..1Q3 then 2Q0..2Q3.
+         */
+        int outputPin(int output) { return outputs[output]; }
+
+        private boolean isOutput(int pin) {
+            for (int output : outputs) if (output == pin) return true;
+            return false;
+        }
 
         boolean isInput(int pin) { return pin != vccPin && pin != gndPin && !isOutput(pin); }
 
@@ -60,41 +73,49 @@ final class PoweredDualChipElm extends CircuitElm {
     }
 
     private final Kind kind;
-    private final Point[] pins = new Point[PIN_COUNT];
-    /** Unit output states: a comparator output sinks when low, a gate drives high or low. */
-    private final boolean[] low = new boolean[2];
+    private final Point[] pins;
+    /** Output states: a comparator output sinks when low, a gate drives high or low. */
+    private final boolean[] low;
     private final boolean[] inputHigh = new boolean[4];
     private boolean powered;
     /** Flip-flop only: the stored bit and the clock level at the last accepted step. */
     private boolean stored, clockWasHigh;
-    /** A failed output stage, bit per unit. Set only by the generated fault. */
+    /** Counter only: each half's count and its clock level at the last accepted step. */
+    private final int[] counts = new int[2];
+    private final boolean[] counterClockWasHigh = new boolean[2];
+    /** A failed output stage, bit per output. Set only by the generated fault. */
     private int deadOutputs;
 
     PoweredDualChipElm(int x, int y, Kind kind) {
         super(x, y);
         if (kind == null) throw new IllegalArgumentException("Missing chip kind");
         this.kind = kind;
+        pins = new Point[kind.pinCount];
+        low = new boolean[kind.outputCount()];
+        // The base constructor sized the nodes before the kind was known.
+        allocNodes();
         noDiagonal = true;
         setPoints();
     }
 
     Kind getKind() { return kind; }
 
-    void setOutputDead(int unit, boolean dead) {
-        requireUnit(unit);
-        deadOutputs = dead ? deadOutputs | 1 << unit : deadOutputs & ~(1 << unit);
+    void setOutputDead(int output, boolean dead) {
+        requireOutput(output);
+        deadOutputs = dead ? deadOutputs | 1 << output : deadOutputs & ~(1 << output);
     }
 
-    boolean isOutputDead(int unit) {
-        requireUnit(unit);
-        return (deadOutputs & 1 << unit) != 0;
+    boolean isOutputDead(int output) {
+        requireOutput(output);
+        return (deadOutputs & 1 << output) != 0;
     }
 
-    private static void requireUnit(int unit) {
-        if (unit != 0 && unit != 1) throw new IllegalArgumentException("Chip has two units");
+    private void requireOutput(int output) {
+        if (output < 0 || output >= kind.outputCount())
+            throw new IllegalArgumentException("Chip has no such output");
     }
 
-    @Override int getPostCount() { return PIN_COUNT; }
+    @Override int getPostCount() { return kind == null ? MOST_PINS : kind.pinCount; }
     @Override Point getPost(int n) { return pins[n]; }
     @Override int getDumpType() { return DUMP_TYPE; }
     @Override String dump() { return super.dump() + " " + kind.ordinal() + " " + deadOutputs; }
@@ -102,30 +123,37 @@ final class PoweredDualChipElm extends CircuitElm {
     @Override boolean getConnection(int first, int second) { return true; }
 
     @Override void setPoints() {
-        // Two columns of four posts on the solver grid; the board draws the package.
+        // Two columns of posts on the solver grid; the board draws the package.
         if (pins == null) return;
-        for (int i = 0; i < PIN_COUNT; i++)
-            pins[i] = new Point(x + (i < 4 ? 0 : 64), y + 16 * (i % 4));
-        setBbox(x, y, x + 64, y + 48);
+        int rows = pins.length / 2;
+        for (int i = 0; i < pins.length; i++)
+            pins[i] = new Point(x + (i < rows ? 0 : 64), y + 16 * (i % rows));
+        setBbox(x, y, x + 64, y + 16 * (rows - 1));
     }
 
     @Override void reset() {
         super.reset();
         powered = false;
-        low[0] = low[1] = false;
-        stored = clockWasHigh = false;
+        clearState();
         for (int i = 0; i < inputHigh.length; i++) inputHigh[i] = false;
     }
 
+    private void clearState() {
+        for (int i = 0; i < low.length; i++) low[i] = false;
+        stored = clockWasHigh = false;
+        counts[0] = counts[1] = 0;
+        counterClockWasHigh[0] = counterClockWasHigh[1] = false;
+    }
+
     @Override void stamp() {
-        for (int i = 0; i < PIN_COUNT; i++) sim.stampNonLinear(nodes[i]);
+        for (int i = 0; i < kind.pinCount; i++) sim.stampNonLinear(nodes[i]);
     }
 
     @Override void doStep() {
         sim.stampConductance(nodes[kind.vccPin], nodes[kind.gndPin], 1 / kind.quiescentOhms);
-        for (int pin = 0; pin < PIN_COUNT; pin++)
+        for (int pin = 0; pin < kind.pinCount; pin++)
             if (kind.isInput(pin)) sim.stampConductance(nodes[pin], nodes[kind.gndPin], INPUT_LEAK);
-        for (int unit = 0; unit < 2; unit++) {
+        for (int unit = 0; unit < kind.outputCount(); unit++) {
             int out = nodes[kind.outputPin(unit)];
             sim.stampConductance(out, nodes[kind.gndPin], toGround(unit));
             sim.stampConductance(out, nodes[kind.vccPin], toSupply(unit));
@@ -147,11 +175,13 @@ final class PoweredDualChipElm extends CircuitElm {
         boolean wasPowered = powered;
         powered = supply >= kind.minimumSupply && supply <= kind.maximumSupply;
         if (!powered) {
-            low[0] = low[1] = false;
-            stored = clockWasHigh = false;
+            clearState();
             return;
         }
-        if (kind == Kind.LVC1G74_FLIPFLOP) {
+        if (kind == Kind.HC393_COUNTER) {
+            count(0, 0, 1, ground, supply, wasPowered);
+            count(1, 12, 11, ground, supply, wasPowered);
+        } else if (kind == Kind.LVC1G74_FLIPFLOP) {
             clockFlipFlop(ground, supply, wasPowered);
         } else if (kind == Kind.LM393_COMPARATOR) {
             // A millivolt of hysteresis keeps equal inputs from chattering numerically.
@@ -192,6 +222,32 @@ final class PoweredDualChipElm extends CircuitElm {
         }
     }
 
+    /**
+     * One half of the counter: counts on a falling clock edge, and a high reset clears
+     * it and overrides the clock. A clock already low when power arrives is not an edge.
+     */
+    private void count(int half, int clockPin, int resetPin, double ground, double supply,
+            boolean wasPowered) {
+        boolean clock = isHigh(2 * half, volts[clockPin] - ground, supply);
+        if (isHigh(2 * half + 1, volts[resetPin] - ground, supply)) counts[half] = 0;
+        else if (wasPowered && !clock && counterClockWasHigh[half])
+            counts[half] = (counts[half] + 1) & 15;
+        counterClockWasHigh[half] = clock;
+        driveCount(half);
+    }
+
+    private void driveCount(int half) {
+        for (int bit = 0; bit < 4; bit++) low[4 * half + bit] = (counts[half] & 1 << bit) == 0;
+    }
+
+    /** The first counter's count, so an observation can put it back the way it found it. */
+    int getCount() { return counts[0]; }
+
+    void setCount(int value) {
+        counts[0] = value & 15;
+        if (kind == Kind.HC393_COUNTER && powered) driveCount(0);
+    }
+
     private void compare(int unit, double difference) {
         if (difference < -.001) low[unit] = true;
         else if (difference > .001) low[unit] = false;
@@ -210,13 +266,13 @@ final class PoweredDualChipElm extends CircuitElm {
         double current = 0;
         if (n == kind.vccPin) current -= fromVcc;
         if (n == kind.gndPin) current += fromVcc;
-        for (int pin = 0; pin < PIN_COUNT; pin++) {
+        for (int pin = 0; pin < kind.pinCount; pin++) {
             if (!kind.isInput(pin)) continue;
             double leak = (volts[pin] - ground) * INPUT_LEAK;
             if (n == pin) current -= leak;
             if (n == kind.gndPin) current += leak;
         }
-        for (int unit = 0; unit < 2; unit++) {
+        for (int unit = 0; unit < kind.outputCount(); unit++) {
             int out = kind.outputPin(unit);
             double sink = (volts[out] - ground) * toGround(unit);
             double source = (vcc - volts[out]) * toSupply(unit);
@@ -228,12 +284,13 @@ final class PoweredDualChipElm extends CircuitElm {
     }
 
     @Override void draw(Graphics g) {
-        for (int i = 0; i < PIN_COUNT; i++) drawPost(g, pins[i]);
+        for (int i = 0; i < pins.length; i++) drawPost(g, pins[i]);
     }
 
     @Override void getInfo(String[] arr) {
         arr[0] = kind == Kind.LM393_COMPARATOR ? "LM393 comparator" :
-            kind == Kind.HC2G00_NAND ? "74HC2G00 NAND" : "74LVC1G74 flip-flop";
+            kind == Kind.HC2G00_NAND ? "74HC2G00 NAND" :
+            kind == Kind.HC393_COUNTER ? "74HC393 counter" : "74LVC1G74 flip-flop";
         arr[1] = "Vcc = " + getVoltageText(volts[kind.vccPin] - volts[kind.gndPin]);
     }
 }

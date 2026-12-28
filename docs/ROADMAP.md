@@ -15,10 +15,10 @@ family, receives a customer complaint, probes a procedurally placed and routed P
 with a solver-backed multimeter or scope, replaces parts from the shop, and runs a
 customer retest. Sessions can be saved and restored.
 
-- **Playable today:** seventeen board families. EASY has thirteen (indicator, indicator B, protected
+- **Playable today:** eighteen board families. EASY has thirteen (indicator, indicator B, protected
   indicator, dual indicator, RC timing, 555 timer, level warning, guard interlock, BJT driver,
-  MOSFET driver, relay output, sensor control, 15-part procedural control). MEDIUM has four (push-button
-  light, two-channel controller, 30-part multi-rail control, 56-part isolated AC control).
+  MOSFET driver, relay output, sensor control, 15-part procedural control). MEDIUM has five (push-button
+  light, button counter, two-channel controller, 30-part multi-rail control, 56-part isolated AC control).
 - **Not available:** HARD and PSYCHOTIC difficulty, 100-part boards, MCU
   content, circuit import.
 - **Release state:** REL-A (limited alpha) accepted. REL-B (advanced beta)
@@ -94,9 +94,9 @@ In preferred order. Each needs its own authorization.
    inputs) is done ([record](task-evidence/U09/README.md)). U08 (LED brightness
    follows current) is done ([record](task-evidence/U08/README.md)). E09 (powered
    dual-unit chips: level warning and guard interlock boards) is done
-   ([record](task-evidence/E09/README.md)). E10 (sequential logic) is in
-   progress: the push-button light board's D flip-flop is done
-   ([record](task-evidence/E10/README.md)); a clocked counter board is next.
+   ([record](task-evidence/E09/README.md)). E10 (sequential logic) has its
+   D flip-flop and counter boards ([record](task-evidence/E10/README.md)); SR,
+   JK and shift-register parts wait for a board that uses them.
 4. **Later lanes** enter through content that consumes them: E11–E14, U10–U12,
    MCU-1/2, IMPORT-1 – IMPORT-5, the X series, then REL-1.
 

@@ -10,6 +10,8 @@ final class PoweredChipSpecification implements PhysicalSpecification {
         new PoweredChipSpecification(PoweredDualChipElm.Kind.HC2G00_NAND);
     static final PoweredChipSpecification LVC1G74 =
         new PoweredChipSpecification(PoweredDualChipElm.Kind.LVC1G74_FLIPFLOP);
+    static final PoweredChipSpecification HC393 =
+        new PoweredChipSpecification(PoweredDualChipElm.Kind.HC393_COUNTER);
 
     private final PoweredDualChipElm.Kind kind;
 
@@ -22,6 +24,7 @@ final class PoweredChipSpecification implements PhysicalSpecification {
         switch (kind) {
         case HC2G00_NAND: return "74HC2G00 dual NAND IC";
         case LVC1G74_FLIPFLOP: return "74LVC1G74 flip-flop IC";
+        case HC393_COUNTER: return "74HC393 counter IC";
         default: return "LM393 comparator IC";
         }
     }
@@ -29,6 +32,7 @@ final class PoweredChipSpecification implements PhysicalSpecification {
         switch (kind) {
         case HC2G00_NAND: return "74HC2G00 dual NAND gate (DIP-8 adapter)";
         case LVC1G74_FLIPFLOP: return "74LVC1G74 D flip-flop (DIP-8 adapter)";
+        case HC393_COUNTER: return "74HC393 dual 4-bit counter (DIP-14)";
         default: return "LM393 dual comparator (DIP-8)";
         }
     }
@@ -36,6 +40,7 @@ final class PoweredChipSpecification implements PhysicalSpecification {
         switch (kind) {
         case HC2G00_NAND: return PhysicalPackages.LOGIC_DIP_8;
         case LVC1G74_FLIPFLOP: return PhysicalPackages.FLIPFLOP_DIP_8;
+        case HC393_COUNTER: return PhysicalPackages.COUNTER_DIP_14;
         default: return PhysicalPackages.COMPARATOR_DIP_8;
         }
     }

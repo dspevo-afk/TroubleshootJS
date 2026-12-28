@@ -20,7 +20,7 @@ class ChipOutputOpenFaultEffect implements GeneratedFaultEffect {
     private final int unit;
 
     ChipOutputOpenFaultEffect(PoweredDualChipElm chip, int unit) {
-        if (chip == null || unit < 0 || unit > 1)
+        if (chip == null || unit < 0 || unit >= chip.getKind().outputCount())
             throw new IllegalArgumentException("Missing chip output fault target");
         this.chip = chip;
         this.unit = unit;
@@ -31,7 +31,7 @@ class ChipOutputOpenFaultEffect implements GeneratedFaultEffect {
     public boolean isApplied() { return chip.isOutputDead(unit); }
 
     public CircuitMeasurementEndpoint getPublicTerminal(CircuitElm backingElement, int terminal) {
-        if (backingElement != chip || terminal < 0 || terminal >= PoweredDualChipElm.PIN_COUNT)
+        if (backingElement != chip || terminal < 0 || terminal >= chip.getPostCount())
             throw new IllegalArgumentException("Invalid faulted component terminal");
         return new CircuitPostMeasurementEndpoint(chip, terminal);
     }

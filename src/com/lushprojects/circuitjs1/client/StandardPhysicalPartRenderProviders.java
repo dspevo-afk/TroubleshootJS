@@ -49,6 +49,8 @@ final class StandardPhysicalPartRenderProviders {
             new FixedProvider(new MultiTerminalRenderer()));
         registry.register(PhysicalPackages.FLIPFLOP_DIP_8,
             new FixedProvider(new MultiTerminalRenderer()));
+        registry.register(PhysicalPackages.COUNTER_DIP_14,
+            new FixedProvider(new MultiTerminalRenderer()));
         registry.register(PhysicalPackages.RADIAL_ELECTROLYTIC_CAPACITOR,
             new FixedProvider(new ElectrolyticCapacitorRenderer()));
         registry.register(PhysicalPackages.RADIAL_CERAMIC_CAPACITOR,

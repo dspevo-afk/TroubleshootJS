@@ -145,6 +145,11 @@ final class PhysicalPackages {
         "FLIPFLOP_DIP_8",
         new String[] { "CLK", "D", "NQ", "GND", "Q", "NRST", "NSET", "VCC" },
         false, dip8("CLK", "D", "NQ", "GND", "Q", "NRST", "NSET", "VCC"));
+    /** E10 74HC393 dual four-bit counter in DIP-14, pins in the part's own order. */
+    static final PhysicalPackage COUNTER_DIP_14 = fixedPackage(
+        "COUNTER_DIP_14",
+        new String[] { "1CP", "1MR", "1Q0", "1Q1", "1Q2", "1Q3", "GND", "2Q3", "2Q2", "2Q1", "2Q0", "2MR", "2CP", "VCC" },
+        false, dip14("1CP", "1MR", "1Q0", "1Q1", "1Q2", "1Q3", "GND", "2Q3", "2Q2", "2Q1", "2Q0", "2MR", "2CP", "VCC"));
     static final PhysicalPackage TIMER_SIP_8 = fixedPackage(
         "TIMER_SIP_8",
         new String[] { "RESET", "VCC", "DIS", "THRES", "TRIG", "GND", "CTRL", "OUT" },
@@ -379,6 +384,19 @@ final class PhysicalPackages {
         }
         return geometry(260, 310, terminals, new Rectangle(15, 105, 230, 100),
             new Rectangle(8, 98, 244, 114), new Rectangle(5, 5, 250, 300));
+    }
+
+    private static PhysicalPackageGeometry dip14(String... ids) {
+        Vector<PhysicalPackageGeometry.Terminal> terminals =
+            new Vector<PhysicalPackageGeometry.Terminal>();
+        for (int i = 0; i < ids.length; i++) {
+            boolean bottom = i < 7;
+            int x = 40 + 60 * (bottom ? i : 13 - i);
+            terminals.add(terminal(ids[i], x, bottom ? 270 : 40, x, bottom ? 205 : 105,
+                x, bottom ? 232 : 78, 0, bottom ? 1 : -1, 60));
+        }
+        return geometry(440, 310, terminals, new Rectangle(15, 105, 410, 100),
+            new Rectangle(8, 98, 424, 114), new Rectangle(5, 5, 430, 300));
     }
 
     private static PhysicalPackageGeometry sip8(String... ids) {

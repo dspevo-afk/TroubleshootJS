@@ -131,7 +131,8 @@ final class PhysicalServicePart extends FixedPhysicalPart<PhysicalSpecification>
         else if (spec instanceof Timer555Specification || pkg == PhysicalPackages.TIMER_SIP_8)
             Timer555Specification.requireBacking(spec, pkg, elements);
         else if (spec instanceof PoweredChipSpecification || pkg == PhysicalPackages.COMPARATOR_DIP_8 ||
-                pkg == PhysicalPackages.LOGIC_DIP_8 || pkg == PhysicalPackages.FLIPFLOP_DIP_8)
+                pkg == PhysicalPackages.LOGIC_DIP_8 || pkg == PhysicalPackages.FLIPFLOP_DIP_8 ||
+                pkg == PhysicalPackages.COUNTER_DIP_14)
             PoweredChipSpecification.requireBacking(spec, pkg, elements);
         else if (spec instanceof FuseSpecification)
             FuseSpecification.requireBacking(spec, pkg, elements);

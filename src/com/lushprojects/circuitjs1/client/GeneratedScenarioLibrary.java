@@ -186,6 +186,24 @@ final class GeneratedScenarioLibrary {
         return new GeneratedScenarioCatalog<GeneratedObservedBehavior>(candidates);
     }
 
+    static GeneratedScenarioCatalog<GeneratedObservedBehavior> buttonCounter() {
+        Vector<GeneratedScenario<GeneratedObservedBehavior>> candidates =
+            new Vector<GeneratedScenario<GeneratedObservedBehavior>>();
+        ButtonCounterScenarioCompatibility compatibility = new ButtonCounterScenarioCompatibility();
+        String[][] complaints = {
+            { "COUNTER_ONES_NEVER", "ONES_LAMP_NEVER_LIGHTS", "The ONES lamp never comes on." },
+            { "COUNTER_TWOS_NEVER", "TWOS_LAMP_NEVER_LIGHTS", "The TWOS lamp never comes on." },
+            { "COUNTER_DOES_NOT_COUNT", "BOARD_DOES_NOT_COUNT",
+                "It does not count. Pressing the button lights nothing." } };
+        GeneratedObservedBehavior[] behaviors = { GeneratedObservedBehavior.COUNTER_ONES_LAMP_DEAD,
+            GeneratedObservedBehavior.COUNTER_TWOS_LAMP_DEAD,
+            GeneratedObservedBehavior.COUNTER_NEVER_COUNTS };
+        for (int i = 0; i < complaints.length; i++)
+            candidates.add(new GeneratedScenario<GeneratedObservedBehavior>(complaints[i][0],
+                complaints[i][1], complaints[i][2], behaviors[i], compatibility, compatibility));
+        return new GeneratedScenarioCatalog<GeneratedObservedBehavior>(candidates);
+    }
+
     static GeneratedScenarioCatalog<GeneratedObservedBehavior> sensorControl() {
         Vector<GeneratedScenario<GeneratedObservedBehavior>> candidates =
             new Vector<GeneratedScenario<GeneratedObservedBehavior>>();

@@ -17,6 +17,7 @@ public final class PcbNormalPackingCensusContractTest {
         QuickPlayFamilyRegistry.LEVEL_MONITOR,
         QuickPlayFamilyRegistry.DOOR_INTERLOCK,
         QuickPlayFamilyRegistry.PUSH_TOGGLE,
+        QuickPlayFamilyRegistry.PUSH_COUNTER,
         QuickPlayFamilyRegistry.NPN_LOW_SIDE_SWITCH,
         QuickPlayFamilyRegistry.NMOS_LOW_SIDE_SWITCH,
         QuickPlayFamilyRegistry.RELAY_OUTPUT,
@@ -101,12 +102,12 @@ public final class PcbNormalPackingCensusContractTest {
         Vector<String> active = PlayerFamilyCatalog.families();
         Vector<String> registered = PlayerFamilyCatalog.registeredFamilies();
         require(active.size() == FAMILIES.length,
-            "normal catalog exposes exactly seventeen active families");
+            "normal catalog exposes exactly eighteen active families");
         for (int i = 0; i < FAMILIES.length; i++)
             require(FAMILIES[i].equals(active.get(i)),
                 "normal active family catalog order is stable at index " + i);
-        require(registered.size() == 17 && registered.contains(Rb56Plan.FAMILY_ID),
-            "registered catalog retains RB56 alongside all seventeen active families");
+        require(registered.size() == 18 && registered.contains(Rb56Plan.FAMILY_ID),
+            "registered catalog retains RB56 alongside all eighteen active families");
         require(PlayerFamilyCatalog.isNormalPlayerEnabled(Rb56Plan.FAMILY_ID),
             "RB56 is enabled through normal-player admission");
     }
