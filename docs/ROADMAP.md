@@ -79,11 +79,17 @@ as a scoped task to build a large-board routing policy and envelope, not as more
 
 Found or confirmed by the 2026-12-28 audit, most important first.
 
-1. **Preparation is slow.** The 30-part board took 23–85 s against a 90 s
-   limit (seven launches, all passed), the 56-part board 22–48 s, the timing
-   board 1–31 s. The page stalls for up to 1.2 s while preparing. Measured in a
-   background browser pane on the reference PC; a slower PC was never measured.
-2. **No keyboard probing** was found: probes are placed with the mouse.
+1. **The large boards are still slow to prepare.** The 56-part board takes
+   18-63 s, median 45, against a 90 s limit (30 release seeds plus four others,
+   all passed);
+   the 30-part board was cut to 8-24 s (from 23-85 s) and the timing board takes
+   about 1 s. Measured in a browser pane on the reference PC; a slower PC was
+   never measured. Two further 56-part ideas gave nothing shippable: matrix
+   reordering is about 28% faster but stalls some seeds, and faster router loops
+   did not change browser times.
+2. **Keyboard probing works** through the Board view panel's lists; the
+   2026-12-28 audit first reported it missing. Closing that panel also switches
+   the trace cut tool off, by design.
 3. **Recorded earlier and not rerun:** slow signals overrun the scope history
    ([U09](task-evidence/U09/README.md)); empty footprints are not clickable and
    one-sided boards show no copper in the default view
@@ -103,7 +109,9 @@ Found or confirmed by the 2026-12-28 audit, most important first.
 
 Suggested order. Each needs its own authorization.
 
-1. **Cut preparation time,** starting with the 30-part board.
+1. **Cut 56-part preparation time.** What is left needs an owner decision:
+   shorten the power-up settling its fault proof repeats, or prepare the next
+   board in the background. Both change qualified behaviour or architecture.
 2. **Release basics (X09):** current README, a downloadable build, a way to
    report problems, keyboard probing, personal details removed.
 3. **New content:** E11, seven-segment display. E10's SR, JK and shift-register

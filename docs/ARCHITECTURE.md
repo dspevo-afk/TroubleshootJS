@@ -1119,7 +1119,9 @@ CirSim owns reduced nonlinear matrix ordering at the end of simplification,
 before its original matrix/right-side backups. Since 2026-11-13 it is opt-in
 (`CirSim.reducedOrderingEnabled`, default off): on RB56 it let one fault proof
 stall a solver unit past the 5 s generation limit, and only the parked Q100
-pilot needed it. Normal boards use the unordered LU path again; the runtime
+pilot needed it. Retried for RB56 on 2026-12-28: exact seed
+`-8360266000248569150` again ran past the time limit with ordering on and
+prepared in 20 s with it off, so it stays off. Normal boards use the unordered LU path again; the runtime
 checks enable it explicitly on their own fixtures and private parent proof.
 Nothing else sets the flag, so reopening the Q100 pilot must opt in. ReducedMatrixOrdering derives a
 deterministic greedy minimum-degree permutation from the undirected union of the

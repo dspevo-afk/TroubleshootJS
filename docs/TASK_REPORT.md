@@ -1,38 +1,39 @@
 # Task report — current checkpoint
 
-**Date:** 2026-12-28 · **Branch:** `master` · **Base:** `ddd14ddb` · **Task:** project audit and
-roadmap refresh. Documents only; no code changed.
-The E10 checkpoint is in
-[archive/2026-12-28-e10-checkpoint.md](archive/2026-12-28-e10-checkpoint.md).
+**Date:** 2026-12-28 · **Branch:** `master` · **Task:** faster preparation of the large boards, and
+personal details out of the public files.
+The audit checkpoint is in
+[archive/2026-12-28-audit-checkpoint.md](archive/2026-12-28-audit-checkpoint.md).
 
 ## Outcome
 
-The roadmap now matches what was found. The findings and their order are in
-[ROADMAP.md](ROADMAP.md#known-problems).
+- **Pushed:** email address and local folder paths removed from tracked files (`f2c03fe2`). The
+  owner chose to leave Git history; the repository now signs commits with the private GitHub
+  address.
+- **Pushed (`4b2eed80`):** the 30-part board prepares in 8-24 s instead of 23-85 s. It runs at a
+  20 us maximum step, and the fault proof no longer repeats the repair profile.
+- **Not shipped:** the 56-part board is not materially faster. Matrix reordering made it about 28%
+  faster but seed `-8360266000248569150` then ran past the time limit twice and passed without it.
+  Faster router loops gave identical layouts and a 14% gain in the JVM, but no change in the browser.
 
 ## Checks
 
-- Built-in browser on the reference PC, build from `b814e8c3`: all 18 board families generated and
-  each failed its customer retest unrepaired, with no page errors.
-- Preparation times over repeated launches, with the browser pane in the background: 30-part board
-  23–85 s (seven runs, all passed; limit 90 s), 56-part 22–48 s, timing board 1–31 s. Suppressing
-  console logging did not remove the 30-part board's long preparations (77 s).
-- `U04SessionContractTest` fails when run alone (`NullPointerException` while building the RB56
-  optocoupler) and passed in the last full gate.
-- The full gate was not rerun; only documents changed since it passed.
-- **Not checked:** repair-to-pass flows, save and load, jumpers and cuts, the oscilloscope, other
-  browsers, a slower PC.
+- Full gate on `4b2eed80`'s source: PASS, 224 Java suites and independent oracles.
+- Built-in browser, reference PC: the 30 RB56 release seeds and four others all prepared (18-63 s,
+  median 45 s) on a build whose only extra change was the router patch, which leaves layouts and
+  the solver unchanged.
+- Real input on `4b2eed80`-equivalent builds: all 18 families fail an unrepaired retest; a resistor
+  replacement, save and load, trace cut and jumper, keyboard probing and the scope worked.
+- **Not run:** `scripts/verify-browser.ps1`, other browsers, a slower PC, repair-to-pass on every
+  family.
 
 ## Resources
 
-- The preview server and browser tab opened for the audit are closed.
-- 27 of the 28 old worktree folders no longer exist on disk. No command of this work was found that
-  removed them. Their commits are on branches; unsaved edits in them, and the patch backup made on
-  2026-11-12, are gone. The owner had approved their removal. `git worktree prune` was not run.
-- Untouched: 8 stashes, `C:\tmp\tsj-audit-20261027` (15 changed files) and 4 unmerged local branches.
+- The preview server and browser tab are closed.
+- Untouched: 8 stashes, `C:\tmp\tsj-audit-20261027` and 4 unmerged local branches.
 - Gmail not connected, so no completion email.
 
 ## Next action
 
-Awaiting the owner's choice. Suggested: preparation time, then release basics (X09), then E11.
-The owner also needs to settle whether REL-1 still requires Q100 and HARD/PSYCHOTIC.
+Awaiting the owner. Further 56-part gains need a decision: shorten the proof's power-up settling
+(re-qualification), or prepare the next board in the background (architecture change).
