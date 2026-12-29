@@ -1,6 +1,6 @@
 # TroubleshootJS Roadmap
 
-**Updated:** 2026-12-28 · **Mainline:** `master` · **Catalog:** Edition 3.0 (73 milestones)
+**Updated:** 2026-12-29 · **Mainline:** `master` · **Catalog:** Edition 3.0 (73 milestones)
 
 This page is the status summary and the only current status source; the status
 lines inside the archived cards are not maintained. It stays short. The full milestone cards,
@@ -28,7 +28,7 @@ customer retest. Sessions can be saved and restored.
 
 ## Milestone status
 
-47 complete · 1 in progress · 1 parked · 24 unstarted.
+47 complete · 2 in progress · 1 parked · 23 unstarted.
 
 | Lane | Complete | In progress / parked | Unstarted |
 |---|---|---|---|
@@ -42,7 +42,7 @@ customer retest. Sessions can be saved and restored.
 | Releases | REL-A, REL-B | | REL-1 |
 | Microcontroller | | | MCU-1, MCU-2 |
 | Circuit import | | | IMPORT-1 – IMPORT-5 |
-| Advanced (X) | | | X01–X09 |
+| Advanced (X) | | X09 (in progress) | X01–X08 |
 
 "Complete" means accepted within the scope written on the milestone card. Those
 scopes are bounded: fixed seed corpora, the reference PC, and EASY/MEDIUM only.
@@ -98,10 +98,6 @@ Found or confirmed by the 2026-12-28 audit, most important first.
 5. **Testing gaps:** `U04SessionContractTest` fails when run alone; the GitHub
    check has never passed because its self-hosted runner is not set up; the
    jsdom UI tests have not run on the reference PC.
-6. **Release readiness:** the README lists six families of eighteen;
-   `CONTRIBUTING.md` is upstream CircuitJS text; there is no packaged download
-   and no place to send a problem report. Some tracked documents carry personal
-   details that the repository rules exclude.
 
 ## Next up
 
@@ -110,8 +106,10 @@ Suggested order. Each needs its own authorization.
 1. **56-part preparation time, only if wanted.** The simple changes are used
    up. What remains is preparing the next board in the background (architecture
    change), or finding why reordering stalls some seeds.
-2. **Release basics (X09):** current README, a downloadable build, a way to
-   report problems, keyboard probing, personal details removed.
+2. **Finish X09:** try the download on a PC that has never built the project,
+   and try a screen reader. Built so far: a packaged download, current README,
+   support policy, licence notices and a keyboard fix
+   ([record](task-evidence/X09/README.md)).
 3. **New content:** E11, seven-segment display. E10's SR, JK and shift-register
    parts wait for a board that uses them; so does U10 (logic probe).
 4. **Later lanes** enter through content that consumes them: E12–E14, U11–U12,
@@ -133,8 +131,8 @@ Changing it is an owner decision, not yet taken.
 | Q100, 100-part board | Parked; no layout has routed |
 | Four calibrated difficulty profiles | EASY and MEDIUM only. HARD has no milestone of its own; PSYCHOTIC is X05 |
 | X05, blind test with technicians | Skipped so far |
-| X09, packaging, accessibility, support policy | Not started |
-| Modest-machine evidence, independent review, reproducible download | Not done |
+| X09, packaging, accessibility, support policy | In progress: clean-PC and screen-reader trials left |
+| Modest-machine evidence and independent review | Not done |
 | REL-B | Accepted |
 
 ## History

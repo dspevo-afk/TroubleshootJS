@@ -2192,6 +2192,21 @@ identity route independently confirms the same worktree/script/PID/start/port,
 and a final process query still matches. Exact stop and listener-absence proof
 precede state deletion. Ambiguous identity retains state and the process.
 
+## Packaged download (X09)
+
+`scripts/package.ps1` owns the distribution. From a clean commit it builds the
+Player variant and writes `dist/TroubleshootJS-<date>-<commit>.zip` with fixed
+entry order and timestamps. The zip holds the compiled app (no developer pages,
+symbol files or icon fonts, which the player screens do not use), the loopback
+server and player notes from `packaging/`, the licences, and a `git archive` of
+the matching source. `packaging/serve.ps1` listens on 127.0.0.1 only, answers
+GET and HEAD for files under `app/`, and refuses other Host names. It is separate
+from the verifier preview, which carries provenance and ownership checks that a
+player download does not need. Support scope is in [SUPPORT.md](../SUPPORT.md).
+
+Keyboard: holding Tab shows the copper side only while the pointer is over the
+board. Elsewhere Tab moves focus, including onwards from the board canvas.
+
 ## Procedural Quick Play admission and exact replay
 
 QuickPlayAdmission version4 supports normal-player-enabled family/profile request

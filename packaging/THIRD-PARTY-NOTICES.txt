@@ -1,0 +1,44 @@
+Third-party software in TroubleshootJS
+======================================
+
+CircuitJS1
+  Copyright (C) Paul Falstad and Iain Sharp, with contributions listed in the
+  project README. GNU General Public License, version 2 or later (COPYING.txt).
+  TroubleshootJS is a modified version of CircuitJS1: the troubleshooting game,
+  board generation, workbench and instruments were added in 2026.
+
+Parts of java.awt.Polygon and java.awt.Rectangle
+  Copyright 1995-2006 Sun Microsystems, Inc. Distributed here under the GNU
+  General Public License, version 2 or later (see the file headers).
+
+StringTokenizer, from GNU Classpath
+  Copyright (C) Free Software Foundation, Inc. GNU General Public License with
+  the Classpath linking exception (see the file header).
+
+Google Web Toolkit 2.7.0 runtime, compiled into the application
+  Copyright Google Inc. and contributors. Apache License 2.0 (Apache-2.0.txt).
+  https://www.gwtproject.org/
+
+LZ-String
+  Copyright (C) 2013 Pieroxy. MIT License.
+  https://pieroxy.net/blog/pages/lz-string/index.html
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+
+The icon fonts in the CircuitJS1 repository are not part of this download.
