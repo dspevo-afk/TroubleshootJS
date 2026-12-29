@@ -274,7 +274,7 @@ function Get-Q30CasePlanMetadata {
     if ($plan.diagnosticProviderDeveloper -cne 'rb30-control-diagnostic@2' -or
             $plan.diagnosticProviderNormal -cne 'rb30-control-diagnostic@4' -or
             $plan.diagnosticTemplate -cne 'RB30_CHANNEL_INPUT_SWEEP_V1' -or
-            $plan.temporalContract -cne 'RB30_CHANNEL_FUNCTION@3' -or
+            $plan.temporalContract -cne 'RB30_CHANNEL_FUNCTION@4' -or
             $plan.diagnosticSamplesPerHypothesis -ne $expectedSamples -or
             $plan.sampleSeconds -ne 0.03 -or
             $plan.profileWorkUnits -ne $expectedWorkUnits -or
@@ -326,8 +326,8 @@ function Test-Q30SensitivityCaseOutput {
     $finalPattern = '(?m)^PASS: Q30 production solver step sensitivity assertions=\d+ seed=' +
         [regex]::Escape($Seed) + $caseIdentityPattern + ' faults=1 ' +
         'referenceMaximumStepSeconds=2\.50000000e-06 ' +
-        'productionCandidateMaximumStepSeconds=5\.00000000e-06 ' +
-        'candidateKind=PRODUCTION_5_US elapsedMillis=\d+\r?$'
+        'productionCandidateMaximumStepSeconds=2\.00000000e-05 ' +
+        'candidateKind=PRODUCTION_20_US elapsedMillis=\d+\r?$'
     $finalRows = @($Stdout -split '\r?\n' | Where-Object {
         [regex]::IsMatch($_, $finalPattern)
     })

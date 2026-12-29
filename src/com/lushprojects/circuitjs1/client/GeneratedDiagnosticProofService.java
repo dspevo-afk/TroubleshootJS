@@ -232,9 +232,10 @@ final class GeneratedDiagnosticProofService {
             if (profileUnits < 1 || profileUnits > 64 || retest == null ||
                     retest.getWorkUnits(owner) < 1 || retest.getWorkUnits(owner) > 64)
                 throw new IllegalArgumentException("Invalid declared temporal work units");
-            // Healthy, faulted and repaired profiles, then the real customer operation.
+            // Healthy and faulted profiles, then the real customer operation, which
+            // is itself the repaired-board check.
             perHypothesis += (healthyUnits - 1) + (faultedUnits - 1) +
-                (repairUnits - 1) + retest.getWorkUnits(owner) - 1;
+                retest.getWorkUnits(owner) - 1;
             if (!explicitCompletion) perHypothesis += repairUnits - 1;
         }
         int count = hypothesesFor(owner).size();
@@ -365,7 +366,6 @@ final class GeneratedDiagnosticProofService {
         private Vector<GeneratedDiagnosticSample> activeSamples;
         private GeneratedCustomerRetestResult activeRetest;
         private GeneratedWork<Void> pendingRetestCompletion;
-        private GeneratedWork<GeneratedRepairStatus> repairProfileWork;
         private GeneratedWork<GeneratedCustomerRetestResult> retestWork;
         private GeneratedChallengeController.RetestCompletionDispatch savedRetestCompletionDispatch;
         private GeneratedChallengeController retestDispatchOwner;
@@ -543,7 +543,8 @@ final class GeneratedDiagnosticProofService {
                 nextUnit = Unit.REPAIR_STATUS_SETTLE;
                 return;
             case REPAIR_STATUS_SETTLE:
-                if (runRepairStatusAndSettle()) nextUnit = Unit.CUSTOMER_RETEST;
+                runRepairStatusAndSettle();
+                nextUnit = Unit.CUSTOMER_RETEST;
                 return;
             case CUSTOMER_RETEST:
                 if (runCustomerRetest()) nextUnit = pendingRetestCompletion == null ?
@@ -794,25 +795,19 @@ final class GeneratedDiagnosticProofService {
             activeTrace.recordCompletedSemanticAction();
         }
 
-        private boolean runRepairStatusAndSettle() {
+        private void runRepairStatusAndSettle() {
             checkpointAndRequireCandidate();
             GeneratedChallengeController challenge = sim.getGeneratedChallengeController();
             require(challenge == activeCandidateController, "Diagnostic repair status lost its controller");
-            GeneratedRepairStatus status;
-            if (activeCandidate.getTemporalBehavior() != null) {
-                if (repairProfileWork == null) repairProfileWork = activeCandidate.getTemporalBehavior()
-                    .beginProfile(sim, activeCandidate, GeneratedTemporalBehavior.Profile.REPAIR);
-                if (repairProfileWork.step()) { checkpointAndRequireCandidate(); return false; }
-                status = repairProfileWork.finish();
-                repairProfileWork = null;
-            } else status = challenge.getRepairStatus();
-            require(status == GeneratedRepairStatus.CORRECTLY_RESTORED,
-                "Diagnostic replacement failed the device's electrical repair behavior");
+            // A temporal board's customer retest runs its repair profile and must pass,
+            // so running that same profile here first would only repeat it.
+            if (activeCandidate.getTemporalBehavior() == null)
+                require(challenge.getRepairStatus() == GeneratedRepairStatus.CORRECTLY_RESTORED,
+                    "Diagnostic replacement failed the device's electrical repair behavior");
             checkpointAndRequireCandidate();
             GeneratedRuntimeDeveloperSettlement.settle(sim, activeCandidate,
                 "production-diagnostic-retest-ready");
             checkpointAndRequireCandidate();
-            return true;
         }
 
         private boolean runCustomerRetest() {
@@ -1107,10 +1102,6 @@ final class GeneratedDiagnosticProofService {
 
         private Throwable clearRetestCompletionState() {
             Throwable failure = clearRetestCompletionDispatch();
-            try {
-                if (repairProfileWork != null) repairProfileWork.cancel();
-                repairProfileWork = null;
-            } catch (Throwable problem) { failure = retain(failure, problem); }
             try {
                 if (retestWork != null) retestWork.cancel();
                 retestWork = null;

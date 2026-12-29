@@ -3103,8 +3103,10 @@ bindings and deletes its elements before restoring the protected owner.
 `GeneratedWork` holds finite provider work: `step` completes one solver operation,
 `finish` publishes its completed result without another solve, and `cancel` retires
 only its exact owned state. Temporal providers declare their unit counts; the
-proof service accounts for healthy, faulted, repaired and customer-retest profiles
-and the separate guarded completion callback. RC yields at its existing four
+proof service accounts for healthy, faulted and customer-retest profiles and the
+separate guarded completion callback. The customer retest is the repaired-board
+check: it runs the repair profile and must pass, so the proof does not run that
+profile a second time before it. RC yields at its existing four
 solver calls: OFF/.750 s, OFF/.250 s with residual capture, ON/.100 s with early
 capture, and ON/.700 s with late capture. Synchronous callers drain the same
 provider work. Resumption bypasses ordinary UI solver frames between phases, so
@@ -7703,7 +7705,10 @@ dependency records this recipe and its bounded adaptive CircuitJS
 400/200 us assembled-graph sensitivity qualify the converter cadence; final
 production temporal/model/restart checks and five-permutation GWT build pass.
 Whole-family/player qualification remains pending; source-bound historical
-50/100/200 us evidence retains its original scope. Q30 retains its 5 us maximum. It binds
+50/100/200 us evidence retains its original scope. Q30 runs at a 20 us maximum,
+qualified against a 2.5 us reference within 0.01 V + 1% by
+`Q30SolverStepSensitivityContractTest`; 50 us failed that bound on a discharging
+rail. It binds
 current parts, external-load harnesses and the accepted final 10 ms windows.
 Window means use actual step duration and 5 ms halves; 12 V mean/ripple/drift,
 5 V extrema and actual load extrema decide function. Samples resolve current

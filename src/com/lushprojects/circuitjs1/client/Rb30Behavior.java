@@ -12,7 +12,10 @@ final class Rb30Behavior implements GeneratedBoardFamilyState, GeneratedActiveIn
     static final String SENSORS_B_ONLY = "SENSORS_B_ONLY";
     static final String SENSORS_HIGH = "SENSORS_HIGH";
     static final double SAMPLE_SECONDS = .030;
-    static final double SOLVER_MAX_STEP_SECONDS = 5e-6;
+    // Q30SolverStepSensitivityContractTest holds this within 0.01 V + 1% of a 2.5 us
+    // reference. 5 us made preparation about three times longer; 50 us fell outside
+    // that tolerance on a discharging rail.
+    static final double SOLVER_MAX_STEP_SECONDS = 2e-5;
     static final double RB56_MAX_STEP_SECONDS = E06ConverterContract.MAX_AVERAGED_STEP_SECONDS;
     static final double SOLVER_MIN_STEP_SECONDS = 50e-12;
     static final double LIVE_POWERED_SECONDS = .0001;
@@ -423,7 +426,7 @@ final class Rb30Behavior implements GeneratedBoardFamilyState, GeneratedActiveIn
         values.put("physical-policy", MediumBoardPhysicalPolicy.identity());
         values.put("seed", Long.toString(owner.getSeed()));
         return new GeneratedTemporalDependency(recipe == Recipe.RB56 ? "RB56_CHANNEL_FUNCTION" : "RB30_CHANNEL_FUNCTION",
-            recipe == Recipe.RB56 ? 1 : 3,
+            recipe == Recipe.RB56 ? 1 : 4,
             GeneratedTemporalDependency.FRESH_GENERATED_OWNER_COLD_V1,
             "JOA.1", "JOA.2", values);
     }

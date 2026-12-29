@@ -129,7 +129,7 @@ final class Q30DeveloperWorkbenchVerifier {
             // This stiff relay/regulator qualification uses ordinary CircuitJS
             // adaptive stepping. Never inherit the predecessor circuit's flags.
             // The captured snapshot restores these settings on owned cleanup.
-            sim.timeStep = sim.maxTimeStep = 5e-6;
+            sim.timeStep = sim.maxTimeStep = Rb30Behavior.SOLVER_MAX_STEP_SECONDS;
             sim.minTimeStep = 50e-12;
             sim.adjustTimeStep = true;
             sim.installGeneratedChallengeForDeveloperVerification(owner);

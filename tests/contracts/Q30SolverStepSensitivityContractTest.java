@@ -7,13 +7,13 @@ import java.util.Set;
 import java.util.Vector;
 
 /**
- * Paired real-CircuitJS qualification of the Q30 production 5 us maximum
+ * Paired real-CircuitJS qualification of the Q30 production 20 us maximum
  * step against an independent finer 2.5 us numerical reference. Every result is
  * from a fresh owner on the exact same accepted physical layout; no synthetic
  * readings or solver substitute are used here.
  */
 public final class Q30SolverStepSensitivityContractTest {
-    private static final double PRODUCTION_STEP = 5e-6;
+    private static final double PRODUCTION_STEP = Rb30Behavior.SOLVER_MAX_STEP_SECONDS;
     private static final double REFERENCE_STEP = 2.5e-6;
     private static final double CANDIDATE_STEP = PRODUCTION_STEP;
     private static final double SAMPLE_SECONDS = .030;
@@ -61,7 +61,7 @@ public final class Q30SolverStepSensitivityContractTest {
             " topology=" + plan.topology() + " canonicalPlan=" + plan.canonical() +
             " faults=" + cases + " referenceMaximumStepSeconds=" + format(REFERENCE_STEP) +
             " productionCandidateMaximumStepSeconds=" +
-            format(CANDIDATE_STEP) + " candidateKind=PRODUCTION_5_US" +
+            format(CANDIDATE_STEP) + " candidateKind=PRODUCTION_20_US" +
             " elapsedMillis=" + elapsedMillis(started));
     }
 
@@ -204,7 +204,7 @@ public final class Q30SolverStepSensitivityContractTest {
                     " referenceMaximumStepSeconds=" + format(REFERENCE_STEP) +
                     " productionCandidateMaximumStepSeconds=" +
                     format(CANDIDATE_STEP) +
-                    " candidateKind=PRODUCTION_5_US" +
+                    " candidateKind=PRODUCTION_20_US" +
                     " maxDeltaVolts=" + format(maximum.delta) +
                     " toleranceVolts=" + format(maximum.tolerance) +
                     " phase=" + maximum.phase + " sample=" + maximum.sample +
@@ -222,7 +222,7 @@ public final class Q30SolverStepSensitivityContractTest {
                 " referenceMaximumStepSeconds=" +
                 format(REFERENCE_STEP) + " productionCandidateMaximumStepSeconds=" +
                 format(CANDIDATE_STEP) +
-                " candidateKind=PRODUCTION_5_US routeTopology=" + plan.topology() +
+                " candidateKind=PRODUCTION_20_US routeTopology=" + plan.topology() +
                 " routeAndPairsElapsedMillis=" + elapsedMillis(seedStarted));
         } finally {
             long cleanupStarted = System.nanoTime();
@@ -527,7 +527,7 @@ public final class Q30SolverStepSensitivityContractTest {
         System.out.println("Q30_SERVICE_WINDOW seed=" + sensitivitySim.sensitivitySeed +
             " fault=" + sensitivitySim.sensitivityFault + " role=" +
             (sameStep(sensitivitySim.sensitivityMaximumStep, PRODUCTION_STEP) ?
-                "PRODUCTION_5_US" : "FINER_2_5_US_REFERENCE") + " " + waitTiming);
+                "PRODUCTION_20_US" : "FINER_2_5_US_REFERENCE") + " " + waitTiming);
         require(waitElapsedInBounds,
             "CircuitJS advances at least the declared 250 ms power-off service guard: " +
                 waitTiming);
@@ -576,7 +576,7 @@ public final class Q30SolverStepSensitivityContractTest {
             " fault=" + sim.sensitivityFault + " profile=" + profile +
             " boundary=" + (entering ? "BEGIN" : "END") +
             " stepRole=" + (sameStep(sim.sensitivityMaximumStep, PRODUCTION_STEP) ?
-                "PRODUCTION_5_US" : "FINER_2_5_US_REFERENCE") +
+                "PRODUCTION_20_US" : "FINER_2_5_US_REFERENCE") +
             " declaredMaximumStepSeconds=" + format(sim.sensitivityMaximumStep) +
             " configuredMaximumStepSeconds=" + format(sim.maxTimeStep) +
             " actualCurrentStepSeconds=" + format(sim.timeStep) +
@@ -803,7 +803,7 @@ public final class Q30SolverStepSensitivityContractTest {
             " fault=" + resource.owner.getFaultBinding().getFault().getId() +
             " declaredMaximumStepSeconds=" + format(resource.solverStep) +
             " stepRole=" + (sameStep(resource.solverStep, PRODUCTION_STEP) ?
-                "PRODUCTION_5_US" : "FINER_2_5_US_REFERENCE") +
+                "PRODUCTION_20_US" : "FINER_2_5_US_REFERENCE") +
             " cleanup=true" +
             " elapsedMillis=" + resource.cleanupMillis);
     }

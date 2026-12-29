@@ -154,7 +154,7 @@ public final class Q30ServiceFlowContractTest {
             "\"diagnosticProviderNormal\":\"rb30-control-diagnostic@4\"," +
             "\"diagnosticTemplate\":\"RB30_CHANNEL_INPUT_SWEEP_V1\"," +
             "\"diagnosticSamplesPerHypothesis\":" + observations +
-            ",\"temporalContract\":\"RB30_CHANNEL_FUNCTION@3\"," +
+            ",\"temporalContract\":\"RB30_CHANNEL_FUNCTION@4\"," +
             "\"sampleSeconds\":0.03,\"profileWorkUnits\":" + workUnits +
             ",\"customerRetestWorkUnits\":" + workUnits +
             ",\"maxJobMillis\":90000,\"maxJobSteps\":640,\"activeOperationMillis\":5000}";
@@ -631,7 +631,7 @@ public final class Q30ServiceFlowContractTest {
     }
 
     static void configureSimulator(CirSim sim) {
-        configureSimulator(sim, 5e-6);
+        configureSimulator(sim, Rb30Behavior.SOLVER_MAX_STEP_SECONDS);
     }
 
     static void configureSimulator(CirSim sim, double maxStep) {

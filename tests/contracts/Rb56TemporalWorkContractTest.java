@@ -136,12 +136,14 @@ public final class Rb56TemporalWorkContractTest {
             ((GeneratedDiagnosticServicePreparation.Provider)provider).getServicePreparationPolicy();
         check(servicePolicy != null && servicePolicy.getWorkUnits() == 30,
             "actual seed-77 service preparation declares thirty units");
-        check(GeneratedDiagnosticProofService.minimumWorkUnits(owner, true) == 375 &&
-            GeneratedDiagnosticProofService.requiredWorkUnits(owner, true) == 520,
-            "explicit-completion admission uses 375 minimum and 520 maximum units");
-        check(GeneratedDiagnosticProofService.minimumWorkUnits(owner, false) == 435 &&
-            GeneratedDiagnosticProofService.requiredWorkUnits(owner, false) == 580,
-            "profile-completion admission uses 435 minimum and 580 maximum units");
+        // Five hypotheses; the customer retest is the only repaired-profile run before
+        // completion (13 units), so no separate 12 units per hypothesis.
+        check(GeneratedDiagnosticProofService.minimumWorkUnits(owner, true) == 315 &&
+            GeneratedDiagnosticProofService.requiredWorkUnits(owner, true) == 460,
+            "explicit-completion admission uses 315 minimum and 460 maximum units");
+        check(GeneratedDiagnosticProofService.minimumWorkUnits(owner, false) == 375 &&
+            GeneratedDiagnosticProofService.requiredWorkUnits(owner, false) == 520,
+            "profile-completion admission uses 375 minimum and 520 maximum units");
     }
 
 

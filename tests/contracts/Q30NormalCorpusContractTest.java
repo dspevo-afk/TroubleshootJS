@@ -304,8 +304,9 @@ public final class Q30NormalCorpusContractTest {
         int conditions = 1 << channels;
         int workUnits = conditions + 1;
         int programSteps = (9 + channels) * conditions + 3;
+        // Healthy and faulted profiles, then the customer retest (the only repaired profile).
         return EXPECTED_HYPOTHESES * (11 + programSteps +
-            3 * (workUnits - 1) + (workUnits - 1) + 4);
+            2 * (workUnits - 1) + (workUnits - 1) + 4);
     }
 
     private static int maxRouteAdvances(Rb30Plan plan) {
