@@ -4,6 +4,6 @@ package com.lushprojects.circuitjs1.client;
 public final class PcbNormalPackingCensusContractTestGroup4 {
     private PcbNormalPackingCensusContractTestGroup4() { }
     public static void main(String[] args) {
-        PcbNormalPackingCensusContractTest.runRange(14, 7, 0, 4, "trace-repair-and-controlled-indicator-all-roots");
+        PcbNormalPackingCensusContractTest.runRange(16, 7, 0, 4, "trace-repair-and-controlled-indicator-all-roots");
     }
 }

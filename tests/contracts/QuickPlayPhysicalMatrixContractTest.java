@@ -13,7 +13,7 @@ public final class QuickPlayPhysicalMatrixContractTest {
      * The small group is the catalog up to the medium boards, without the two powered chip
      * boards: their two-row packages need layout time that goes in groups of their own.
      */
-    private static final int SMALL_CATALOG_END = 21, SMALL_CATALOG_FAMILY_COUNT = 12;
+    private static final int SMALL_CATALOG_END = 23, SMALL_CATALOG_FAMILY_COUNT = 12;
     private static final String[] CATALOG_FAMILIES = {
         QuickPlayFamilyRegistry.LED_INDICATOR,
         QuickPlayFamilyRegistry.DIODE_PROTECTED_INDICATOR,
@@ -29,6 +29,8 @@ public final class QuickPlayPhysicalMatrixContractTest {
         QuickPlayFamilyRegistry.SUPPLY_WARNING,
         QuickPlayFamilyRegistry.BATTERY_CHECK,
         QuickPlayFamilyRegistry.SIGNAL_SELECTOR,
+        QuickPlayFamilyRegistry.MOTOR_DRIVER,
+        QuickPlayFamilyRegistry.MOTOR_REVERSING,
         QuickPlayFamilyRegistry.NPN_LOW_SIDE_SWITCH,
         QuickPlayFamilyRegistry.NMOS_LOW_SIDE_SWITCH,
         QuickPlayFamilyRegistry.RELAY_OUTPUT,
@@ -122,7 +124,7 @@ public final class QuickPlayPhysicalMatrixContractTest {
     private static Vector<String> selectedFamilies(String[] args) {
         Vector<String> registered = PlayerFamilyCatalog.registeredFamilies();
         Vector<String> catalog = PlayerFamilyCatalog.families();
-        check(registered.size() == 23 && registered.contains(Rb56Plan.FAMILY_ID) &&
+        check(registered.size() == 25 && registered.contains(Rb56Plan.FAMILY_ID) &&
             catalog.contains(Rb56Plan.FAMILY_ID) &&
             PlayerFamilyCatalog.isNormalPlayerEnabled(Rb56Plan.FAMILY_ID),
             "RB56 is registered and present in the normal-player catalog");
@@ -170,7 +172,9 @@ public final class QuickPlayPhysicalMatrixContractTest {
                     !QuickPlayFamilyRegistry.LAMP_DRIVER.equals(catalog.get(i)) &&
                     !QuickPlayFamilyRegistry.SUPPLY_WARNING.equals(catalog.get(i)) &&
                     !QuickPlayFamilyRegistry.BATTERY_CHECK.equals(catalog.get(i)) &&
-                    !QuickPlayFamilyRegistry.SIGNAL_SELECTOR.equals(catalog.get(i))) small.add(catalog.get(i));
+                    !QuickPlayFamilyRegistry.SIGNAL_SELECTOR.equals(catalog.get(i)) &&
+                    !QuickPlayFamilyRegistry.MOTOR_REVERSING.equals(catalog.get(i)) &&
+                    !QuickPlayFamilyRegistry.MOTOR_DRIVER.equals(catalog.get(i))) small.add(catalog.get(i));
         return small;
     }
 

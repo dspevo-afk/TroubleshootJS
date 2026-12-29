@@ -5933,6 +5933,19 @@ with two positions and a judgement over the lamps. The first two turn the board'
 supply down to three quarters. A ticket opens in the position where its complaint is
 visible.
 
+## E14 motor reversing
+
+`MotorBridgeElm` (dump type 430), L9110 kind, is a service chip with four output
+switches, each of which can fail open. `MOTOR_DRIVER` drives an off-board 100 ohm
+winding with it. `MOTOR_REVERSING` uses two SPDT relays instead, each connecting one
+side of the winding to the supply while the other stays on ground through its normally
+closed contact, with fixed flyback diodes. `MotorDriveFamilyState` offers stop,
+forward and reverse and reads the winding's solved current. `MotorRelayReadiness`
+holds the meter and part service until coil current has died, and the diagnosis recipe
+waits for each coil before reading it. The supported envelope now allows two relays on
+a board. Neither board has direction lamps: across the motor they made the driver board
+route twenty times slower and the relay board not route on one copper face.
+
 ## Task 39 — semantic player operations and customer retest
 
 Generated boards expose one family-neutral `GeneratedBoardOperationCatalog`

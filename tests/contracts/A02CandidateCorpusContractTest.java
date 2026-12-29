@@ -1,6 +1,6 @@
 package com.lushprojects.circuitjs1.client;
 
-/** The other half of A02's current diagnostic corpus, so each half fits one bounded run. */
+/** Half of A02's current diagnostic corpus, so each half fits one bounded run. */
 public final class A02CandidateCorpusContractTest {
     private A02CandidateCorpusContractTest() { }
 
@@ -10,7 +10,7 @@ public final class A02CandidateCorpusContractTest {
         sim.gridMask = ~(sim.gridSize - 1);
         sim.gridRound = sim.gridSize / 2 - 1;
         CircuitElm.sim = sim;
-        A02CandidateContractTest.testCurrentDiagnosticCorpus(1);
+        A02CandidateContractTest.testCurrentDiagnosticCorpus(0);
         System.out.println("PASS: A02CandidateCorpusContractTest");
     }
 }

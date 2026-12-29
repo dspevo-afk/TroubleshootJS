@@ -366,7 +366,9 @@ final class GenerationRequest {
                 SupplyWarningGenerator.FAMILY_ID.equals(leafFamily) ? SupplyWarningGenerator.routingBoard() :
                 BatteryCheckGenerator.FAMILY_ID.equals(leafFamily) ? BatteryCheckGenerator.routingBoard() :
                 SignalSelectorGenerator.FAMILY_ID.equals(leafFamily) ?
-                SignalSelectorGenerator.routingBoard() : null;
+                SignalSelectorGenerator.routingBoard() :
+                MotorDriverGenerator.FAMILY_ID.equals(leafFamily) ? MotorDriverGenerator.routingBoard() :
+                RelayReversingGenerator.FAMILY_ID.equals(leafFamily) ? RelayReversingGenerator.routingBoard() : null;
             routing = leafBoard != null ? ProceduralPcbLayout.begin(leafBoard,
                     prepared.request.descriptor.getRootSeed(), leafFamily) :
                 stagedConstruction != null || plan == null ? null :

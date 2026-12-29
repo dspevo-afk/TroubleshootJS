@@ -257,10 +257,11 @@ final class ServiceBoardKit {
         Vector<String> ids = board.getComponentIds();
         java.util.Collections.sort(ids);
         for (String id : ids) {
+            // The group's name is what the player reads beside a part, as in "Chip / U1".
             boolean connector = id.startsWith("J"), chip = id.startsWith("U"), lamp = id.startsWith("LED");
-            placed.add(new PcbPlacementConstraints.Part(id,
-                connector ? "connectors" : chip ? "chip" : lamp ? "lamps" : "passives",
-                connector ? "Connectors" : chip ? "Chip" : lamp ? "Lamps" : "Passives", "board",
+            String group = connector ? "Connectors" : chip ? "Chip" : lamp ? "Lamps" :
+                id.startsWith("K") ? "Relays" : id.startsWith("D") ? "Diodes" : "Passives";
+            placed.add(new PcbPlacementConstraints.Part(id, group.toLowerCase(), group, "board",
                 connector ? PcbPlacementConstraints.Anchor.EDGE : PcbPlacementConstraints.Anchor.NONE, 20));
         }
         board.setPlacementConstraints(ProceduralPcbLayout.toBottomRoutingConstraints(

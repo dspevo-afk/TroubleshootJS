@@ -31,6 +31,9 @@ final class GeneratedBoardOperationIds {
     static final String SUPPLY_SAGGED = "SUPPLY_SAGGED";
     static final String SELECT_LAMP_ONE = "SELECT_LAMP_ONE";
     static final String SELECT_LAMP_TWO = "SELECT_LAMP_TWO";
+    static final String MOTOR_STOP = "MOTOR_STOP";
+    static final String MOTOR_FORWARD = "MOTOR_FORWARD";
+    static final String MOTOR_REVERSE = "MOTOR_REVERSE";
     static final String CUSTOMER_RETEST = "CUSTOMER_RETEST";
 
     private GeneratedBoardOperationIds() { }

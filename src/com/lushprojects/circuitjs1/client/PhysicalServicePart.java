@@ -145,7 +145,7 @@ final class PhysicalServicePart extends FixedPhysicalPart<PhysicalSpecification>
             SevenSegmentSpecification.requireBacking(spec, pkg, elements);
         else if (spec instanceof ServiceChipSpecification || pkg == PhysicalPackages.DRIVER_DIP_16 ||
                 pkg == PhysicalPackages.SUPERVISOR_TO92 || pkg == PhysicalPackages.REFERENCE_TO92 ||
-                pkg == PhysicalPackages.SWITCH_DIP_8)
+                pkg == PhysicalPackages.SWITCH_DIP_8 || pkg == PhysicalPackages.MOTOR_DIP_8)
             ServiceChipSpecification.requireBacking(spec, pkg, elements);
         else if (spec instanceof FuseSpecification)
             FuseSpecification.requireBacking(spec, pkg, elements);

@@ -23,6 +23,10 @@ final class ServiceChipSpecification implements PhysicalSpecification {
         "74LVC1G3157 analog switch (DIP-8 adapter)",
         new Factory() { public ServiceChipElm create(int x, int y) { return new AnalogSpdtElm(x, y); } });
 
+    static final ServiceChipSpecification L9110 = new ServiceChipSpecification("E14_L9110_V1",
+        "MOTOR", "L9110", "L9110", "L9110 motor driver", "L9110 motor driver (DIP-8)",
+        new Factory() { public ServiceChipElm create(int x, int y) { return new MotorBridgeElm(x, y); } });
+
     private static ServiceChipSpecification supervisor(final double threshold, String part, String volts) {
         return new ServiceChipSpecification("E12_" + VoltageSupervisorElm.modelFor(threshold) + "_V1",
             "SUPERVISOR", VoltageSupervisorElm.modelFor(threshold), part, part + " supervisor",
@@ -62,7 +66,7 @@ final class ServiceChipSpecification implements PhysicalSpecification {
     Vector<ServiceChipSpecification> alternatives() {
         Vector<ServiceChipSpecification> result = new Vector<ServiceChipSpecification>();
         for (ServiceChipSpecification spec : new ServiceChipSpecification[] {
-                ULN2003, SUPERVISOR_450, SUPERVISOR_290, TL431, ANALOG_SPDT })
+                ULN2003, SUPERVISOR_450, SUPERVISOR_290, TL431, ANALOG_SPDT, L9110 })
             if (fitsWith(spec)) result.add(spec);
         return result;
     }
@@ -71,7 +75,7 @@ final class ServiceChipSpecification implements PhysicalSpecification {
         if ("DRIVER".equals(group)) return PhysicalPackages.DRIVER_DIP_16;
         if ("SUPERVISOR".equals(group)) return PhysicalPackages.SUPERVISOR_TO92;
         if ("REFERENCE".equals(group)) return PhysicalPackages.REFERENCE_TO92;
-        return PhysicalPackages.SWITCH_DIP_8;
+        return "MOTOR".equals(group) ? PhysicalPackages.MOTOR_DIP_8 : PhysicalPackages.SWITCH_DIP_8;
     }
 
     Vector<CircuitElm> createBacking(int x, int y) {

@@ -1,8 +1,9 @@
 package com.lushprojects.circuitjs1.client;
 
 /**
- * Production diagnostic recipe for the E12 boards: DC volts at the declared pads
- * in the telling position, then resistance across each resistor with power off.
+ * Production diagnostic recipe for the service-chip and motor boards: DC volts at
+ * the declared pads in two positions of the test control, then resistance across
+ * each resistor or relay coil with power off.
  */
 final class ServiceBoardDiagnosticProvider extends LeafDiagnosticProvider {
     /** Rebuilds the board with one named fault. */
@@ -37,7 +38,20 @@ final class ServiceBoardDiagnosticProvider extends LeafDiagnosticProvider {
             new String[] { WorkbenchOperation.CATALOG_INSTALL },
             new String[] { WorkbenchOperation.RECONNECT_LEAD },
             new String[] { input, otherInput, GeneratedBoardOperationIds.CUSTOMER_RETEST },
-            new String[] { templateId + "_SAMPLE" }, rails, 8, false, true, "NONE");
+            waitSamples(), rails, 8, false, true, "NONE");
+    }
+
+    /** A relay coil is read only after its current has died, which takes its own wait. */
+    private String[] waitSamples() {
+        java.util.Vector<String> samples = new java.util.Vector<String>();
+        samples.add(templateId + "_SAMPLE");
+        for (String id : resistors)
+            if (id.startsWith("K")) samples.add(coilWait(id));
+        return samples.toArray(new String[samples.size()]);
+    }
+
+    private String coilWait(String pair) {
+        return templateId + "_DECAY_" + pair.substring(0, pair.indexOf('.'));
     }
 
     public GeneratedBoardInstance generateHypothesis(GeneratedFaultCandidate hypothesis) {
@@ -46,7 +60,7 @@ final class ServiceBoardDiagnosticProvider extends LeafDiagnosticProvider {
 
     public String getCorrectCatalogId(GeneratedBoardInstance instance, String componentId) {
         if (componentId.startsWith("LED")) return LedReplacementCatalog.CORRECT;
-        if (componentId.startsWith("U")) return chipCatalogId;
+        if (componentId.startsWith("U") || componentId.startsWith("K")) return chipCatalogId;
         return super.getCorrectCatalogId(instance, componentId);
     }
 
@@ -58,7 +72,18 @@ final class ServiceBoardDiagnosticProvider extends LeafDiagnosticProvider {
         program.input(otherInput);
         dcSweep(program, plan, "SECOND");
         program.power("BOARD_POWER_OFF", BoardPowerState.UNPOWERED).settle();
-        for (String id : resistors) passivePair(program, id + ".1", id + ".2");
+        // A resistor's id stands for its two pads; anything else is written "pad:pad".
+        for (String id : resistors) {
+            int colon = id.indexOf(':');
+            if (colon < 0) passivePair(program, id + ".1", id + ".2");
+            else {
+                String red = id.substring(0, colon), black = id.substring(colon + 1);
+                if (id.startsWith("K"))
+                    program.waitForReadinessSample(coilWait(id), GeneratedDiagnosticProgram.Kind.RESISTANCE,
+                        red, black, 1.0).settle();
+                passivePair(program, red, black);
+            }
+        }
         return program.build();
     }
 }

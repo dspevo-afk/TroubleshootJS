@@ -281,6 +281,19 @@ final class GeneratedScenarioLibrary {
         return new GeneratedScenarioCatalog<GeneratedObservedBehavior>(candidates);
     }
 
+    static GeneratedScenarioCatalog<GeneratedObservedBehavior> motorDrive() {
+        SweptScenarioCompatibility compatibility = new SweptScenarioCompatibility();
+        Vector<GeneratedScenario<GeneratedObservedBehavior>> candidates =
+            new Vector<GeneratedScenario<GeneratedObservedBehavior>>();
+        candidates.add(new GeneratedScenario<GeneratedObservedBehavior>("MOTOR_WILL_NOT_GO_FORWARD",
+            "NO_FORWARD", "The motor will not run forward.",
+            GeneratedObservedBehavior.MOTOR_NO_FORWARD, compatibility, compatibility));
+        candidates.add(new GeneratedScenario<GeneratedObservedBehavior>("MOTOR_WILL_NOT_REVERSE",
+            "NO_REVERSE", "The motor will not run in reverse.",
+            GeneratedObservedBehavior.MOTOR_NO_REVERSE, compatibility, compatibility));
+        return new GeneratedScenarioCatalog<GeneratedObservedBehavior>(candidates);
+    }
+
     static GeneratedScenarioCatalog<GeneratedObservedBehavior> sensorControl() {
         Vector<GeneratedScenario<GeneratedObservedBehavior>> candidates =
             new Vector<GeneratedScenario<GeneratedObservedBehavior>>();

@@ -15,7 +15,6 @@ public final class A02CandidateContractTest {
         testContractAndProofPopulationUseKeys();
         testCanonicalKeyIsRuntimeStable();
         testActualRouteRegenerationAndLayoutVersion();
-        testCurrentDiagnosticCorpus(0);
         testProofPopulationDivergenceFailsClosed();
         System.out.println("PASS: A02CandidateContractTest");
     }
@@ -270,6 +269,16 @@ public final class A02CandidateContractTest {
             "BATTERY_CHECK/0/LED_OPEN/LED1",
             "BATTERY_CHECK/0/IC_INTERNAL_FAILURE/U1/BATTERY_U1_NEVER_CONDUCTS",
             "BATTERY_CHECK/0/IC_INTERNAL_FAILURE/U1/BATTERY_U1_SHORTED",
+            "MOTOR_DRIVER/0/RESISTOR_OPEN/R1",
+            "MOTOR_DRIVER/0/RESISTOR_OPEN/R2",
+            "MOTOR_DRIVER/0/IC_INTERNAL_FAILURE/U1/MOTOR_U1_A_HIGH_OPEN",
+            "MOTOR_DRIVER/0/IC_INTERNAL_FAILURE/U1/MOTOR_U1_A_LOW_OPEN",
+            "MOTOR_DRIVER/0/IC_INTERNAL_FAILURE/U1/MOTOR_U1_B_HIGH_OPEN",
+            "MOTOR_DRIVER/0/IC_INTERNAL_FAILURE/U1/MOTOR_U1_B_LOW_OPEN",
+            "MOTOR_REVERSING/0/RELAY_COIL_OPEN/K1",
+            "MOTOR_REVERSING/0/RELAY_CONTACT_OPEN/K1",
+            "MOTOR_REVERSING/0/RELAY_COIL_OPEN/K2",
+            "MOTOR_REVERSING/0/RELAY_CONTACT_OPEN/K2",
             "SIGNAL_SELECTOR/0/RESISTOR_OPEN/R1",
             "SIGNAL_SELECTOR/0/RESISTOR_OPEN/R2",
             "SIGNAL_SELECTOR/0/LED_OPEN/LED1",
@@ -282,7 +291,7 @@ public final class A02CandidateContractTest {
                 .getDeclaredMethod("normalRoutes", Vector.class);
             normal.setAccessible(true);
             // Building every family's routes outgrew one bounded run, so the families
-            // alternate between this suite and A02CandidateCorpusContractTest.
+            // alternate between the two A02CandidateCorpus suites.
             Vector<String> families = new Vector<String>(), own = new Vector<String>();
             for (String id : QuickPlayFamilyRegistry.getNormalPlayerFamilyIds()) {
                 if (families.size() % CORPUS_PARTS == part) own.add(id);

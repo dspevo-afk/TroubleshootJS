@@ -285,6 +285,7 @@ final class PcbTwoLayerRules {
             physical == PhysicalPackages.SUPERVISOR_TO92 ||
             physical == PhysicalPackages.REFERENCE_TO92 ||
             physical == PhysicalPackages.SWITCH_DIP_8 ||
+            physical == PhysicalPackages.MOTOR_DIP_8 ||
             physical == PhysicalPackages.RADIAL_ELECTROLYTIC_CAPACITOR ||
             physical == PhysicalPackages.RADIAL_CERAMIC_CAPACITOR ||
             physical == PhysicalPackages.THROUGH_HOLE_CONNECTOR_2 ||
