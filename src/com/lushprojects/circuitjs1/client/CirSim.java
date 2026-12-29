@@ -7486,6 +7486,9 @@ MouseOutHandler, MouseWheelHandler {
                     !dialogIsShowing() && !e.getNativeEvent().getShiftKey() &&
                     !e.getNativeEvent().getCtrlKey() && !e.getNativeEvent().getAltKey() &&
                     !e.getNativeEvent().getMetaKey() &&
+                    // Only while the pointer is over the board; otherwise Tab must move
+                    // keyboard focus, including onwards from the board canvas.
+                    mouseCursorX >= 0 &&
                     (e.getNativeEvent().getEventTarget().equals(cv.getElement()) ||
                         e.getNativeEvent().getEventTarget().equals(Document.get().getBody()))) {
                 if (pcbWorkbenchController.tabView(true)) {

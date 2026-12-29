@@ -243,8 +243,9 @@
     if (privateSession()) {
       append(note, 'p', 'This retained private board uses the ordinary ticket, workbench, Shop and customer retest. Normal catalog admission, HARD, new generation and replay remain unavailable.' + (sessionPersistence() ? ' Private session files require this exact qualification board.' : ' Session files remain unavailable.')); return;
     }
-    append(note, 'p', 'Selected low-voltage families include a 16-part procedural control board and multi-rail control boards with 33, 35 or 37 parts. The 3-part indicator and 4-part protected indicator are introductory practice boards.');
-    append(note, 'p', 'EASY and MEDIUM candidates are checked before play. HARD and PSYCHOTIC are unavailable. Only the listed board families are supported. Mains circuits and general multilayer routing are not supported. Use Main menu to save or load a session file. Loading restarts dynamic state; retest the board afterward.');
+    append(note, 'p', 'Eighteen board families, from a 3-part indicator to a 56-part AC-powered control board. The indicator boards are the easiest place to start.');
+    append(note, 'p', 'EASY and MEDIUM boards are checked before play. HARD and PSYCHOTIC are not available yet. These boards are simulations for learning, not a guide to working on real mains equipment. Use Main menu to save or load a session file. Loading restarts dynamic state; retest the board afterward. An update may stop older session files and replay codes from working.');
+    append(note, 'p', 'TroubleshootJS is free software under the GNU General Public License, version 2 or later, with no warranty. It is built on CircuitJS1 by Paul Falstad and Iain Sharp.');
   }
 
   function releaseSessionDownload() {

@@ -195,6 +195,9 @@ class PcbWorkbenchController implements WorkbenchCapabilityContext {
             // retain their canonical tray projection as an independent geometry oracle.
             if (sim.playerSessionController != null) renderer.enableTrayDrawer();
             viewListeners = installViewListeners(this, sim.cv.getElement());
+            sim.cv.getElement().setAttribute("role", "group");
+            sim.cv.getElement().setAttribute("aria-label",
+                "Circuit board. Use the Board view button to place probes and choose parts from the keyboard.");
             sim.registerAttachedPcbWorkbenchForDeveloperVerification(this);
         } catch (Throwable failure) {
             try {
@@ -222,6 +225,11 @@ class PcbWorkbenchController implements WorkbenchCapabilityContext {
         try { tabView(false); }
         catch (Throwable cleanup) { failure = retainDetachFailure(failure, cleanup); }
         try { cancelViewGesture(); }
+        catch (Throwable cleanup) { failure = retainDetachFailure(failure, cleanup); }
+        try {
+            sim.cv.getElement().removeAttribute("role");
+            sim.cv.getElement().removeAttribute("aria-label");
+        }
         catch (Throwable cleanup) { failure = retainDetachFailure(failure, cleanup); }
         try { removeViewListeners(viewListeners); }
         catch (Throwable cleanup) { failure = retainDetachFailure(failure, cleanup); }
