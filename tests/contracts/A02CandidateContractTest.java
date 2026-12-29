@@ -245,7 +245,13 @@ public final class A02CandidateContractTest {
             "PUSH_COUNTER/0/RESISTOR_OPEN/R4", "PUSH_COUNTER/0/CAPACITOR_SHORT/C1",
             "PUSH_COUNTER/0/LED_OPEN/LED1", "PUSH_COUNTER/0/LED_OPEN/LED2",
             "PUSH_COUNTER/0/IC_OUTPUT_OPEN/U1/COUNTER_U1_1Q0_OPEN",
-            "PUSH_COUNTER/0/IC_OUTPUT_OPEN/U1/COUNTER_U1_1Q1_OPEN"
+            "PUSH_COUNTER/0/IC_OUTPUT_OPEN/U1/COUNTER_U1_1Q1_OPEN",
+            "SEGMENT_DISPLAY/0/RESISTOR_OPEN/R1", "SEGMENT_DISPLAY/0/RESISTOR_OPEN/R2",
+            "SEGMENT_DISPLAY/0/RESISTOR_OPEN/R3",
+            "SEGMENT_DISPLAY/0/DISPLAY_BOND_OPEN/DS1/DISPLAY_DS1_SEGMENT_A_OPEN",
+            "SEGMENT_DISPLAY/0/DISPLAY_BOND_OPEN/DS1/DISPLAY_DS1_SEGMENT_B_OPEN",
+            "SEGMENT_DISPLAY/0/DISPLAY_BOND_OPEN/DS1/DISPLAY_DS1_SEGMENT_C_OPEN",
+            "SEGMENT_DISPLAY/0/DISPLAY_BOND_OPEN/DS1/DISPLAY_DS1_COMMON_OPEN"
         };
         try {
             java.lang.reflect.Method normal = Task41DeveloperVerifier.class
@@ -268,8 +274,10 @@ public final class A02CandidateContractTest {
                     GeneratedFault fault = regenerated.getFaultBinding().getFault();
                     String fixture = family.get(route) + "/" + seed.get(route) + "/" + type.get(route) + "/" +
                         fault.getTargetComponentId();
-                    // A two-unit chip has one dead-output fault per unit on the same part.
-                    if (fault.getType() == GeneratedFaultType.IC_OUTPUT_OPEN) fixture += "/" + fault.getId();
+                    // A two-unit chip has one dead-output fault per unit on the same part,
+                    // and a display one open bond per segment.
+                    if (fault.getType() == GeneratedFaultType.IC_OUTPUT_OPEN ||
+                            fault.getType() == GeneratedFaultType.DISPLAY_BOND_OPEN) fixture += "/" + fault.getId();
                     require(!actual.contains(fixture), "duplicate corpus fixture: " + fixture);
                     actual.add(fixture);
                     require(key.get(route).equals(regenerated.getFaultBinding().getFault()

@@ -5875,6 +5875,25 @@ Two 74LVC1G74 chips as a ripple counter were tried first and do not route on one
 copper face (about half of sampled seeds failed), which is why the board carries
 one counter chip.
 
+## E11 seven-segment display
+
+`SevenSegmentElm` (dump type 425) is eight diodes with the discrete LED's model on one
+common node, cathodes or anodes together, plus the package's two common pins joined to
+that node. Segment current is whatever the solved graph puts through each diode; a
+segment or the common bond can be open. It has no overcurrent damage, series
+resistance or reverse breakdown. `SevenSegmentSpecification` has a common-cathode and
+a common-anode value sharing package `SEVEN_SEGMENT_10` (pins E, D, COM1, C, DP
+along the bottom; B, A, COM2, F, G back along the top). A display slot accepts either,
+and the shop offers both, so a wrong-polarity replacement fits and stays dark. The
+renderer paints each bar from that segment's solved current through
+`GeneratedComponentOperationalStates.glowLevel`, only while the part is mounted.
+
+`SEGMENT_DISPLAY` ("Digit display board", EASY) drives segments b and c through R2 and
+R3, and a through R1 behind the J2 switch, so the digit reads 1 or 7. The seed picks
+the supply (3.3 or 5 V, with 150 or 330 ohm resistors) and the polarity, which
+reverses the whole drive circuit, so routing takes the seed. Faults are R1 to R3 open,
+segment a, b or c open and the common open. Each shows one of four complaints.
+
 ## Task 39 — semantic player operations and customer retest
 
 Generated boards expose one family-neutral `GeneratedBoardOperationCatalog`

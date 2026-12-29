@@ -24,7 +24,26 @@ final class ReplaceableServiceBoardCapability implements PhysicalBoardRuntimeCap
             original.getSpecification().getSpecificationId() :
             original.getPackage().getId()) + "_STANDARD";
     }
+    /** A display is also sold in the other polarity, which fits the footprint and stays dark. */
+    PhysicalSpecification catalogSpecification(String catalogId) {
+        if (original.getSpecification() instanceof SevenSegmentSpecification) {
+            for (SevenSegmentSpecification spec : displays())
+                if (spec.catalogId().equals(catalogId)) return spec;
+            return null;
+        }
+        return catalogId().equals(catalogId) ? original.getSpecification() : null;
+    }
+    private static SevenSegmentSpecification[] displays() {
+        return new SevenSegmentSpecification[] {
+            SevenSegmentSpecification.COMMON_CATHODE, SevenSegmentSpecification.COMMON_ANODE };
+    }
+    String catalogLabel(PhysicalSpecification spec) {
+        return spec instanceof SevenSegmentSpecification ?
+            ((SevenSegmentSpecification)spec).catalogLabel() : catalogLabel();
+    }
     String catalogLabel() {
+        if (original.getSpecification() instanceof SevenSegmentSpecification)
+            return ((SevenSegmentSpecification)original.getSpecification()).catalogLabel();
         if (original.getSpecification() instanceof InductorSpecification)
             return ((InductorSpecification)original.getSpecification()).catalogLabel();
         if (original.getSpecification() instanceof ZenerSpecification)
@@ -54,13 +73,18 @@ final class ReplaceableServiceBoardCapability implements PhysicalBoardRuntimeCap
             original.getSpecification() instanceof Timer555Specification ? "555 timer IC" :
             original.getSpecification() instanceof PoweredChipSpecification ?
                 ((PoweredChipSpecification)original.getSpecification()).partName() :
+            original.getSpecification() instanceof SevenSegmentSpecification ? "display" :
             original.isFactoryLink() ? "factory link" : original.isConnector() ? "connector" : "fuse";
         return "Install new " + kind;
     }
     public boolean showOccupiedMessageWhenPowered() { return false; }
     public Vector<WorkbenchCatalogEntry> getCatalogEntries() {
         Vector<WorkbenchCatalogEntry> result = new Vector<WorkbenchCatalogEntry>();
-        result.add(new WorkbenchCatalogEntry(catalogId(), catalogLabel())); return result;
+        if (original.getSpecification() instanceof SevenSegmentSpecification) {
+            for (SevenSegmentSpecification spec : displays())
+                result.add(new WorkbenchCatalogEntry(spec.catalogId(), spec.catalogLabel()));
+        } else result.add(new WorkbenchCatalogEntry(catalogId(), catalogLabel()));
+        return result;
     }
     public Vector<PhysicalPart<?>> getLooseParts() {
         Vector<PhysicalPart<?>> result = new Vector<PhysicalPart<?>>();

@@ -150,6 +150,11 @@ final class PhysicalPackages {
         "COUNTER_DIP_14",
         new String[] { "1CP", "1MR", "1Q0", "1Q1", "1Q2", "1Q3", "GND", "2Q3", "2Q2", "2Q1", "2Q0", "2MR", "2CP", "VCC" },
         false, dip14("1CP", "1MR", "1Q0", "1Q1", "1Q2", "1Q3", "GND", "2Q3", "2Q2", "2Q1", "2Q0", "2MR", "2CP", "VCC"));
+    /** E11 single-digit seven-segment display: five pins along the bottom, five along the top. */
+    static final PhysicalPackage SEVEN_SEGMENT_10 = fixedPackage(
+        "SEVEN_SEGMENT_10",
+        new String[] { "E", "D", "COM1", "C", "DP", "B", "A", "COM2", "F", "G" },
+        false, sevenSegment("E", "D", "COM1", "C", "DP", "B", "A", "COM2", "F", "G"));
     static final PhysicalPackage TIMER_SIP_8 = fixedPackage(
         "TIMER_SIP_8",
         new String[] { "RESET", "VCC", "DIS", "THRES", "TRIG", "GND", "CTRL", "OUT" },
@@ -397,6 +402,20 @@ final class PhysicalPackages {
         }
         return geometry(440, 310, terminals, new Rectangle(15, 105, 410, 100),
             new Rectangle(8, 98, 424, 114), new Rectangle(5, 5, 430, 300));
+    }
+
+    /** A display body tall enough to carry a digit between its two rows of pins. */
+    private static PhysicalPackageGeometry sevenSegment(String... ids) {
+        Vector<PhysicalPackageGeometry.Terminal> terminals =
+            new Vector<PhysicalPackageGeometry.Terminal>();
+        for (int i = 0; i < ids.length; i++) {
+            boolean bottom = i < 5;
+            int x = 40 + 60 * (bottom ? i : 9 - i);
+            terminals.add(terminal(ids[i], x, bottom ? 400 : 40, x, bottom ? 335 : 105,
+                x, bottom ? 362 : 78, 0, bottom ? 1 : -1, 60));
+        }
+        return geometry(320, 440, terminals, new Rectangle(15, 105, 290, 230),
+            new Rectangle(8, 98, 304, 244), new Rectangle(5, 5, 310, 430));
     }
 
     private static PhysicalPackageGeometry sip8(String... ids) {

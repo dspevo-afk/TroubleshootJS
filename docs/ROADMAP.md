@@ -16,8 +16,8 @@ family, receives a customer complaint, probes a procedurally placed and routed P
 with a solver-backed multimeter or scope, replaces parts from the shop, and runs a
 customer retest. Sessions can be saved and restored.
 
-- **Playable today:** eighteen board families. EASY has thirteen (indicator, indicator B, protected
-  indicator, dual indicator, RC timing, 555 timer, level warning, guard interlock, BJT driver,
+- **Playable today:** nineteen board families. EASY has fourteen (indicator, indicator B, protected
+  indicator, dual indicator, RC timing, 555 timer, level warning, guard interlock, digit display, BJT driver,
   MOSFET driver, relay output, sensor control, 15-part procedural control). MEDIUM has five (push-button
   light, button counter, two-channel controller, 30-part multi-rail control, 56-part isolated AC control).
 - **Not available:** HARD and PSYCHOTIC difficulty, 100-part boards, MCU
@@ -28,7 +28,7 @@ customer retest. Sessions can be saved and restored.
 
 ## Milestone status
 
-47 complete · 2 in progress · 1 parked · 23 unstarted.
+48 complete · 2 in progress · 1 parked · 22 unstarted.
 
 | Lane | Complete | In progress / parked | Unstarted |
 |---|---|---|---|
@@ -36,7 +36,7 @@ customer retest. Sessions can be saved and restored.
 | Architecture (A) | A01–A11 | | |
 | Physical board (P) | P01–P09 | | |
 | Workbench and instruments (U) | U01–U09 | | U10–U12 |
-| Electrical content (E) | E01–E09 | E10 (in progress) | E11–E14 |
+| Electrical content (E) | E01–E09, E11 | E10 (in progress) | E12–E14 |
 | Diagnostics (D) | D01 | | |
 | Board-scale qualification (Q) | Q15, Q30, Q60 | Q100 (parked) | |
 | Releases | REL-A, REL-B | | REL-1 |
@@ -110,13 +110,15 @@ Suggested order. Each needs its own authorization.
    and try a screen reader. Built so far: a packaged download, current README,
    support policy, licence notices and a keyboard fix
    ([record](task-evidence/X09/README.md)).
-3. **New content:** E11, seven-segment display. E10's SR, JK and shift-register
-   parts wait for a board that uses them; so does U10 (logic probe).
+3. **New content:** E12, specialized driver, reference and interface parts. E10's
+   SR, JK and shift-register parts wait for a board that uses them; so does U10
+   (logic probe). E11's scanning, driver and array parts wait likewise.
 4. **Later lanes** enter through content that consumes them: E12–E14, U11–U12,
    MCU-1/2, IMPORT-1 – IMPORT-5 and the other X milestones.
 
 Done since the last refresh: E07, E08 (jumpers and trace cuts on every player
-board), E09, U08, U09 and E10's D flip-flop and counter boards. Records are in
+board), E09, U08, U09, E10's D flip-flop and counter boards and E11's single-digit
+display board. Records are in
 [task-evidence/](task-evidence/). Board realism is done in its agreed scope:
 small boards stay one-sided and bottom-side parts wait for SMD packages
 ([record](task-evidence/board-realism/README.md)).

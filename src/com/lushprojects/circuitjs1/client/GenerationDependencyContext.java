@@ -1105,6 +1105,11 @@ final class GenerationDependencyContext {
                 "Unaudited powered chip dump shape");
             return modelDumpTokens(tokens, connectionGeometry) +
                 frameValue(((PoweredDualChipElm) element).getKind().canonical());
+        case SevenSegmentElm.DUMP_TYPE:
+            // E11 display: polarity and failed bonds are dumped; segment voltages are live.
+            require(element.getClass() == SevenSegmentElm.class && tokens.size() == 8,
+                "Unaudited display dump shape");
+            return modelDumpTokens(tokens, connectionGeometry) + frameValue(SevenSegmentElm.canonical());
         case 165:
             // E07 555 timer: flags carry reset/ground-pin topology; token 6 is
             // the live OUT pin voltage (the latch state), which is restart state.

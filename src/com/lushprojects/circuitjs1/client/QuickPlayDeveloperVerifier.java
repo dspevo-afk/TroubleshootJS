@@ -56,7 +56,7 @@ final class QuickPlayDeveloperVerifier {
 
     private static void verifyEligibleFamilies() {
         Vector<String> families = QuickPlayFamilyRegistry.getNormalPlayerFamilyIds();
-        require(families.size() == 15 &&
+        require(families.size() == 16 &&
             QuickPlayFamilyRegistry.isNormalPlayerEligible(QuickPlayFamilyRegistry.LED_TRACE_REPAIR) &&
             QuickPlayFamilyRegistry.isNormalPlayerEligible("LED_INDICATOR") &&
             QuickPlayFamilyRegistry.isNormalPlayerEligible("DIODE_PROTECTED_INDICATOR") &&
@@ -67,6 +67,7 @@ final class QuickPlayDeveloperVerifier {
             QuickPlayFamilyRegistry.isNormalPlayerEligible("DOOR_INTERLOCK") &&
             QuickPlayFamilyRegistry.isNormalPlayerEligible("PUSH_TOGGLE") &&
             QuickPlayFamilyRegistry.isNormalPlayerEligible("PUSH_COUNTER") &&
+            QuickPlayFamilyRegistry.isNormalPlayerEligible("SEGMENT_DISPLAY") &&
             QuickPlayFamilyRegistry.isNormalPlayerEligible("NPN_LOW_SIDE_SWITCH") &&
             QuickPlayFamilyRegistry.isNormalPlayerEligible("NMOS_LOW_SIDE_SWITCH") &&
             QuickPlayFamilyRegistry.isNormalPlayerEligible("RELAY_OUTPUT") &&
@@ -153,11 +154,11 @@ final class QuickPlayDeveloperVerifier {
         expected.add(ControlledIndicatorBlockContributions.FAMILY_ID);
         expected.add(Rb30Plan.FAMILY_ID);
         expected.add(Rb56Plan.FAMILY_ID);
-        require(catalog.size() == 18 && catalog.equals(expected),
+        require(catalog.size() == 19 && catalog.equals(expected),
             "Quick Play enabled catalog order or normal family census changed");
         Vector<String> registered = PlayerFamilyCatalog.registeredFamilies();
         Vector<String> expectedRegistered = new Vector<String>(expected);
-        require(registered.size() == 18 && registered.equals(expectedRegistered) &&
+        require(registered.size() == 19 && registered.equals(expectedRegistered) &&
             PlayerFamilyCatalog.isNormalPlayerEnabled(Rb30Plan.FAMILY_ID) &&
             PlayerFamilyCatalog.isNormalPlayerEnabled(Rb56Plan.FAMILY_ID) &&
             PlayerFamilyCatalog.candidateProfile(Rb56Plan.FAMILY_ID) == DifficultyProfile.MEDIUM,

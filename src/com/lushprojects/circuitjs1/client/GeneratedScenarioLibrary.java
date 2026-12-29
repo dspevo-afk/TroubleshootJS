@@ -204,6 +204,28 @@ final class GeneratedScenarioLibrary {
         return new GeneratedScenarioCatalog<GeneratedObservedBehavior>(candidates);
     }
 
+    static GeneratedScenarioCatalog<GeneratedObservedBehavior> segmentDisplay() {
+        Vector<GeneratedScenario<GeneratedObservedBehavior>> candidates =
+            new Vector<GeneratedScenario<GeneratedObservedBehavior>>();
+        SegmentDisplayScenarioCompatibility compatibility = new SegmentDisplayScenarioCompatibility();
+        String[][] complaints = {
+            { "DISPLAY_STAYS_DARK", "DISPLAY_NEVER_LIGHTS", "The display stays completely dark." },
+            { "DISPLAY_SEVEN_AS_ONE", "SEVEN_LOOKS_LIKE_ONE",
+                "With the switch at 7 it still only shows a 1." },
+            { "DISPLAY_UPPER_STROKE", "UPPER_STROKE_MISSING",
+                "The upper right bar of the digit never lights." },
+            { "DISPLAY_LOWER_STROKE", "LOWER_STROKE_MISSING",
+                "The lower right bar of the digit never lights." } };
+        GeneratedObservedBehavior[] behaviors = { GeneratedObservedBehavior.DISPLAY_BLANK,
+            GeneratedObservedBehavior.DISPLAY_SEVEN_SHOWS_ONE,
+            GeneratedObservedBehavior.DISPLAY_UPPER_STROKE_DEAD,
+            GeneratedObservedBehavior.DISPLAY_LOWER_STROKE_DEAD };
+        for (int i = 0; i < complaints.length; i++)
+            candidates.add(new GeneratedScenario<GeneratedObservedBehavior>(complaints[i][0],
+                complaints[i][1], complaints[i][2], behaviors[i], compatibility, compatibility));
+        return new GeneratedScenarioCatalog<GeneratedObservedBehavior>(candidates);
+    }
+
     static GeneratedScenarioCatalog<GeneratedObservedBehavior> sensorControl() {
         Vector<GeneratedScenario<GeneratedObservedBehavior>> candidates =
             new Vector<GeneratedScenario<GeneratedObservedBehavior>>();

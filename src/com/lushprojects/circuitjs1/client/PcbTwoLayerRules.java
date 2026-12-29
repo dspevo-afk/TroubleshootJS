@@ -280,6 +280,7 @@ final class PcbTwoLayerRules {
             physical == PhysicalPackages.LOGIC_DIP_8 ||
             physical == PhysicalPackages.FLIPFLOP_DIP_8 ||
             physical == PhysicalPackages.COUNTER_DIP_14 ||
+            physical == PhysicalPackages.SEVEN_SEGMENT_10 ||
             physical == PhysicalPackages.RADIAL_ELECTROLYTIC_CAPACITOR ||
             physical == PhysicalPackages.RADIAL_CERAMIC_CAPACITOR ||
             physical == PhysicalPackages.THROUGH_HOLE_CONNECTOR_2 ||

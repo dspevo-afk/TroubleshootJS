@@ -1000,6 +1000,10 @@ class PcbWorkbenchController implements WorkbenchCapabilityContext {
             if (pad.y >= body.y + body.height) {
                 g.save(); g.translate(x, y + 10); g.rotate(Math.PI / 2);
                 g.fillText(terminal.getTerminalId(), 0, 4); g.restore();
+            } else if (pad.y <= body.y) {
+                // Upright like the bottom row, so long names do not run into each other.
+                g.save(); g.translate(x, y - 8); g.rotate(-Math.PI / 2);
+                g.fillText(terminal.getTerminalId(), 0, 4); g.restore();
             } else if (pad.x <= body.x) {
                 g.setTextAlign(Context2d.TextAlign.RIGHT); g.fillText(terminal.getTerminalId(), x - 10, y + 4);
             } else {

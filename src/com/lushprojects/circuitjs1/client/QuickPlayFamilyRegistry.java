@@ -21,6 +21,7 @@ final class QuickPlayFamilyRegistry {
     static final String DOOR_INTERLOCK = InterlockGenerator.FAMILY_ID;
     static final String PUSH_TOGGLE = ToggleLightGenerator.FAMILY_ID;
     static final String PUSH_COUNTER = ButtonCounterGenerator.FAMILY_ID;
+    static final String SEGMENT_DISPLAY = SegmentDisplayGenerator.FAMILY_ID;
     private QuickPlayFamilyRegistry() { }
 
     static Vector<String> getNormalPlayerFamilyIds() {
@@ -34,6 +35,7 @@ final class QuickPlayFamilyRegistry {
         result.add(DOOR_INTERLOCK);
         result.add(PUSH_TOGGLE);
         result.add(PUSH_COUNTER);
+        result.add(SEGMENT_DISPLAY);
         result.add(NPN_LOW_SIDE_SWITCH);
         result.add(NMOS_LOW_SIDE_SWITCH);
         result.add(RELAY_OUTPUT);
@@ -51,7 +53,7 @@ final class QuickPlayFamilyRegistry {
             PARALLEL_DUAL_INDICATOR.equals(familyId) || RC_DELAY.equals(familyId) ||
             TIMER_555.equals(familyId) || LEVEL_MONITOR.equals(familyId) ||
             DOOR_INTERLOCK.equals(familyId) || PUSH_TOGGLE.equals(familyId) ||
-            PUSH_COUNTER.equals(familyId) ||
+            PUSH_COUNTER.equals(familyId) || SEGMENT_DISPLAY.equals(familyId) ||
             NPN_LOW_SIDE_SWITCH.equals(familyId) || NMOS_LOW_SIDE_SWITCH.equals(familyId);
     }
 
@@ -78,6 +80,8 @@ final class QuickPlayFamilyRegistry {
             return new ToggleLightGenerator().generate(seed);
         if (PUSH_COUNTER.equals(familyId))
             return new ButtonCounterGenerator().generate(seed);
+        if (SEGMENT_DISPLAY.equals(familyId))
+            return new SegmentDisplayGenerator().generate(seed);
         if (NPN_LOW_SIDE_SWITCH.equals(familyId))
             return new NpnLowSideSwitchGenerator().generate(seed);
         if (NMOS_LOW_SIDE_SWITCH.equals(familyId))

@@ -51,6 +51,8 @@ final class StandardPhysicalPartRenderProviders {
             new FixedProvider(new MultiTerminalRenderer()));
         registry.register(PhysicalPackages.COUNTER_DIP_14,
             new FixedProvider(new MultiTerminalRenderer()));
+        registry.register(PhysicalPackages.SEVEN_SEGMENT_10,
+            new FixedProvider(new SevenSegmentRenderer()));
         registry.register(PhysicalPackages.RADIAL_ELECTROLYTIC_CAPACITOR,
             new FixedProvider(new ElectrolyticCapacitorRenderer()));
         registry.register(PhysicalPackages.RADIAL_CERAMIC_CAPACITOR,
@@ -916,6 +918,44 @@ final class StandardPhysicalPartRenderProviders {
         protected void drawPackageBody(Graphics graphics, PhysicalPartRenderContext context, Rectangle bounds) {
             WorkbenchVisualTheme.body(graphics, bounds, WorkbenchVisualTheme.BODY,
                 WorkbenchVisualTheme.BODY_LIGHT, false);
+        }
+    }
+
+    /** The digit is painted only from each segment's solved current; unlit bars stay dim. */
+    private static final class SevenSegmentRenderer extends MultiTerminalRenderer {
+        /** Each bar a to g as x, y, width and height on a 10 by 18 digit, in half units. */
+        private static final int[][] BARS = {
+            { 3, 0, 14, 3 }, { 17, 2, 3, 15 }, { 17, 19, 3, 15 }, { 3, 33, 14, 3 },
+            { 0, 19, 3, 15 }, { 0, 2, 3, 15 }, { 3, 16, 14, 3 } };
+
+        protected void drawPackageBody(Graphics graphics, PhysicalPartRenderContext context, Rectangle bounds) {
+            WorkbenchVisualTheme.body(graphics, bounds, "#1b1b1f", "#34343b", false);
+            double unit = bounds.height * .8 / 36;
+            double left = bounds.x + (bounds.width - 20 * unit) / 2;
+            double top = bounds.y + bounds.height * .1;
+            for (int segment = 0; segment < BARS.length; segment++) {
+                int[] bar = BARS[segment];
+                Rectangle area = new Rectangle((int) Math.round(left + bar[0] * unit),
+                    (int) Math.round(top + bar[1] * unit), Math.max(1, (int) Math.round(bar[2] * unit)),
+                    Math.max(1, (int) Math.round(bar[3] * unit)));
+                graphics.setColor("#47262a");
+                graphics.fillRect(area.x, area.y, area.width, area.height);
+                double glow = context.getSegmentGlow(segment);
+                if (glow > 0) {
+                    graphics.context.save();
+                    graphics.context.setGlobalAlpha(glow);
+                    graphics.setColor("#ff3b30");
+                    graphics.fillRect(area.x, area.y, area.width, area.height);
+                    graphics.context.restore();
+                }
+            }
+            WorkbenchVisualTheme.ellipse(graphics, left + 22 * unit, top + 33 * unit, 3 * unit, 3 * unit,
+                context.getSegmentGlow(SevenSegmentElm.SEGMENT_DP) > 0 ? "#ff3b30" : "#47262a");
+            SevenSegmentSpecification spec =
+                (SevenSegmentSpecification) context.getPart().getSpecification();
+            WorkbenchVisualTheme.marking(graphics, spec.isCommonAnode() ? "CA" : "CC",
+                new Rectangle(bounds.x, bounds.y, bounds.width / 4, bounds.height / 4),
+                Math.max(8, context.scale(12)), "#c9c9d2");
         }
     }
 

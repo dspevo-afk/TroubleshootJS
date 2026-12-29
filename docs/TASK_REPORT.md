@@ -1,23 +1,24 @@
 # Task report — current checkpoint
 
-**Date:** 2026-12-29 · **Branch:** `master` · **Task:** X09, release basics.
+**Date:** 2026-12-29 · **Branch:** `master` · **Task:** E11, seven-segment display, then the
+rest of the roadmap in order.
 The previous checkpoint is in
-[archive/2026-12-29-power-up-checkpoint.md](archive/2026-12-29-power-up-checkpoint.md).
+[archive/2026-12-29-release-basics-checkpoint.md](archive/2026-12-29-release-basics-checkpoint.md).
 
 ## Outcome
 
-A packaged download (`scripts/package.ps1`), current README, support policy, licence notices,
-corrected About text and a fix for a keyboard dead end at the board canvas. X09 stays in
-progress. Details and limits are in the [X09 record](task-evidence/X09/README.md).
+The "Digit display board" (EASY), with a new display part in both polarities. E11 is done for a
+single static digit; scanning, drivers and arrays wait for a board that uses them. Details and
+limits are in the [E11 record](task-evidence/E11/README.md). Full gate: PASS, 225 Java suites and
+the independent oracles.
 
 ## Resources
 
-- The preview server, package server, browser tab and temporary extract are gone.
-- `dist/` holds local packages and is ignored by Git.
+- The preview server is stopped.
 - Untouched: 8 stashes, `C:\tmp\tsj-audit-20261027` and 4 unmerged local branches.
 - Gmail not connected, so no completion email.
 
 ## Next action
 
-Clean-PC and screen-reader trials for X09, then E11. The owner decides whether the download is
-published and where problem reports go.
+E12's driver array board, then the rest of E12, E13, E14, E10's remaining logic parts and U10,
+U11, U12 and the later lanes. The owner saved X09's clean-PC and screen-reader trials for last.

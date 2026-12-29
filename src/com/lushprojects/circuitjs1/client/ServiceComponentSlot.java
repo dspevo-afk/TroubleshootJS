@@ -39,7 +39,9 @@ final class ServiceComponentSlot implements PhysicalMutationSlot.Docking {
             slot.getPhysicalPackage().isEquivalentTo(part.getPackage()) &&
             (!(original.hasTypedPowerRecipe() || original.getSpecification() instanceof FuseSpecification ||
                 ((PhysicalServicePart)part).hasTypedPowerRecipe() || part.getSpecification() instanceof FuseSpecification) ||
-                original.getSpecification().getSpecificationId().equals(part.getSpecification().getSpecificationId()));
+                original.getSpecification().getSpecificationId().equals(part.getSpecification().getSpecificationId()) ||
+                original.getSpecification() instanceof SevenSegmentSpecification &&
+                    part.getSpecification() instanceof SevenSegmentSpecification);
     }
     public CircuitMeasurementEndpoint getExpectedEndpoint(PhysicalPart<?> part, BoardPad pad) {
         if (!acceptsPart(part) || pad == null || !getComponentId().equals(pad.getComponentId()))

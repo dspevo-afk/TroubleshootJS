@@ -141,6 +141,13 @@ class GeneratedFaultEngine {
             componentId, familyId, seed), new ChipOutputOpenFaultEffect(chip, unit));
     }
 
+    /** E11: one segment bond, or the common bond, inside a display is open. */
+    static GeneratedFaultCandidate displayBondOpen(String id, String familyId, long seed,
+            String componentId, SevenSegmentElm display, int bond) {
+        return candidate(new GeneratedFault(id, GeneratedFaultType.DISPLAY_BOND_OPEN,
+            componentId, familyId, seed), new DisplayBondOpenFaultEffect(display, bond));
+    }
+
     /** E08: a hairline crack at a series switch where one trace joins two pads. */
     static GeneratedFaultCandidate traceCrack(String id, String familyId, long seed,
             String pathId, SwitchElm switchElement, String firstPadId, String secondPadId) {

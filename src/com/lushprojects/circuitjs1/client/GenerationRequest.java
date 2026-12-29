@@ -360,7 +360,8 @@ final class GenerationRequest {
                 LevelMonitorGenerator.routingBoard() : InterlockGenerator.FAMILY_ID.equals(leafFamily) ?
                 InterlockGenerator.routingBoard() : ToggleLightGenerator.FAMILY_ID.equals(leafFamily) ?
                 ToggleLightGenerator.routingBoard() : ButtonCounterGenerator.FAMILY_ID.equals(leafFamily) ?
-                ButtonCounterGenerator.routingBoard() : null;
+                ButtonCounterGenerator.routingBoard() : SegmentDisplayGenerator.FAMILY_ID.equals(leafFamily) ?
+                SegmentDisplayGenerator.routingBoard(prepared.request.descriptor.getRootSeed()) : null;
             routing = leafBoard != null ? ProceduralPcbLayout.begin(leafBoard,
                     prepared.request.descriptor.getRootSeed(), leafFamily) :
                 stagedConstruction != null || plan == null ? null :

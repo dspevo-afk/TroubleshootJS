@@ -45,7 +45,7 @@ final class ServiceSlotController implements PhysicalSlotMutationProvider,
         if (WorkbenchOperation.INSTALL.equals(id))
             return instance.getPhysicalBoardRuntime().isPartInstallableAt(op.getPart(), getComponentId());
         if (WorkbenchOperation.CATALOG_INSTALL.equals(id))
-            return slot.isEmpty() && capability.catalogId().equals(op.getCatalogEntryId());
+            return slot.isEmpty() && capability.catalogSpecification(op.getCatalogEntryId()) != null;
         if (slot.isEmpty() || (op.getPart() != null && op.getPart() != slot.getInstalledPart())) return false;
         if (WorkbenchOperation.REMOVE.equals(id)) return true;
         ComponentPhysicalState state = modifications.getComponentState(getComponentId());
@@ -97,22 +97,24 @@ final class ServiceSlotController implements PhysicalSlotMutationProvider,
     public boolean installNewFromCatalog(String id) { return catalog(id, true) != null; }
     private PhysicalServicePart catalog(String id, boolean install) {
         requireSafe();
-        if (!capability.catalogId().equals(id)) throw new IllegalArgumentException("Unknown service catalog entry");
+        final PhysicalSpecification specification = capability.catalogSpecification(id);
+        if (specification == null) throw new IllegalArgumentException("Unknown service catalog entry");
         if (install && !slot.isEmpty()) return null;
         final PhysicalServicePart original = capability.original();
         final Vector<CircuitElm> backing = new Vector<CircuitElm>();
         PhysicalMutationScope scope = scope(install ? "catalog" : "acquire", null, id);
         PhysicalServicePart part;
         try {
-            backing.addAll(original.hasTypedPowerRecipe() ? original.createCatalogBacking(instance.getSimulationElements()) :
+            backing.addAll(original.hasTypedPowerRecipe() ? original.createCatalogBacking(specification, instance.getSimulationElements()) :
                 ServiceableBoardConstruction.newServiceBacking(original.getPackage(), original.primary(), instance.getSimulationElements()));
             part = scope.acquire(capability.inventory(), getComponentId() + "_CATALOG_PART",
                 new PhysicalPartIdentityFactory<PhysicalServicePart>() {
                     public PhysicalServicePart create(String partId) {
-                        PhysicalServicePart part = new PhysicalServicePart(partId, original.getSpecification(),
-                            original.getSpecification() instanceof FuseSpecification ?
-                                ((FuseSpecification)original.getSpecification()).nameplate(partId) :
-                                new PhysicalNameplate(partId, capability.catalogLabel()), original.getPackage(), backing,
+                        PhysicalServicePart part = new PhysicalServicePart(partId, specification,
+                            specification instanceof FuseSpecification ?
+                                ((FuseSpecification)specification).nameplate(partId) :
+                                new PhysicalNameplate(partId, capability.catalogLabel(specification)),
+                            original.getPackage(), backing,
                             new PhysicalPartProvenance(PhysicalPartProvenance.CATALOG_ACQUIRED, partId));
                         slot.getPhysicalSlot().bindGeometryForAcquisition(part); return part;
                     }

@@ -48,7 +48,8 @@ final class PhysicalServicePart extends FixedPhysicalPart<PhysicalSpecification>
         return getSpecification() instanceof InductorSpecification || getSpecification() instanceof ZenerSpecification ||
             getSpecification() instanceof OptocouplerSpecification ||
             getSpecification() instanceof Timer555Specification ||
-            getSpecification() instanceof PoweredChipSpecification;
+            getSpecification() instanceof PoweredChipSpecification ||
+            getSpecification() instanceof SevenSegmentSpecification;
     }
     public boolean isDetachmentReady(CirSim sim, GeneratedBoardInstance owner) {
         // Loose parts have no board attachment to cut. Other service recipes retain their behavior.
@@ -85,9 +86,12 @@ final class PhysicalServicePart extends FixedPhysicalPart<PhysicalSpecification>
 
     /** Allocate one bundle, then translate its complete actual posts away from all retained graph endpoints. */
     Vector<CircuitElm> createCatalogBacking(Vector<CircuitElm> active) {
-        if (!hasTypedPowerRecipe() || active == null)
+        return createCatalogBacking(getSpecification(), active);
+    }
+    Vector<CircuitElm> createCatalogBacking(PhysicalSpecification specification, Vector<CircuitElm> active) {
+        if (!hasTypedPowerRecipe() || specification == null || active == null)
             throw new IllegalArgumentException("Missing typed power recipe or occupied graph");
-        Vector<CircuitElm> backing = createTypedBacking(getSpecification(), 48000, 48000);
+        Vector<CircuitElm> backing = createTypedBacking(specification, 48000, 48000);
         boolean complete = false;
         try {
             for (int trial = 0; trial < 8192; trial++) {
@@ -102,7 +106,7 @@ final class PhysicalServicePart extends FixedPhysicalPart<PhysicalSpecification>
                 }
                 if (free) {
                     for (CircuitElm owned : backing) if (dx != 0) owned.move(dx, 0);
-                    requireBacking(getSpecification(), getPackage(), backing);
+                    requireBacking(specification, getPackage(), backing);
                     complete = true; return backing;
                 }
             }
@@ -116,6 +120,7 @@ final class PhysicalServicePart extends FixedPhysicalPart<PhysicalSpecification>
         if (spec instanceof OptocouplerSpecification) return ((OptocouplerSpecification)spec).createBacking(x, y);
         if (spec instanceof Timer555Specification) return ((Timer555Specification)spec).createBacking(x, y);
         if (spec instanceof PoweredChipSpecification) return ((PoweredChipSpecification)spec).createBacking(x, y);
+        if (spec instanceof SevenSegmentSpecification) return ((SevenSegmentSpecification)spec).createBacking(x, y);
         throw new IllegalArgumentException("Unknown typed power service recipe");
     }
 
@@ -134,6 +139,8 @@ final class PhysicalServicePart extends FixedPhysicalPart<PhysicalSpecification>
                 pkg == PhysicalPackages.LOGIC_DIP_8 || pkg == PhysicalPackages.FLIPFLOP_DIP_8 ||
                 pkg == PhysicalPackages.COUNTER_DIP_14)
             PoweredChipSpecification.requireBacking(spec, pkg, elements);
+        else if (spec instanceof SevenSegmentSpecification || pkg == PhysicalPackages.SEVEN_SEGMENT_10)
+            SevenSegmentSpecification.requireBacking(spec, pkg, elements);
         else if (spec instanceof FuseSpecification)
             FuseSpecification.requireBacking(spec, pkg, elements);
         else if (spec instanceof FactoryLinkSpecification || pkg.getGeometry().getRaisedCrossover() != null)

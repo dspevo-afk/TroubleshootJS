@@ -21,6 +21,8 @@ final class GeneratedBoardOperationIds {
     static final String LIGHT_BUTTON_PRESS = "LIGHT_BUTTON_PRESS";
     static final String COUNT_BUTTON_PRESS = "COUNT_BUTTON_PRESS";
     static final String RESET_BUTTON_PRESS = "RESET_BUTTON_PRESS";
+    static final String DIGIT_SELECT_ONE = "DIGIT_SELECT_ONE";
+    static final String DIGIT_SELECT_SEVEN = "DIGIT_SELECT_SEVEN";
     static final String CUSTOMER_RETEST = "CUSTOMER_RETEST";
 
     private GeneratedBoardOperationIds() { }

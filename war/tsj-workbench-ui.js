@@ -243,7 +243,7 @@
     if (privateSession()) {
       append(note, 'p', 'This retained private board uses the ordinary ticket, workbench, Shop and customer retest. Normal catalog admission, HARD, new generation and replay remain unavailable.' + (sessionPersistence() ? ' Private session files require this exact qualification board.' : ' Session files remain unavailable.')); return;
     }
-    append(note, 'p', 'Eighteen board families, from a 3-part indicator to a 56-part AC-powered control board. The indicator boards are the easiest place to start.');
+    append(note, 'p', 'Nineteen board families, from a 3-part indicator to a 56-part AC-powered control board. The indicator boards are the easiest place to start.');
     append(note, 'p', 'EASY and MEDIUM boards are checked before play. HARD and PSYCHOTIC are not available yet. These boards are simulations for learning, not a guide to working on real mains equipment. Use Main menu to save or load a session file. Loading restarts dynamic state; retest the board afterward. An update may stop older session files and replay codes from working.');
     append(note, 'p', 'TroubleshootJS is free software under the GNU General Public License, version 2 or later, with no warranty. It is built on CircuitJS1 by Paul Falstad and Iain Sharp.');
   }
@@ -698,6 +698,7 @@
       LED: ['M53 45V59 M67 45V56', 'M44 41V28A16 16 0 0 1 76 28V41Z', 'M40 43H80 M51 27Q51 20 58 19'],
       NPN_TRANSISTOR: ['M49 39V58 M60 39V58 M71 39V58', 'M40 20Q60 3 80 20V39H40Z'],
       NMOS_TRANSISTOR: ['M49 43V59 M60 43V59 M71 43V59', 'M50 24V9H70V24 M43 24H77V44H43Z', 'M63 16A3 3 0 1 1 57 16A3 3 0 1 1 63 16'],
+      DISPLAY: ['M48 52V60 M60 52V60 M72 52V60 M48 4V12 M60 4V12 M72 4V12', 'M38 12H82V52H38Z', 'M52 19H68 M70 21V30 M70 34V43 M52 45H68 M50 34V43 M50 21V30 M52 32H68'],
       RELAY: ['M38 46V57 M49 46V57 M60 46V57 M71 46V57 M82 46V57', 'M31 14H89V46H31Z', 'M42 31H46C46 18 56 18 56 31C56 18 66 18 66 31C66 18 76 18 76 31H80']
     };
     if (!shapes[type]) return;

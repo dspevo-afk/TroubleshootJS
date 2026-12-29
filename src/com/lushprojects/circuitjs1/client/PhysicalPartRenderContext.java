@@ -432,6 +432,17 @@ final class PhysicalPartRenderContext {
             (double) GeneratedComponentOperationalStates.LED_GLOW_LEVELS;
     }
 
+    /** Installed display segment brightness, 0 to 1, from that segment's solved current. */
+    double getSegmentGlow(int segment) {
+        if (placement == null || !(getPart() instanceof PhysicalServicePart) ||
+                !(((PhysicalServicePart) getPart()).primary() instanceof SevenSegmentElm))
+            return 0;
+        SevenSegmentElm display = (SevenSegmentElm) ((PhysicalServicePart) getPart()).primary();
+        return GeneratedComponentOperationalStates.glowLevel(display.getSegmentCurrent(segment),
+            SevenSegmentElm.fullBrightnessCurrent()) /
+            (double) GeneratedComponentOperationalStates.LED_GLOW_LEVELS;
+    }
+
     int screenX(int value) { return loose ? renderer.screenWorkbenchXForProvider(value) : renderer.screenXForProvider(value); }
     int screenY(int value) { return loose ? renderer.screenWorkbenchYForProvider(value) : renderer.screenYForProvider(value); }
     int scale(int value) { return loose ? renderer.scaleWorkbenchIntForProvider(value) : renderer.scaleIntForProvider(value); }

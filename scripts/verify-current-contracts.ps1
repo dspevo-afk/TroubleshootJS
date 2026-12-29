@@ -689,6 +689,7 @@ final class PhysicalSpecificationDeveloperVerifier {
         $Suite -contains 'E09InterlockContractTest' -or
         $Suite -contains 'E10ToggleLightContractTest' -or
         $Suite -contains 'E10ButtonCounterContractTest' -or
+        $Suite -contains 'E11SegmentDisplayContractTest' -or
         $Suite -contains 'U09TwoChannelScopeContractTest'
     $needsE06NativeBridge = $Suite.Count -eq 0 -or $Suite -contains 'E08EveryBoardCopperContractTest' -or $Suite -contains 'U05DifficultyContractTest' -or $Suite -contains 'ControlledSourceDerivativeContractTest' -or $Suite -contains 'E06ConverterPilotContractTest' -or $Suite -contains 'E06AcceptedStateContractTest' -or
         $Suite -contains 'Rb100ElectricalPilotContractTest' -or
@@ -732,6 +733,7 @@ final class PhysicalSpecificationDeveloperVerifier {
         $Suite -contains 'E09InterlockContractTest' -or
         $Suite -contains 'E10ToggleLightContractTest' -or
         $Suite -contains 'E10ButtonCounterContractTest' -or
+        $Suite -contains 'E11SegmentDisplayContractTest' -or
         $Suite -contains 'U09TwoChannelScopeContractTest'
     $nativeLoggerShim = ''
     if ($needsQ30NativeLoggerBridge) {
@@ -1049,6 +1051,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
         @{ Name = 'E09InterlockContractTest'; Marker = 'E09 guard interlock contracts ' },
         @{ Name = 'E10ToggleLightContractTest'; Marker = 'E10 toggle light contracts ' },
         @{ Name = 'E10ButtonCounterContractTest'; Marker = 'E10 button counter contracts ' },
+        @{ Name = 'E11SegmentDisplayContractTest'; Marker = 'E11 segment display contracts ' },
         @{ Name = 'Rb56PowerStageContractTest'; Marker = 'RB56 power-stage contracts ' },
         @{ Name = 'Rb100PlanContractTest'; Marker = 'RB100 plan contracts ' },
         @{ Name = 'Rb100ElectricalPilotContractTest'; Marker = 'RB100 electrical pilot contracts ' },
@@ -1296,6 +1299,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
                 @{ Args = @('--family', 'DOOR_INTERLOCK'); Families = @('DOOR_INTERLOCK'); Budget = 180000 },
                 @{ Args = @('--family', 'PUSH_TOGGLE'); Families = @('PUSH_TOGGLE'); Budget = 180000 },
                 @{ Args = @('--family', 'PUSH_COUNTER'); Families = @('PUSH_COUNTER'); Budget = 180000 },
+                @{ Args = @('--family', 'SEGMENT_DISPLAY'); Families = @('SEGMENT_DISPLAY'); Budget = 180000 },
                 @{ Args = @('--family', 'RB30_CONTROL'); Families = @('RB30_CONTROL'); Budget = 600000 },
                 @{ Args = @('--family', 'RB56_CONTROL'); Families = @('RB56_CONTROL'); Budget = 600000 }
             )
@@ -1332,7 +1336,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
                 }
             }
             $outputs[$testClass] = [String]::Join([Environment]::NewLine, $physicalOutputs)
-            $coverage = 'PASS: physical matrix partition coverage families=18 accepted=360 exactReplays=360 smallChildBudgetMs=180000 levelMonitorChildBudgetMs=180000 doorInterlockChildBudgetMs=180000 pushToggleChildBudgetMs=180000 pushCounterChildBudgetMs=180000 mediumChildBudgetMs=600000'
+            $coverage = 'PASS: physical matrix partition coverage families=19 accepted=380 exactReplays=380 smallChildBudgetMs=180000 levelMonitorChildBudgetMs=180000 doorInterlockChildBudgetMs=180000 pushToggleChildBudgetMs=180000 pushCounterChildBudgetMs=180000 segmentDisplayChildBudgetMs=180000 mediumChildBudgetMs=600000'
             Write-Host $coverage
             $receipts.Add($coverage)
             continue
@@ -1354,7 +1358,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
             if ($familyFrames.Count -ne 1) { throw 'Missing unique procedural family catalog frame' }
             $families = @($familyFrames[0].Groups[1].Value -split ',')
             $expectedFamilies = @('LED_INDICATOR', 'DIODE_PROTECTED_INDICATOR',
-                'PARALLEL_DUAL_INDICATOR', 'RC_DELAY', 'TIMER_555', 'LEVEL_MONITOR', 'DOOR_INTERLOCK', 'PUSH_TOGGLE', 'PUSH_COUNTER', 'NPN_LOW_SIDE_SWITCH',
+                'PARALLEL_DUAL_INDICATOR', 'RC_DELAY', 'TIMER_555', 'LEVEL_MONITOR', 'DOOR_INTERLOCK', 'PUSH_TOGGLE', 'PUSH_COUNTER', 'SEGMENT_DISPLAY', 'NPN_LOW_SIDE_SWITCH',
                 'NMOS_LOW_SIDE_SWITCH', 'RELAY_OUTPUT', 'SENSOR_CONTROL',
                 'RB15_CONTROL', 'LED_INDICATOR_B', 'COMPOSED_CONTROLLED_INDICATOR',
                 'RB30_CONTROL', 'RB56_CONTROL')

@@ -21,5 +21,7 @@ enum GeneratedFaultType {
     /** E08: a hairline crack in one copper trace; repaired by a player jumper. */
     TRACE_CRACK,
     /** E09: one output stage inside a chip no longer drives; the whole chip is replaced. */
-    IC_OUTPUT_OPEN
+    IC_OUTPUT_OPEN,
+    /** E11: a failed bond inside a display; the whole display is replaced. */
+    DISPLAY_BOND_OPEN
 }

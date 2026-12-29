@@ -41,6 +41,32 @@ class ChipOutputOpenFaultEffect implements GeneratedFaultEffect {
     public CircuitElm getValueMutationTarget() { return null; }
 }
 
+/** The defect lives in the display, so it leaves the board with the removed part. */
+class DisplayBondOpenFaultEffect implements GeneratedFaultEffect {
+    private final SevenSegmentElm display;
+    private final int bond;
+
+    DisplayBondOpenFaultEffect(SevenSegmentElm display, int bond) {
+        if (display == null || bond < 0 || bond > SevenSegmentElm.COMMON)
+            throw new IllegalArgumentException("Missing display bond fault target");
+        this.display = display;
+        this.bond = bond;
+    }
+
+    public void setApplied(boolean applied) { display.setDead(bond, applied); }
+
+    public boolean isApplied() { return display.isDead(bond); }
+
+    public CircuitMeasurementEndpoint getPublicTerminal(CircuitElm backingElement, int terminal) {
+        if (backingElement != display || terminal < 0 || terminal >= display.getPostCount())
+            throw new IllegalArgumentException("Invalid faulted component terminal");
+        return new CircuitPostMeasurementEndpoint(display, terminal);
+    }
+
+    public Vector<CircuitElm> getPrivateSimulationElements() { return new Vector<CircuitElm>(); }
+    public CircuitElm getValueMutationTarget() { return null; }
+}
+
 class SwitchOpenFaultEffect implements GeneratedFaultEffect {
     private final SwitchElm switchElement;
 

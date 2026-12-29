@@ -8,7 +8,7 @@ import java.util.Vector;
 final class PlayerFamilyCatalog {
     static final String EXECUTION_DECLARATION_VERSION = "PLAYER_FAMILY_EXECUTION@1";
     private static final String[] BUILT_IN_ROUTES = {
-        "led", "diode", "parallel", "rc", "timer", "level", "interlock", "toggle", "counter", "npn", "nmos", "relay",
+        "led", "diode", "parallel", "rc", "timer", "level", "interlock", "toggle", "counter", "digit", "npn", "nmos", "relay",
         "sensor-control", "control-board", "led-trace", "controlled-indicator"
     };
     private static final RegistrationBoundary CURRENT = currentRegistration();
@@ -157,6 +157,7 @@ final class PlayerFamilyCatalog {
             if (QuickPlayFamilyRegistry.DOOR_INTERLOCK.equals(id)) return "Guard interlock board";
             if (QuickPlayFamilyRegistry.PUSH_TOGGLE.equals(id)) return "Push-button light board";
             if (QuickPlayFamilyRegistry.PUSH_COUNTER.equals(id)) return "Button counter board";
+            if (QuickPlayFamilyRegistry.SEGMENT_DISPLAY.equals(id)) return "Digit display board";
             if (QuickPlayFamilyRegistry.NPN_LOW_SIDE_SWITCH.equals(id)) return "BJT output driver";
             if (QuickPlayFamilyRegistry.NMOS_LOW_SIDE_SWITCH.equals(id)) return "MOSFET output driver";
             if (QuickPlayFamilyRegistry.RELAY_OUTPUT.equals(id)) return "Relay output board";
