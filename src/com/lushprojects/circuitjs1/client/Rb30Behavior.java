@@ -24,7 +24,10 @@ final class Rb30Behavior implements GeneratedBoardFamilyState, GeneratedActiveIn
         return recipe == Recipe.RB56 ? RB56_MAX_STEP_SECONDS : SOLVER_MAX_STEP_SECONDS;
     }
     private enum Recipe { RB30, RB56 }
-    private static final int RB56_STARTUP_UNITS = 8;
+    // A faulted board can take far longer to drain than a good one takes to start: with
+    // an open AC input the 5 V rail still reads 5 V at 200 ms. A cold healthy or repaired
+    // board is within 1% of its final readings by 100 ms, so it waits half as long.
+    private static final int RB56_FAULTED_STARTUP_UNITS = 8, RB56_CLEAN_STARTUP_UNITS = 4;
     private static final double RB56_STARTUP_UNIT_SECONDS = .050;
     private final Recipe recipe;
     private final int initialInput;
@@ -62,8 +65,8 @@ final class Rb30Behavior implements GeneratedBoardFamilyState, GeneratedActiveIn
         this.channels = new String[channels.length];
         System.arraycopy(channels, 0, this.channels, 0, channels.length);
         allInputMask = (1 << channels.length) - 1;
-        profileWorkUnits = (1 << channels.length) + 1 + startupUnits();
-        retestWorkUnits = profileWorkUnits;
+        retestWorkUnits = (1 << channels.length) + 1 + startupUnits(Profile.REPAIR);
+        profileWorkUnits = Math.max(retestWorkUnits, startupUnits(Profile.FAULTED) + 1);
         initialInput = recipe == Recipe.RB56 ? 0 : allInputMask;
         input = initialInput;
         if (channels.length == 1) {
@@ -115,7 +118,10 @@ final class Rb30Behavior implements GeneratedBoardFamilyState, GeneratedActiveIn
             }));
     }
 
-    private int startupUnits() { return recipe == Recipe.RB56 ? RB56_STARTUP_UNITS : 0; }
+    private int startupUnits(Profile profile) {
+        return recipe != Recipe.RB56 ? 0 : profile == Profile.FAULTED ?
+            RB56_FAULTED_STARTUP_UNITS : RB56_CLEAN_STARTUP_UNITS;
+    }
     private String controlReturnPad() { return recipe == Recipe.RB56 ? "U1.RETURN" : "J1.2"; }
 
     private void addInput(String id, String label, final int value) {
@@ -366,8 +372,8 @@ final class Rb30Behavior implements GeneratedBoardFamilyState, GeneratedActiveIn
         if (profile == null) throw new IllegalArgumentException("Missing temporal profile goal");
         // RB56 FAULTED has eight unchanged startup advances and one real HIGH observation.
         // Its old remaining condition/restoration slots performed only owner checks.
-        return recipe == Recipe.RB56 && profile == Profile.FAULTED ?
-            startupUnits() + 1 : profileWorkUnits;
+        return recipe != Recipe.RB56 ? profileWorkUnits :
+            profile == Profile.FAULTED ? startupUnits(profile) + 1 : retestWorkUnits;
     }
 
     public GeneratedTemporalDependency getDependency(GeneratedBoardInstance owner) {
@@ -395,11 +401,13 @@ final class Rb30Behavior implements GeneratedBoardFamilyState, GeneratedActiveIn
         values.put("rail-range-volts", "4.75..5.25");
         if (recipe == Recipe.RB56) {
             values.put("fresh-input", "LOW");
-            values.put("startup-units", Integer.toString(RB56_STARTUP_UNITS));
+            values.put("faulted-startup-units", Integer.toString(RB56_FAULTED_STARTUP_UNITS));
+            values.put("clean-startup-units", Integer.toString(RB56_CLEAN_STARTUP_UNITS));
             values.put("faulted-profile-work-units",
                 Integer.toString(requiredProfileWorkUnits(Profile.FAULTED)));
             values.put("startup-unit-seconds", Double.toString(RB56_STARTUP_UNIT_SECONDS));
-            values.put("startup-total-seconds", "0.4");
+            values.put("faulted-startup-seconds", "0.4");
+            values.put("clean-startup-seconds", "0.2");
             values.put("startup-profiles", "HEALTHY,FAULTED,REPAIR");
             values.put("rail12-target", "COUT.+-COUT.-");
             values.put("rail12-range-volts", "10.64..11.76");
@@ -426,7 +434,7 @@ final class Rb30Behavior implements GeneratedBoardFamilyState, GeneratedActiveIn
         values.put("physical-policy", MediumBoardPhysicalPolicy.identity());
         values.put("seed", Long.toString(owner.getSeed()));
         return new GeneratedTemporalDependency(recipe == Recipe.RB56 ? "RB56_CHANNEL_FUNCTION" : "RB30_CHANNEL_FUNCTION",
-            recipe == Recipe.RB56 ? 1 : 4,
+            recipe == Recipe.RB56 ? 2 : 4,
             GeneratedTemporalDependency.FRESH_GENERATED_OWNER_COLD_V1,
             "JOA.1", "JOA.2", values);
     }
@@ -642,7 +650,7 @@ final class Rb30Behavior implements GeneratedBoardFamilyState, GeneratedActiveIn
             if (complete || phase >= workUnits) return false;
             requireCurrent("unit " + phase + " before");
             if (!blocked) {
-                int conditionPhase = phase - startupUnits();
+                int conditionPhase = phase - startupUnits(profile);
                 if (conditionPhase < 0) {
                     // One answer-blind settling recipe covers cold startup, post-fault
                     // storage decay and repaired cold rails without inspecting the fault.

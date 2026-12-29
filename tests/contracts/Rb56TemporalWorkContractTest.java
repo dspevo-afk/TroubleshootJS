@@ -7,7 +7,10 @@ import java.util.Vector;
 /** One fixed normal-admitted graph's temporal pilot; not five-hypothesis D01 or player qualification. */
 public final class Rb56TemporalWorkContractTest {
     private static int assertions;
-    private static final int UNITS = 13, FAULTED_UNITS = 9;
+    // Healthy and repaired boards power up in four units, a faulted one in eight,
+    // so with two channels both kinds of profile come to nine units.
+    private static final int UNITS = 9, FAULTED_UNITS = 9;
+    private static final int CLEAN_STARTUP = 4, FAULTED_STARTUP = 8;
     private static long startedNanos;
 
     public static void main(String[] args) throws Exception {
@@ -44,14 +47,14 @@ public final class Rb56TemporalWorkContractTest {
             install(sim, owner);
             Rb30Behavior behavior = (Rb30Behavior)owner.getFamilyState();
             check(behavior.getInputs() == 0 && behavior.getProfileWorkUnits() == UNITS,
-                "fresh RB56 sensor commands are LOW and declare eight startup plus five condition/restoration units");
+                "fresh RB56 sensor commands are LOW and declare nine units for each profile kind");
             check(GeneratedRuntimeDeveloperSettlement.requiredProfileWorkUnits(behavior,
                     GeneratedTemporalBehavior.Profile.HEALTHY) == UNITS &&
                 GeneratedRuntimeDeveloperSettlement.requiredProfileWorkUnits(behavior,
                     GeneratedTemporalBehavior.Profile.FAULTED) == FAULTED_UNITS &&
                 GeneratedRuntimeDeveloperSettlement.requiredProfileWorkUnits(behavior,
                     GeneratedTemporalBehavior.Profile.REPAIR) == UNITS,
-                "goal counts retain healthy/repair thirteen and faulted nine real phases");
+                "goal counts declare nine healthy, repair and faulted phases");
             completeProfile(sim, owner, behavior, GeneratedTemporalBehavior.Profile.HEALTHY, true);
             phase(sim, "FAULT_APPLY");
             owner.getFaultBinding().setApplied(true);
@@ -65,7 +68,7 @@ public final class Rb56TemporalWorkContractTest {
             repairRelay(sim, owner, behavior, original);
             completeProfile(sim, owner, behavior, GeneratedTemporalBehavior.Profile.REPAIR, true);
             GeneratedBoardOperation operation = owner.getOperationCatalog().find(GeneratedBoardOperationIds.CUSTOMER_RETEST);
-            check(operation != null && operation.getWorkUnits(owner) == UNITS, "actual customer retest retains thirteen units");
+            check(operation != null && operation.getWorkUnits(owner) == UNITS, "actual customer retest declares nine units");
             phase(sim, "CUSTOMER_RETEST");
             GeneratedWork<GeneratedCustomerRetestResult> retest = operation.begin(sim, owner);
             runUnits(sim, retest, false);
@@ -116,7 +119,7 @@ public final class Rb56TemporalWorkContractTest {
         if (failure != null) throw new AssertionError("RB56 temporal pilot failed", failure);
         phase(sim, "COMPLETE");
         System.out.println("PASS: RB56 temporal work contracts " + assertions +
-            " assertions seed=77 packages=55 fault=RELAY_B_COIL_OPEN units=13 faultedUnits=9 scope=FIXED_TEMPORAL_PILOT_ONLY");
+            " assertions seed=77 packages=55 fault=RELAY_B_COIL_OPEN units=9 faultedUnits=9 scope=FIXED_TEMPORAL_PILOT_ONLY");
     }
 
     /** Independent literal admission expectations, read from the existing owner before mutation. */
@@ -136,14 +139,14 @@ public final class Rb56TemporalWorkContractTest {
             ((GeneratedDiagnosticServicePreparation.Provider)provider).getServicePreparationPolicy();
         check(servicePolicy != null && servicePolicy.getWorkUnits() == 30,
             "actual seed-77 service preparation declares thirty units");
-        // Five hypotheses; the customer retest is the only repaired-profile run before
-        // completion (13 units), so no separate 12 units per hypothesis.
-        check(GeneratedDiagnosticProofService.minimumWorkUnits(owner, true) == 315 &&
-            GeneratedDiagnosticProofService.requiredWorkUnits(owner, true) == 460,
-            "explicit-completion admission uses 315 minimum and 460 maximum units");
-        check(GeneratedDiagnosticProofService.minimumWorkUnits(owner, false) == 375 &&
-            GeneratedDiagnosticProofService.requiredWorkUnits(owner, false) == 520,
-            "profile-completion admission uses 375 minimum and 520 maximum units");
+        // Five hypotheses; healthy, retest and (without explicit completion) the
+        // completion profile are nine units each.
+        check(GeneratedDiagnosticProofService.minimumWorkUnits(owner, true) == 275 &&
+            GeneratedDiagnosticProofService.requiredWorkUnits(owner, true) == 420,
+            "explicit-completion admission uses 275 minimum and 420 maximum units");
+        check(GeneratedDiagnosticProofService.minimumWorkUnits(owner, false) == 315 &&
+            GeneratedDiagnosticProofService.requiredWorkUnits(owner, false) == 460,
+            "profile-completion admission uses 315 minimum and 460 maximum units");
     }
 
 
@@ -409,7 +412,7 @@ public final class Rb56TemporalWorkContractTest {
         receipt(sim, "PROFILE_FINISH_AFTER", -1, work.getWorkUnits(), "RETURNED");
         if (profile == GeneratedTemporalBehavior.Profile.FAULTED) {
             // Preserve the former four no-advance assertions as unbilled probes of a completed cursor.
-            for (int probe = 0; probe < UNITS - FAULTED_UNITS; probe++) {
+            for (int probe = 0; probe < 4; probe++) {
                 int advances = sim.advances, windowsAfterFinish = sim.windowAdvances;
                 double time = sim.t;
                 int inputs = behavior.getInputs();
@@ -431,9 +434,10 @@ public final class Rb56TemporalWorkContractTest {
             int before = sim.advances; double time = sim.t;
             boolean more = stepReceipt(sim, work, unit + 1); int advances = sim.advances - before;
             check(more == (unit < requiredUnits - 1) && advances <= 1, "one bounded solver advance per unit " + unit);
-            if (unit < 8) check(advances == 1 && Math.abs(sim.t - time - .050) <= Rb30Behavior.RB56_MAX_STEP_SECONDS + 1e-12,
+            int startup = faulted ? FAULTED_STARTUP : CLEAN_STARTUP;
+            if (unit < startup) check(advances == 1 && Math.abs(sim.t - time - .050) <= Rb30Behavior.RB56_MAX_STEP_SECONDS + 1e-12,
                 "startup unit advances its actual 50 ms, without widening the solver limit");
-            else if (unit < (faulted ? 9 : 12)) check(advances == 1 && sim.lastDuration == .030,
+            else if (unit < startup + (faulted ? 1 : 4)) check(advances == 1 && sim.lastDuration == .030,
                 "condition uses the existing 30 ms solver interval");
             check(subscriptions(sim).isEmpty() && !sim.activeMeasurementOverlay,
                 "no subscription or stimulus survives a yielded unit");
@@ -533,7 +537,7 @@ public final class Rb56TemporalWorkContractTest {
         phase(sim, "CANCELLATION");
         check(behavior.getInputs() == 3, "retest restores prior all-HIGH command");
         GeneratedWork<GeneratedRepairStatus> work = behavior.beginProfile(sim, owner, GeneratedTemporalBehavior.Profile.REPAIR);
-        for (int i = 0; i < 9; i++) check(stepReceipt(sim, work, i + 1), "cancellation pilot reaches its first completed accepted condition");
+        for (int i = 0; i < CLEAN_STARTUP + 1; i++) check(stepReceipt(sim, work, i + 1), "cancellation pilot reaches its first completed accepted condition");
         check(behavior.getInputs() == 0 && subscriptions(sim).isEmpty(), "completed LOW window leaves no subscription");
         receipt(sim, "CANCEL_BEFORE", -1, UNITS, "BEGIN"); work.cancel();
         receipt(sim, "CANCEL_AFTER", -1, UNITS, "RETURNED");
@@ -541,9 +545,9 @@ public final class Rb56TemporalWorkContractTest {
             "current-owner cancellation restores only its prior input and leaks no window");
         phase(sim, "FORCED_FAILURE_AFTER_ACCEPTED_WINDOW");
         work = behavior.beginProfile(sim, owner, GeneratedTemporalBehavior.Profile.REPAIR);
-        for (int i = 0; i < 8; i++) check(stepReceipt(sim, work, i + 1), "failure pilot completes a bounded startup unit");
+        for (int i = 0; i < CLEAN_STARTUP; i++) check(stepReceipt(sim, work, i + 1), "failure pilot completes a bounded startup unit");
         sim.failAfterAcceptedWindow = true;
-        try { stepReceipt(sim, work, 9); throw new AssertionError("Expected forced failure after an actual accepted observation"); }
+        try { stepReceipt(sim, work, CLEAN_STARTUP + 1); throw new AssertionError("Expected forced failure after an actual accepted observation"); }
         catch (InjectedFailure expected) { }
         finally { sim.failAfterAcceptedWindow = false; work.cancel(); }
         check(subscriptions(sim).isEmpty() && behavior.getInputs() == 3 && sim.stopMessage == null,
@@ -557,12 +561,12 @@ public final class Rb56TemporalWorkContractTest {
         HashMap<String, CircuitPostMeasurementEndpoint[]> harnesses =
             (HashMap<String, CircuitPostMeasurementEndpoint[]>)field.get(owner.getConnectionBindings());
         GeneratedWork<GeneratedRepairStatus> work = behavior.beginProfile(sim, owner, GeneratedTemporalBehavior.Profile.REPAIR);
-        for (int i = 0; i < 8; i++) check(stepReceipt(sim, work, i + 1), "missing-harness pilot reaches observation boundary");
+        for (int i = 0; i < CLEAN_STARTUP; i++) check(stepReceipt(sim, work, i + 1), "missing-harness pilot reaches observation boundary");
         CircuitPostMeasurementEndpoint[] saved = harnesses.put("JOB", null);
         int advances = sim.advances; double time = sim.t;
         try {
             check(!behavior.healthy(owner, 3), "null customer harness conservatively rejects live health");
-            check(stepReceipt(sim, work, 9) && sim.advances == advances && sim.t == time && subscriptions(sim).isEmpty(),
+            check(stepReceipt(sim, work, CLEAN_STARTUP + 1) && sim.advances == advances && sim.t == time && subscriptions(sim).isEmpty(),
                 "unavailable current harness neither advances a functional observation nor retains handles");
             harnesses.put("JOB", new CircuitPostMeasurementEndpoint[] {null, null});
             check(!behavior.healthy(owner, 3) && sim.t == time, "malformed null cable terminals cannot become a good reading");

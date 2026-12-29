@@ -7608,7 +7608,7 @@ The optional `GeneratedTemporalBehavior.GoalWorkUnits` contract supplies a
 validated executable count for a profile, falling back to the existing maximum.
 `Rb30Behavior` changes only RB56 FAULTED to nine units: eight existing startup
 advances and one actual HIGH observation. Healthy, repair and customer retest
-retain 11/13 units; Q30 counts remain unchanged. Settlement, diagnostic proof
+then retained 11/13 units (7/9 since 2026-12-28, with four startup advances); Q30 counts remain unchanged. Settlement, diagnostic proof
 reservation and coordinator accounting use the same goal count. The RB56
 dependency includes `faulted-profile-work-units=9`, separating old cache keys.
 Trailing bookkeeping ends after the final real guarded step; existing finish,
@@ -7700,8 +7700,13 @@ healthy catalog replacement. Hypothesis replay constructs fresh graph owners
 with the same full fault population and sealed admitted layout.
 
 The existing `Rb30Behavior` owns a finite RB56 recipe: fresh LOW commands,
-eight 50 ms startup units, every two/four sensor combination, 30 ms settling,
-and prior-input restoration for healthy/faulted/repair profiles. Its temporal
+50 ms startup units, every two/four sensor combination, 30 ms settling,
+and prior-input restoration for healthy/faulted/repair profiles. The faulted
+profile takes eight startup units (0.4 s): a board with an open AC input still
+reads 5 V on its 5 V rail at 200 ms. Healthy and repair profiles, including the
+customer retest, take four (0.2 s): a cold good board is within 1% of its final
+readings by 100 ms, and retest verdicts for wrong resistor values matched those
+at 0.4 s (measured 2026-12-28). Its temporal
 dependency records this recipe and its bounded adaptive CircuitJS
 400 us maximum/50 ps minimum for RB56. E06's full24 matrix and independent
 400/200 us assembled-graph sensitivity qualify the converter cadence; final
