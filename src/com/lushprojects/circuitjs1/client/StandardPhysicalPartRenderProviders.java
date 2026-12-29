@@ -51,6 +51,14 @@ final class StandardPhysicalPartRenderProviders {
             new FixedProvider(new MultiTerminalRenderer()));
         registry.register(PhysicalPackages.COUNTER_DIP_14,
             new FixedProvider(new MultiTerminalRenderer()));
+        registry.register(PhysicalPackages.SUPERVISOR_TO92,
+            new FixedProvider(new MultiTerminalRenderer()));
+        registry.register(PhysicalPackages.REFERENCE_TO92,
+            new FixedProvider(new MultiTerminalRenderer()));
+        registry.register(PhysicalPackages.SWITCH_DIP_8,
+            new FixedProvider(new MultiTerminalRenderer()));
+        registry.register(PhysicalPackages.DRIVER_DIP_16,
+            new FixedProvider(new MultiTerminalRenderer()));
         registry.register(PhysicalPackages.SEVEN_SEGMENT_10,
             new FixedProvider(new SevenSegmentRenderer()));
         registry.register(PhysicalPackages.RADIAL_ELECTROLYTIC_CAPACITOR,
@@ -918,6 +926,19 @@ final class StandardPhysicalPartRenderProviders {
         protected void drawPackageBody(Graphics graphics, PhysicalPartRenderContext context, Rectangle bounds) {
             WorkbenchVisualTheme.body(graphics, bounds, WorkbenchVisualTheme.BODY,
                 WorkbenchVisualTheme.BODY_LIGHT, false);
+            String marking = chipMarking(context.getPart());
+            if (marking != null)
+                WorkbenchVisualTheme.marking(graphics, marking, bounds,
+                    Math.max(7, Math.min(context.scale(20), bounds.width / 5)), "#d8d8d8");
+        }
+
+        /** The part number printed on a chip, as the shop and its nameplate already name it. */
+        private static String chipMarking(PhysicalPart<?> part) {
+            if (part == null) return null;
+            if (part.getSpecification() instanceof PoweredChipSpecification)
+                return ((PoweredChipSpecification) part.getSpecification()).marking();
+            return part.getSpecification() instanceof ServiceChipSpecification ?
+                ((ServiceChipSpecification) part.getSpecification()).marking() : null;
         }
     }
 

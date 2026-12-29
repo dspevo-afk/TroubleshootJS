@@ -49,7 +49,8 @@ final class PhysicalServicePart extends FixedPhysicalPart<PhysicalSpecification>
             getSpecification() instanceof OptocouplerSpecification ||
             getSpecification() instanceof Timer555Specification ||
             getSpecification() instanceof PoweredChipSpecification ||
-            getSpecification() instanceof SevenSegmentSpecification;
+            getSpecification() instanceof SevenSegmentSpecification ||
+            getSpecification() instanceof ServiceChipSpecification;
     }
     public boolean isDetachmentReady(CirSim sim, GeneratedBoardInstance owner) {
         // Loose parts have no board attachment to cut. Other service recipes retain their behavior.
@@ -121,6 +122,7 @@ final class PhysicalServicePart extends FixedPhysicalPart<PhysicalSpecification>
         if (spec instanceof Timer555Specification) return ((Timer555Specification)spec).createBacking(x, y);
         if (spec instanceof PoweredChipSpecification) return ((PoweredChipSpecification)spec).createBacking(x, y);
         if (spec instanceof SevenSegmentSpecification) return ((SevenSegmentSpecification)spec).createBacking(x, y);
+        if (spec instanceof ServiceChipSpecification) return ((ServiceChipSpecification)spec).createBacking(x, y);
         throw new IllegalArgumentException("Unknown typed power service recipe");
     }
 
@@ -141,6 +143,10 @@ final class PhysicalServicePart extends FixedPhysicalPart<PhysicalSpecification>
             PoweredChipSpecification.requireBacking(spec, pkg, elements);
         else if (spec instanceof SevenSegmentSpecification || pkg == PhysicalPackages.SEVEN_SEGMENT_10)
             SevenSegmentSpecification.requireBacking(spec, pkg, elements);
+        else if (spec instanceof ServiceChipSpecification || pkg == PhysicalPackages.DRIVER_DIP_16 ||
+                pkg == PhysicalPackages.SUPERVISOR_TO92 || pkg == PhysicalPackages.REFERENCE_TO92 ||
+                pkg == PhysicalPackages.SWITCH_DIP_8)
+            ServiceChipSpecification.requireBacking(spec, pkg, elements);
         else if (spec instanceof FuseSpecification)
             FuseSpecification.requireBacking(spec, pkg, elements);
         else if (spec instanceof FactoryLinkSpecification || pkg.getGeometry().getRaisedCrossover() != null)

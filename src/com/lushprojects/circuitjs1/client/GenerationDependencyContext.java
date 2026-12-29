@@ -1110,6 +1110,15 @@ final class GenerationDependencyContext {
             require(element.getClass() == SevenSegmentElm.class && tokens.size() == 8,
                 "Unaudited display dump shape");
             return modelDumpTokens(tokens, connectionGeometry) + frameValue(SevenSegmentElm.canonical());
+        case DarlingtonArrayElm.DUMP_TYPE:
+        case VoltageSupervisorElm.DUMP_TYPE:
+        case ShuntReferenceElm.DUMP_TYPE:
+        case AnalogSpdtElm.DUMP_TYPE:
+            // E12 chips: internal failures are dumped; output states are live.
+            require(element instanceof ServiceChipElm && element.getDumpType() == type && tokens.size() == 7,
+                "Unaudited service chip dump shape");
+            return modelDumpTokens(tokens, connectionGeometry) +
+                frameValue(((ServiceChipElm) element).canonical());
         case 165:
             // E07 555 timer: flags carry reset/ground-pin topology; token 6 is
             // the live OUT pin voltage (the latch state), which is restart state.

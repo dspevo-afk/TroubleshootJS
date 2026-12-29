@@ -69,7 +69,11 @@ final class InterlockScenarioCompatibility
 
     public void present(CirSim sim, GeneratedBoardInstance instance,
             GeneratedObservedBehavior observedBehavior) {
-        instance.invokeOperation(GeneratedBoardOperationIds.DOOR_CLOSED, sim);
-        instance.invokeOperation(GeneratedBoardOperationIds.GUARD_CLOSED, sim);
+        // Open the job where the customer sees it: the READY lamp's absence needs both closed.
+        boolean closed = observedBehavior == GeneratedObservedBehavior.INTERLOCK_READY_LAMP_DEAD;
+        instance.invokeOperation(closed ? GeneratedBoardOperationIds.DOOR_CLOSED :
+            GeneratedBoardOperationIds.DOOR_OPEN, sim);
+        instance.invokeOperation(closed ? GeneratedBoardOperationIds.GUARD_CLOSED :
+            GeneratedBoardOperationIds.GUARD_OPEN, sim);
     }
 }

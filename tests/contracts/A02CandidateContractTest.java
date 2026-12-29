@@ -15,10 +15,12 @@ public final class A02CandidateContractTest {
         testContractAndProofPopulationUseKeys();
         testCanonicalKeyIsRuntimeStable();
         testActualRouteRegenerationAndLayoutVersion();
-        testCurrentDiagnosticCorpus();
+        testCurrentDiagnosticCorpus(0);
         testProofPopulationDivergenceFailsClosed();
         System.out.println("PASS: A02CandidateContractTest");
     }
+
+    static final int CORPUS_PARTS = 2;
 
     private static void testPredicateCases() {
         require(!GeneratedFaultServiceabilityAdmission.isAdmitted(null),
@@ -202,7 +204,7 @@ public final class A02CandidateContractTest {
     }
 
     /** The current verifier corpus must retain every accepted seed/type case. */
-    private static void testCurrentDiagnosticCorpus() {
+    static void testCurrentDiagnosticCorpus(int part) {
         String[] expected = {
             "LED_INDICATOR/0/RESISTOR_OPEN/R1", "LED_INDICATOR/0/RESISTOR_INCORRECT_VALUE/R1",
             "LED_INDICATOR/0/LED_OPEN/LED1", "DIODE_PROTECTED_INDICATOR/0/DIODE_OPEN/D1",
@@ -251,13 +253,45 @@ public final class A02CandidateContractTest {
             "SEGMENT_DISPLAY/0/DISPLAY_BOND_OPEN/DS1/DISPLAY_DS1_SEGMENT_A_OPEN",
             "SEGMENT_DISPLAY/0/DISPLAY_BOND_OPEN/DS1/DISPLAY_DS1_SEGMENT_B_OPEN",
             "SEGMENT_DISPLAY/0/DISPLAY_BOND_OPEN/DS1/DISPLAY_DS1_SEGMENT_C_OPEN",
-            "SEGMENT_DISPLAY/0/DISPLAY_BOND_OPEN/DS1/DISPLAY_DS1_COMMON_OPEN"
+            "SEGMENT_DISPLAY/0/DISPLAY_BOND_OPEN/DS1/DISPLAY_DS1_COMMON_OPEN",
+            "LAMP_DRIVER/0/RESISTOR_OPEN/R1", "LAMP_DRIVER/0/RESISTOR_OPEN/R2",
+            "LAMP_DRIVER/0/RESISTOR_OPEN/R3", "LAMP_DRIVER/0/RESISTOR_OPEN/R4",
+            "LAMP_DRIVER/0/LED_OPEN/LED1", "LAMP_DRIVER/0/LED_OPEN/LED2",
+            "LAMP_DRIVER/0/IC_OUTPUT_OPEN/U1/DRIVER_U1_CHANNEL1_OPEN",
+            "LAMP_DRIVER/0/IC_OUTPUT_OPEN/U1/DRIVER_U1_CHANNEL2_OPEN",
+            "SUPPLY_WARNING/0/RESISTOR_OPEN/R2",
+            "SUPPLY_WARNING/0/RESISTOR_OPEN/R3",
+            "SUPPLY_WARNING/0/LED_OPEN/LED1",
+            "SUPPLY_WARNING/0/IC_INTERNAL_FAILURE/U1/WARNING_U1_NEVER_ASSERTS",
+            "SUPPLY_WARNING/0/IC_INTERNAL_FAILURE/U1/WARNING_U1_STUCK_ASSERTED",
+            "BATTERY_CHECK/0/RESISTOR_OPEN/R1",
+            "BATTERY_CHECK/0/RESISTOR_OPEN/R2",
+            "BATTERY_CHECK/0/RESISTOR_OPEN/R3",
+            "BATTERY_CHECK/0/LED_OPEN/LED1",
+            "BATTERY_CHECK/0/IC_INTERNAL_FAILURE/U1/BATTERY_U1_NEVER_CONDUCTS",
+            "BATTERY_CHECK/0/IC_INTERNAL_FAILURE/U1/BATTERY_U1_SHORTED",
+            "SIGNAL_SELECTOR/0/RESISTOR_OPEN/R1",
+            "SIGNAL_SELECTOR/0/RESISTOR_OPEN/R2",
+            "SIGNAL_SELECTOR/0/LED_OPEN/LED1",
+            "SIGNAL_SELECTOR/0/LED_OPEN/LED2",
+            "SIGNAL_SELECTOR/0/IC_INTERNAL_FAILURE/U1/SELECTOR_U1_B1_DEAD",
+            "SIGNAL_SELECTOR/0/IC_INTERNAL_FAILURE/U1/SELECTOR_U1_B2_DEAD"
         };
         try {
             java.lang.reflect.Method normal = Task41DeveloperVerifier.class
-                .getDeclaredMethod("normalRoutes");
+                .getDeclaredMethod("normalRoutes", Vector.class);
             normal.setAccessible(true);
-            Vector<?> routes = (Vector<?>) normal.invoke(null);
+            // Building every family's routes outgrew one bounded run, so the families
+            // alternate between this suite and A02CandidateCorpusContractTest.
+            Vector<String> families = new Vector<String>(), own = new Vector<String>();
+            for (String id : QuickPlayFamilyRegistry.getNormalPlayerFamilyIds()) {
+                if (families.size() % CORPUS_PARTS == part) own.add(id);
+                families.add(id);
+            }
+            for (String fixture : expected)
+                require(families.contains(fixture.substring(0, fixture.indexOf('/'))),
+                    "corpus fixture names no normal family: " + fixture);
+            Vector<?> routes = (Vector<?>) normal.invoke(null, own);
             Vector<String> actual = new Vector<String>();
             for (Object route : routes) {
                 Class<?> routeClass = route.getClass();
@@ -277,16 +311,21 @@ public final class A02CandidateContractTest {
                     // A two-unit chip has one dead-output fault per unit on the same part,
                     // and a display one open bond per segment.
                     if (fault.getType() == GeneratedFaultType.IC_OUTPUT_OPEN ||
-                            fault.getType() == GeneratedFaultType.DISPLAY_BOND_OPEN) fixture += "/" + fault.getId();
+                            fault.getType() == GeneratedFaultType.DISPLAY_BOND_OPEN ||
+                            fault.getType() == GeneratedFaultType.IC_INTERNAL_FAILURE) fixture += "/" + fault.getId();
                     require(!actual.contains(fixture), "duplicate corpus fixture: " + fixture);
                     actual.add(fixture);
                     require(key.get(route).equals(regenerated.getFaultBinding().getFault()
                         .getHypothesisKey()), "current corpus regenerated a different hypothesis");
                 } finally { dispose(regenerated); }
             }
-            require(actual.size() == expected.length, "current corpus size changed: " + actual);
+            int owned = 0;
             for (String fixture : expected)
-            require(actual.contains(fixture), "missing current corpus fixture: " + fixture);
+                if (own.contains(fixture.substring(0, fixture.indexOf('/')))) {
+                    owned++;
+                    require(actual.contains(fixture), "missing current corpus fixture: " + fixture);
+                }
+            require(actual.size() == owned, "current corpus size changed: " + actual);
         } catch (Exception failure) {
             throw new AssertionError("actual current Task41 corpus: " + failure, failure);
         }

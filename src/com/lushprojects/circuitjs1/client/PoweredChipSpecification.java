@@ -28,6 +28,15 @@ final class PoweredChipSpecification implements PhysicalSpecification {
         default: return "LM393 comparator IC";
         }
     }
+    /** The number printed on the package. */
+    String marking() {
+        switch (kind) {
+        case HC2G00_NAND: return "74HC2G00";
+        case LVC1G74_FLIPFLOP: return "74LVC1G74";
+        case HC393_COUNTER: return "74HC393";
+        default: return "LM393";
+        }
+    }
     String catalogLabel() {
         switch (kind) {
         case HC2G00_NAND: return "74HC2G00 dual NAND gate (DIP-8 adapter)";

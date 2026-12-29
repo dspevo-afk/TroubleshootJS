@@ -5894,6 +5894,45 @@ the supply (3.3 or 5 V, with 150 or 330 ohm resistors) and the polarity, which
 reverses the whole drive circuit, so routing takes the seed. Faults are R1 to R3 open,
 segment a, b or c open and the common open. Each shows one of four complaints.
 
+## E12 driver array
+
+`DarlingtonArrayElm` (dump type 426) is a seven-channel sink driver of the ULN2003
+kind in one DIP-16 package (`DRIVER_DIP_16`). Each input loads its driver with 10.5
+kohm to the emitter pin and switches its channel on above 2 V and off below 1 V on
+the previous accepted step. A channel that is on is 70 ohms from its output to the
+emitter pin, so it only sinks, needs that return and drops voltage under load. Each
+output has a solved clamp diode to COM. A dead channel is one output that no longer
+conducts; the whole array is replaced.
+
+`LAMP_DRIVER` ("Lamp driver board", EASY) feeds channels one and two from two
+off-board switches through R3 and R4 and sinks two lamps supplied through R1 and R2.
+The other five inputs are tied to ground and their outputs are unconnected: leaving
+all ten pads unconnected made twenty nets, past the supported envelope's sixteen.
+Faults are R1 to R4 open, either lamp open and either channel dead.
+
+### Small chips and their boards
+
+The E12 chips share `ServiceChipElm` (posts, a bit per internal failure, dumped) and
+`ServiceChipSpecification`, which sells and fits them. Parts of one group share a
+package: the slot accepts any of them and the shop offers each. A new chip of this
+kind is registered once in the specification and once in the package, render and
+envelope tables.
+
+- `DarlingtonArrayElm` (426), group DRIVER.
+- `VoltageSupervisorElm` (427), MCP120 kind: pulls its open-drain output low under
+  4.50 or 2.90 V, both offered; released below 1 V. No reset delay.
+- `ShuntReferenceElm` (428), TL431 kind used as a comparator: conducts while REF is
+  more than 2.495 V above its anode, with a diode-like drop of about 2 V.
+- `AnalogSpdtElm` (429), 74LVC1G3157 kind: A to B1 or B2 through 10 ohm, 1.65 to 5.5 V.
+
+`SUPPLY_WARNING`, `BATTERY_CHECK` and `SIGNAL_SELECTOR` are assembled by
+`ServiceBoardKit`, share `SweptBoardValidator`, `SweptFaultValidator`,
+`SweptRepairValidator`, `SweptScenarioCompatibility` and
+`ServiceBoardDiagnosticProvider`, and use `TwoStateLampFamilyState`: one test control
+with two positions and a judgement over the lamps. The first two turn the board's own
+supply down to three quarters. A ticket opens in the position where its complaint is
+visible.
+
 ## Task 39 — semantic player operations and customer retest
 
 Generated boards expose one family-neutral `GeneratedBoardOperationCatalog`

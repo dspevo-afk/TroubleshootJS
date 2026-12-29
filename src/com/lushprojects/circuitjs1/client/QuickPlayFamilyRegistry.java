@@ -22,6 +22,10 @@ final class QuickPlayFamilyRegistry {
     static final String PUSH_TOGGLE = ToggleLightGenerator.FAMILY_ID;
     static final String PUSH_COUNTER = ButtonCounterGenerator.FAMILY_ID;
     static final String SEGMENT_DISPLAY = SegmentDisplayGenerator.FAMILY_ID;
+    static final String LAMP_DRIVER = LampDriverGenerator.FAMILY_ID;
+    static final String SUPPLY_WARNING = SupplyWarningGenerator.FAMILY_ID;
+    static final String BATTERY_CHECK = BatteryCheckGenerator.FAMILY_ID;
+    static final String SIGNAL_SELECTOR = SignalSelectorGenerator.FAMILY_ID;
     private QuickPlayFamilyRegistry() { }
 
     static Vector<String> getNormalPlayerFamilyIds() {
@@ -36,6 +40,10 @@ final class QuickPlayFamilyRegistry {
         result.add(PUSH_TOGGLE);
         result.add(PUSH_COUNTER);
         result.add(SEGMENT_DISPLAY);
+        result.add(LAMP_DRIVER);
+        result.add(SUPPLY_WARNING);
+        result.add(BATTERY_CHECK);
+        result.add(SIGNAL_SELECTOR);
         result.add(NPN_LOW_SIDE_SWITCH);
         result.add(NMOS_LOW_SIDE_SWITCH);
         result.add(RELAY_OUTPUT);
@@ -54,6 +62,8 @@ final class QuickPlayFamilyRegistry {
             TIMER_555.equals(familyId) || LEVEL_MONITOR.equals(familyId) ||
             DOOR_INTERLOCK.equals(familyId) || PUSH_TOGGLE.equals(familyId) ||
             PUSH_COUNTER.equals(familyId) || SEGMENT_DISPLAY.equals(familyId) ||
+            LAMP_DRIVER.equals(familyId) || SUPPLY_WARNING.equals(familyId) ||
+            BATTERY_CHECK.equals(familyId) || SIGNAL_SELECTOR.equals(familyId) ||
             NPN_LOW_SIDE_SWITCH.equals(familyId) || NMOS_LOW_SIDE_SWITCH.equals(familyId);
     }
 
@@ -82,6 +92,14 @@ final class QuickPlayFamilyRegistry {
             return new ButtonCounterGenerator().generate(seed);
         if (SEGMENT_DISPLAY.equals(familyId))
             return new SegmentDisplayGenerator().generate(seed);
+        if (LAMP_DRIVER.equals(familyId))
+            return new LampDriverGenerator().generate(seed);
+        if (SUPPLY_WARNING.equals(familyId))
+            return new SupplyWarningGenerator().generate(seed);
+        if (BATTERY_CHECK.equals(familyId))
+            return new BatteryCheckGenerator().generate(seed);
+        if (SIGNAL_SELECTOR.equals(familyId))
+            return new SignalSelectorGenerator().generate(seed);
         if (NPN_LOW_SIDE_SWITCH.equals(familyId))
             return new NpnLowSideSwitchGenerator().generate(seed);
         if (NMOS_LOW_SIDE_SWITCH.equals(familyId))

@@ -148,6 +148,20 @@ class GeneratedFaultEngine {
             componentId, familyId, seed), new DisplayBondOpenFaultEffect(display, bond));
     }
 
+    /** E12: one output transistor inside a driver array no longer conducts. */
+    static GeneratedFaultCandidate arrayChannelOpen(String id, String familyId, long seed,
+            String componentId, DarlingtonArrayElm array, int channel) {
+        return candidate(new GeneratedFault(id, GeneratedFaultType.IC_OUTPUT_OPEN,
+            componentId, familyId, seed), new ServiceChipFaultEffect(array, channel));
+    }
+
+    /** E12: one of a chip's declared internal failures. */
+    static GeneratedFaultCandidate chipFailed(String id, String familyId, long seed,
+            String componentId, ServiceChipElm chip, int mode) {
+        return candidate(new GeneratedFault(id, GeneratedFaultType.IC_INTERNAL_FAILURE,
+            componentId, familyId, seed), new ServiceChipFaultEffect(chip, mode));
+    }
+
     /** E08: a hairline crack at a series switch where one trace joins two pads. */
     static GeneratedFaultCandidate traceCrack(String id, String familyId, long seed,
             String pathId, SwitchElm switchElement, String firstPadId, String secondPadId) {

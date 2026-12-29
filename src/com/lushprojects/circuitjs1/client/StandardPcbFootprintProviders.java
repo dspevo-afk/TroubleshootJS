@@ -45,6 +45,14 @@ final class StandardPcbFootprintProviders {
             new MultiTerminalProvider(14, 14));
         registry.register(PhysicalPackages.SEVEN_SEGMENT_10,
             new MultiTerminalProvider(10, 10));
+        registry.register(PhysicalPackages.DRIVER_DIP_16,
+            new MultiTerminalProvider(16, 16));
+        registry.register(PhysicalPackages.SUPERVISOR_TO92,
+            new MultiTerminalProvider(3, 3));
+        registry.register(PhysicalPackages.REFERENCE_TO92,
+            new MultiTerminalProvider(3, 3));
+        registry.register(PhysicalPackages.SWITCH_DIP_8,
+            new MultiTerminalProvider(8, 8));
         registry.register(PhysicalPackages.RADIAL_ELECTROLYTIC_CAPACITOR,
             new ElectrolyticCapacitorProvider());
         registry.register(PhysicalPackages.RADIAL_CERAMIC_CAPACITOR,

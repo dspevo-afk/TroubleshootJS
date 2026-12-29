@@ -71,6 +71,16 @@ final class PhysicalPackages {
         new String[] { "A", "K" }, false, led());
     static final PhysicalPackage TO92_NPN = fixedPackage("TO92_NPN",
         new String[] { "B", "C", "E" }, false, to92(new String[] { "B", "C", "E" }));
+    /** E12 MCP120 reset supervisor in TO-92. */
+    static final PhysicalPackage SUPERVISOR_TO92 = fixedPackage("SUPERVISOR_TO92",
+        new String[] { "RST", "VCC", "GND" }, false, to92(new String[] { "RST", "VCC", "GND" }));
+    /** E12 TL431 shunt reference in TO-92. */
+    static final PhysicalPackage REFERENCE_TO92 = fixedPackage("REFERENCE_TO92",
+        new String[] { "REF", "A", "K" }, false, to92(new String[] { "REF", "A", "K" }));
+    /** E12 74LVC1G3157 analog switch on a DIP-8 adapter. */
+    static final PhysicalPackage SWITCH_DIP_8 = fixedPackage("SWITCH_DIP_8",
+        new String[] { "B2", "GND", "B1", "NC1", "A", "NC2", "VCC", "S" },
+        false, dip8("B2", "GND", "B1", "NC1", "A", "NC2", "VCC", "S"));
     static final PhysicalPackage TO92_NMOS = fixedPackage("TO92_NMOS",
         new String[] { "G", "D", "S" }, false, to92(new String[] { "G", "D", "S" }));
     /** E05 fixture package; no manufacturing or equipment safety rating is implied. */
@@ -155,6 +165,11 @@ final class PhysicalPackages {
         "SEVEN_SEGMENT_10",
         new String[] { "E", "D", "COM1", "C", "DP", "B", "A", "COM2", "F", "G" },
         false, sevenSegment("E", "D", "COM1", "C", "DP", "B", "A", "COM2", "F", "G"));
+    /** E12 ULN2003 driver array in DIP-16, pins in the part's own order. */
+    static final PhysicalPackage DRIVER_DIP_16 = fixedPackage(
+        "DRIVER_DIP_16",
+        new String[] { "1B", "2B", "3B", "4B", "5B", "6B", "7B", "E", "COM", "7C", "6C", "5C", "4C", "3C", "2C", "1C" },
+        false, dip16("1B", "2B", "3B", "4B", "5B", "6B", "7B", "E", "COM", "7C", "6C", "5C", "4C", "3C", "2C", "1C"));
     static final PhysicalPackage TIMER_SIP_8 = fixedPackage(
         "TIMER_SIP_8",
         new String[] { "RESET", "VCC", "DIS", "THRES", "TRIG", "GND", "CTRL", "OUT" },
@@ -416,6 +431,19 @@ final class PhysicalPackages {
         }
         return geometry(320, 440, terminals, new Rectangle(15, 105, 290, 230),
             new Rectangle(8, 98, 304, 244), new Rectangle(5, 5, 310, 430));
+    }
+
+    private static PhysicalPackageGeometry dip16(String... ids) {
+        Vector<PhysicalPackageGeometry.Terminal> terminals =
+            new Vector<PhysicalPackageGeometry.Terminal>();
+        for (int i = 0; i < ids.length; i++) {
+            boolean bottom = i < 8;
+            int x = 40 + 60 * (bottom ? i : 15 - i);
+            terminals.add(terminal(ids[i], x, bottom ? 270 : 40, x, bottom ? 205 : 105,
+                x, bottom ? 232 : 78, 0, bottom ? 1 : -1, 60));
+        }
+        return geometry(500, 310, terminals, new Rectangle(15, 105, 470, 100),
+            new Rectangle(8, 98, 484, 114), new Rectangle(5, 5, 490, 300));
     }
 
     private static PhysicalPackageGeometry sip8(String... ids) {

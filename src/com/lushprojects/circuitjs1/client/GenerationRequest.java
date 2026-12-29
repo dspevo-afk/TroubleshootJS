@@ -361,7 +361,12 @@ final class GenerationRequest {
                 InterlockGenerator.routingBoard() : ToggleLightGenerator.FAMILY_ID.equals(leafFamily) ?
                 ToggleLightGenerator.routingBoard() : ButtonCounterGenerator.FAMILY_ID.equals(leafFamily) ?
                 ButtonCounterGenerator.routingBoard() : SegmentDisplayGenerator.FAMILY_ID.equals(leafFamily) ?
-                SegmentDisplayGenerator.routingBoard(prepared.request.descriptor.getRootSeed()) : null;
+                SegmentDisplayGenerator.routingBoard(prepared.request.descriptor.getRootSeed()) :
+                LampDriverGenerator.FAMILY_ID.equals(leafFamily) ? LampDriverGenerator.routingBoard() :
+                SupplyWarningGenerator.FAMILY_ID.equals(leafFamily) ? SupplyWarningGenerator.routingBoard() :
+                BatteryCheckGenerator.FAMILY_ID.equals(leafFamily) ? BatteryCheckGenerator.routingBoard() :
+                SignalSelectorGenerator.FAMILY_ID.equals(leafFamily) ?
+                SignalSelectorGenerator.routingBoard() : null;
             routing = leafBoard != null ? ProceduralPcbLayout.begin(leafBoard,
                     prepared.request.descriptor.getRootSeed(), leafFamily) :
                 stagedConstruction != null || plan == null ? null :

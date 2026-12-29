@@ -690,6 +690,8 @@ final class PhysicalSpecificationDeveloperVerifier {
         $Suite -contains 'E10ToggleLightContractTest' -or
         $Suite -contains 'E10ButtonCounterContractTest' -or
         $Suite -contains 'E11SegmentDisplayContractTest' -or
+        $Suite -contains 'E12LampDriverContractTest' -or
+        $Suite -contains 'E12InterfaceBoardsContractTest' -or
         $Suite -contains 'U09TwoChannelScopeContractTest'
     $needsE06NativeBridge = $Suite.Count -eq 0 -or $Suite -contains 'E08EveryBoardCopperContractTest' -or $Suite -contains 'U05DifficultyContractTest' -or $Suite -contains 'ControlledSourceDerivativeContractTest' -or $Suite -contains 'E06ConverterPilotContractTest' -or $Suite -contains 'E06AcceptedStateContractTest' -or
         $Suite -contains 'Rb100ElectricalPilotContractTest' -or
@@ -734,6 +736,8 @@ final class PhysicalSpecificationDeveloperVerifier {
         $Suite -contains 'E10ToggleLightContractTest' -or
         $Suite -contains 'E10ButtonCounterContractTest' -or
         $Suite -contains 'E11SegmentDisplayContractTest' -or
+        $Suite -contains 'E12LampDriverContractTest' -or
+        $Suite -contains 'E12InterfaceBoardsContractTest' -or
         $Suite -contains 'U09TwoChannelScopeContractTest'
     $nativeLoggerShim = ''
     if ($needsQ30NativeLoggerBridge) {
@@ -1020,6 +1024,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
         @{ Name = 'PcbNormalPackingCensusContractTestGroup6'; Marker = 'PCB normal packing census rb30-root-17 ' },
         @{ Name = 'PcbNormalPackingCensusContractTestGroup7'; Marker = 'PCB normal packing census rb30-root-13 ' },
         @{ Name = 'PcbNormalPackingCensusContractTestGroup8'; Marker = 'PCB normal packing census rb30-root-Long.MIN_VALUE ' },
+        @{ Name = 'PcbNormalPackingCensusContractTestGroup9'; Marker = 'PCB normal packing census e12-interface-families ' },
         @{ Name = 'Rb56NormalPackingCensusContractTest'; Marker = 'PCB normal packing census rb56-all-roots ' },
         @{ Name = 'PcbBoardDensityContractTest'; Marker = 'PCB board density contracts ' },
         @{ Name = 'Rb56ManifestContractTest'; Marker = 'RB56 manifest identities rows=30 ' },
@@ -1052,6 +1057,8 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
         @{ Name = 'E10ToggleLightContractTest'; Marker = 'E10 toggle light contracts ' },
         @{ Name = 'E10ButtonCounterContractTest'; Marker = 'E10 button counter contracts ' },
         @{ Name = 'E11SegmentDisplayContractTest'; Marker = 'E11 segment display contracts ' },
+        @{ Name = 'E12LampDriverContractTest'; Marker = 'E12 lamp driver contracts ' },
+        @{ Name = 'E12InterfaceBoardsContractTest'; Marker = 'E12 interface board contracts ' },
         @{ Name = 'Rb56PowerStageContractTest'; Marker = 'RB56 power-stage contracts ' },
         @{ Name = 'Rb100PlanContractTest'; Marker = 'RB100 plan contracts ' },
         @{ Name = 'Rb100ElectricalPilotContractTest'; Marker = 'RB100 electrical pilot contracts ' },
@@ -1128,6 +1135,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
         @{ Name = 'A03IdentityContractTest'; Marker = 'A03IdentityContractTest ' },
         @{ Name = 'A03OperationalStateRuntimeContractTest'; Marker = 'A03 operational-state runtime contracts assertions=' },
         @{ Name = 'A02CandidateContractTest'; Marker = 'A02CandidateContractTest' },
+        @{ Name = 'A02CandidateCorpusContractTest'; Marker = 'A02CandidateCorpusContractTest' },
         @{ Name = 'A02GeometryContractTest'; Marker = 'A02GeometryContractTest ' },
         @{ Name = 'P01PhysicalPoseContractTest'; Marker = 'P01 physical pose contracts ' },
         @{ Name = 'P02ConductorContractTest'; Marker = 'P02 conductor contracts ' },
@@ -1300,6 +1308,10 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
                 @{ Args = @('--family', 'PUSH_TOGGLE'); Families = @('PUSH_TOGGLE'); Budget = 180000 },
                 @{ Args = @('--family', 'PUSH_COUNTER'); Families = @('PUSH_COUNTER'); Budget = 180000 },
                 @{ Args = @('--family', 'SEGMENT_DISPLAY'); Families = @('SEGMENT_DISPLAY'); Budget = 180000 },
+                @{ Args = @('--family', 'LAMP_DRIVER'); Families = @('LAMP_DRIVER'); Budget = 180000 },
+                @{ Args = @('--family', 'SUPPLY_WARNING'); Families = @('SUPPLY_WARNING'); Budget = 180000 },
+                @{ Args = @('--family', 'BATTERY_CHECK'); Families = @('BATTERY_CHECK'); Budget = 180000 },
+                @{ Args = @('--family', 'SIGNAL_SELECTOR'); Families = @('SIGNAL_SELECTOR'); Budget = 180000 },
                 @{ Args = @('--family', 'RB30_CONTROL'); Families = @('RB30_CONTROL'); Budget = 600000 },
                 @{ Args = @('--family', 'RB56_CONTROL'); Families = @('RB56_CONTROL'); Budget = 600000 }
             )
@@ -1336,7 +1348,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
                 }
             }
             $outputs[$testClass] = [String]::Join([Environment]::NewLine, $physicalOutputs)
-            $coverage = 'PASS: physical matrix partition coverage families=19 accepted=380 exactReplays=380 smallChildBudgetMs=180000 levelMonitorChildBudgetMs=180000 doorInterlockChildBudgetMs=180000 pushToggleChildBudgetMs=180000 pushCounterChildBudgetMs=180000 segmentDisplayChildBudgetMs=180000 mediumChildBudgetMs=600000'
+            $coverage = 'PASS: physical matrix partition coverage families=23 accepted=460 exactReplays=460 smallChildBudgetMs=180000 levelMonitorChildBudgetMs=180000 doorInterlockChildBudgetMs=180000 pushToggleChildBudgetMs=180000 pushCounterChildBudgetMs=180000 segmentDisplayChildBudgetMs=180000 lampDriverChildBudgetMs=180000 e12BoardChildBudgetMs=180000 mediumChildBudgetMs=600000'
             Write-Host $coverage
             $receipts.Add($coverage)
             continue
@@ -1358,7 +1370,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
             if ($familyFrames.Count -ne 1) { throw 'Missing unique procedural family catalog frame' }
             $families = @($familyFrames[0].Groups[1].Value -split ',')
             $expectedFamilies = @('LED_INDICATOR', 'DIODE_PROTECTED_INDICATOR',
-                'PARALLEL_DUAL_INDICATOR', 'RC_DELAY', 'TIMER_555', 'LEVEL_MONITOR', 'DOOR_INTERLOCK', 'PUSH_TOGGLE', 'PUSH_COUNTER', 'SEGMENT_DISPLAY', 'NPN_LOW_SIDE_SWITCH',
+                'PARALLEL_DUAL_INDICATOR', 'RC_DELAY', 'TIMER_555', 'LEVEL_MONITOR', 'DOOR_INTERLOCK', 'PUSH_TOGGLE', 'PUSH_COUNTER', 'SEGMENT_DISPLAY', 'LAMP_DRIVER', 'SUPPLY_WARNING', 'BATTERY_CHECK', 'SIGNAL_SELECTOR', 'NPN_LOW_SIDE_SWITCH',
                 'NMOS_LOW_SIDE_SWITCH', 'RELAY_OUTPUT', 'SENSOR_CONTROL',
                 'RB15_CONTROL', 'LED_INDICATOR_B', 'COMPOSED_CONTROLLED_INDICATOR',
                 'RB30_CONTROL', 'RB56_CONTROL')

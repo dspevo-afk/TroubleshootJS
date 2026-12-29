@@ -26,6 +26,12 @@ final class ReplaceableServiceBoardCapability implements PhysicalBoardRuntimeCap
     }
     /** A display is also sold in the other polarity, which fits the footprint and stays dark. */
     PhysicalSpecification catalogSpecification(String catalogId) {
+        if (original.getSpecification() instanceof ServiceChipSpecification) {
+            for (ServiceChipSpecification spec :
+                    ((ServiceChipSpecification)original.getSpecification()).alternatives())
+                if (spec.catalogId().equals(catalogId)) return spec;
+            return null;
+        }
         if (original.getSpecification() instanceof SevenSegmentSpecification) {
             for (SevenSegmentSpecification spec : displays())
                 if (spec.catalogId().equals(catalogId)) return spec;
@@ -38,10 +44,13 @@ final class ReplaceableServiceBoardCapability implements PhysicalBoardRuntimeCap
             SevenSegmentSpecification.COMMON_CATHODE, SevenSegmentSpecification.COMMON_ANODE };
     }
     String catalogLabel(PhysicalSpecification spec) {
+        if (spec instanceof ServiceChipSpecification) return ((ServiceChipSpecification)spec).catalogLabel();
         return spec instanceof SevenSegmentSpecification ?
             ((SevenSegmentSpecification)spec).catalogLabel() : catalogLabel();
     }
     String catalogLabel() {
+        if (original.getSpecification() instanceof ServiceChipSpecification)
+            return ((ServiceChipSpecification)original.getSpecification()).catalogLabel();
         if (original.getSpecification() instanceof SevenSegmentSpecification)
             return ((SevenSegmentSpecification)original.getSpecification()).catalogLabel();
         if (original.getSpecification() instanceof InductorSpecification)
@@ -74,6 +83,8 @@ final class ReplaceableServiceBoardCapability implements PhysicalBoardRuntimeCap
             original.getSpecification() instanceof PoweredChipSpecification ?
                 ((PoweredChipSpecification)original.getSpecification()).partName() :
             original.getSpecification() instanceof SevenSegmentSpecification ? "display" :
+            original.getSpecification() instanceof ServiceChipSpecification ?
+                ((ServiceChipSpecification)original.getSpecification()).partName() :
             original.isFactoryLink() ? "factory link" : original.isConnector() ? "connector" : "fuse";
         return "Install new " + kind;
     }
@@ -82,6 +93,10 @@ final class ReplaceableServiceBoardCapability implements PhysicalBoardRuntimeCap
         Vector<WorkbenchCatalogEntry> result = new Vector<WorkbenchCatalogEntry>();
         if (original.getSpecification() instanceof SevenSegmentSpecification) {
             for (SevenSegmentSpecification spec : displays())
+                result.add(new WorkbenchCatalogEntry(spec.catalogId(), spec.catalogLabel()));
+        } else if (original.getSpecification() instanceof ServiceChipSpecification) {
+            for (ServiceChipSpecification spec :
+                    ((ServiceChipSpecification)original.getSpecification()).alternatives())
                 result.add(new WorkbenchCatalogEntry(spec.catalogId(), spec.catalogLabel()));
         } else result.add(new WorkbenchCatalogEntry(catalogId(), catalogLabel()));
         return result;

@@ -281,6 +281,10 @@ final class PcbTwoLayerRules {
             physical == PhysicalPackages.FLIPFLOP_DIP_8 ||
             physical == PhysicalPackages.COUNTER_DIP_14 ||
             physical == PhysicalPackages.SEVEN_SEGMENT_10 ||
+            physical == PhysicalPackages.DRIVER_DIP_16 ||
+            physical == PhysicalPackages.SUPERVISOR_TO92 ||
+            physical == PhysicalPackages.REFERENCE_TO92 ||
+            physical == PhysicalPackages.SWITCH_DIP_8 ||
             physical == PhysicalPackages.RADIAL_ELECTROLYTIC_CAPACITOR ||
             physical == PhysicalPackages.RADIAL_CERAMIC_CAPACITOR ||
             physical == PhysicalPackages.THROUGH_HOLE_CONNECTOR_2 ||

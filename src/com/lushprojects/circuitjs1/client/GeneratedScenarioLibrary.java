@@ -226,6 +226,61 @@ final class GeneratedScenarioLibrary {
         return new GeneratedScenarioCatalog<GeneratedObservedBehavior>(candidates);
     }
 
+    static GeneratedScenarioCatalog<GeneratedObservedBehavior> lampDriver() {
+        Vector<GeneratedScenario<GeneratedObservedBehavior>> candidates =
+            new Vector<GeneratedScenario<GeneratedObservedBehavior>>();
+        LampDriverScenarioCompatibility compatibility = new LampDriverScenarioCompatibility();
+        candidates.add(new GeneratedScenario<GeneratedObservedBehavior>("DRIVER_LAMP_A_NEVER",
+            "A_LAMP_NEVER_LIGHTS", "Lamp A never comes on, even with switch A on.",
+            GeneratedObservedBehavior.DRIVER_A_LAMP_DEAD, compatibility, compatibility));
+        candidates.add(new GeneratedScenario<GeneratedObservedBehavior>("DRIVER_LAMP_B_NEVER",
+            "B_LAMP_NEVER_LIGHTS", "Lamp B never comes on, even with switch B on.",
+            GeneratedObservedBehavior.DRIVER_B_LAMP_DEAD, compatibility, compatibility));
+        return new GeneratedScenarioCatalog<GeneratedObservedBehavior>(candidates);
+    }
+
+    static GeneratedScenarioCatalog<GeneratedObservedBehavior> supplyWarning() {
+        SweptScenarioCompatibility compatibility = new SweptScenarioCompatibility();
+        Vector<GeneratedScenario<GeneratedObservedBehavior>> candidates =
+            new Vector<GeneratedScenario<GeneratedObservedBehavior>>();
+        candidates.add(new GeneratedScenario<GeneratedObservedBehavior>("WARNING_NEVER_LIGHTS",
+            "NO_WARNING_ON_SAG", "The warning lamp stays dark even when the supply sags.",
+            GeneratedObservedBehavior.WARNING_LAMP_NEVER, compatibility, compatibility));
+        candidates.add(new GeneratedScenario<GeneratedObservedBehavior>("WARNING_ALWAYS_LIT",
+            "WARNING_WITHOUT_SAG", "The warning lamp is on even with a good supply.",
+            GeneratedObservedBehavior.WARNING_LAMP_ALWAYS, compatibility, compatibility));
+        return new GeneratedScenarioCatalog<GeneratedObservedBehavior>(candidates);
+    }
+
+    static GeneratedScenarioCatalog<GeneratedObservedBehavior> batteryCheck() {
+        SweptScenarioCompatibility compatibility = new SweptScenarioCompatibility();
+        Vector<GeneratedScenario<GeneratedObservedBehavior>> candidates =
+            new Vector<GeneratedScenario<GeneratedObservedBehavior>>();
+        candidates.add(new GeneratedScenario<GeneratedObservedBehavior>("BATTERY_OK_NEVER",
+            "OK_LAMP_NEVER_LIGHTS", "The OK lamp stays dark even with a full supply.",
+            GeneratedObservedBehavior.BATTERY_LAMP_NEVER, compatibility, compatibility));
+        candidates.add(new GeneratedScenario<GeneratedObservedBehavior>("BATTERY_OK_ALWAYS",
+            "OK_LAMP_STAYS_ON", "The OK lamp stays on when the supply runs low.",
+            GeneratedObservedBehavior.BATTERY_LAMP_ALWAYS, compatibility, compatibility));
+        return new GeneratedScenarioCatalog<GeneratedObservedBehavior>(candidates);
+    }
+
+    static GeneratedScenarioCatalog<GeneratedObservedBehavior> signalSelector() {
+        SweptScenarioCompatibility compatibility = new SweptScenarioCompatibility();
+        Vector<GeneratedScenario<GeneratedObservedBehavior>> candidates =
+            new Vector<GeneratedScenario<GeneratedObservedBehavior>>();
+        candidates.add(new GeneratedScenario<GeneratedObservedBehavior>("SELECTOR_BOTH_DARK",
+            "NEITHER_LAMP_LIGHTS", "Neither lamp lights in either switch position.",
+            GeneratedObservedBehavior.SELECTOR_BOTH_DEAD, compatibility, compatibility));
+        candidates.add(new GeneratedScenario<GeneratedObservedBehavior>("SELECTOR_LAMP_ONE_DARK",
+            "LAMP_ONE_NEVER_LIGHTS", "Lamp 1 never lights.",
+            GeneratedObservedBehavior.SELECTOR_ONE_DEAD, compatibility, compatibility));
+        candidates.add(new GeneratedScenario<GeneratedObservedBehavior>("SELECTOR_LAMP_TWO_DARK",
+            "LAMP_TWO_NEVER_LIGHTS", "Lamp 2 never lights.",
+            GeneratedObservedBehavior.SELECTOR_TWO_DEAD, compatibility, compatibility));
+        return new GeneratedScenarioCatalog<GeneratedObservedBehavior>(candidates);
+    }
+
     static GeneratedScenarioCatalog<GeneratedObservedBehavior> sensorControl() {
         Vector<GeneratedScenario<GeneratedObservedBehavior>> candidates =
             new Vector<GeneratedScenario<GeneratedObservedBehavior>>();

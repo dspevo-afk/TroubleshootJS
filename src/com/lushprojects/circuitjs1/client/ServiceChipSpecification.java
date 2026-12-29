@@ -1,0 +1,90 @@
+package com.lushprojects.circuitjs1.client;
+
+import java.util.Vector;
+
+/**
+ * The E12 chips as serviceable parts. Parts of one group share a package and
+ * pinout: any of them fits the footprint, the shop offers each, and only the right
+ * one does the board's job.
+ */
+final class ServiceChipSpecification implements PhysicalSpecification {
+    private interface Factory { ServiceChipElm create(int x, int y); }
+
+    static final ServiceChipSpecification ULN2003 = new ServiceChipSpecification("E12_ULN2003_V1",
+        "DRIVER", "ULN2003", "ULN2003", "ULN2003 driver IC", "ULN2003 seven-channel driver (DIP-16)",
+        new Factory() { public ServiceChipElm create(int x, int y) { return new DarlingtonArrayElm(x, y); } });
+    static final ServiceChipSpecification SUPERVISOR_450 = supervisor(4.5, "MCP120-450", "4.50 V");
+    static final ServiceChipSpecification SUPERVISOR_290 = supervisor(2.9, "MCP120-300", "2.90 V");
+    static final ServiceChipSpecification TL431 = new ServiceChipSpecification("E12_TL431_V1",
+        "REFERENCE", "TL431", "TL431", "TL431 reference", "TL431 adjustable shunt reference (TO-92)",
+        new Factory() { public ServiceChipElm create(int x, int y) { return new ShuntReferenceElm(x, y); } });
+    static final ServiceChipSpecification ANALOG_SPDT = new ServiceChipSpecification("E12_LVC1G3157_V1",
+        "SWITCH", "LVC1G3157", "1G3157", "74LVC1G3157 analog switch",
+        "74LVC1G3157 analog switch (DIP-8 adapter)",
+        new Factory() { public ServiceChipElm create(int x, int y) { return new AnalogSpdtElm(x, y); } });
+
+    private static ServiceChipSpecification supervisor(final double threshold, String part, String volts) {
+        return new ServiceChipSpecification("E12_" + VoltageSupervisorElm.modelFor(threshold) + "_V1",
+            "SUPERVISOR", VoltageSupervisorElm.modelFor(threshold), part, part + " supervisor",
+            part + " reset supervisor, " + volts + " (TO-92)",
+            new Factory() {
+                public ServiceChipElm create(int x, int y) {
+                    return new VoltageSupervisorElm(x, y, threshold);
+                }
+            });
+    }
+
+    private final String id, group, model, marking, partName, catalogLabel;
+    private final Factory factory;
+
+    private ServiceChipSpecification(String id, String group, String model, String marking,
+            String partName, String catalogLabel, Factory factory) {
+        this.id = id;
+        this.group = group;
+        this.model = model;
+        this.marking = marking;
+        this.partName = partName;
+        this.catalogLabel = catalogLabel;
+        this.factory = factory;
+    }
+
+    public String getSpecificationId() { return id; }
+    public Vector<PhysicalRating> getRatings() { return new Vector<PhysicalRating>(); }
+
+    String catalogId() { return id + "_STANDARD"; }
+    String marking() { return marking; }
+    String partName() { return partName; }
+    String catalogLabel() { return catalogLabel; }
+
+    boolean fitsWith(ServiceChipSpecification other) { return group.equals(other.group); }
+
+    /** Every part of this group, in the order the shop lists them. */
+    Vector<ServiceChipSpecification> alternatives() {
+        Vector<ServiceChipSpecification> result = new Vector<ServiceChipSpecification>();
+        for (ServiceChipSpecification spec : new ServiceChipSpecification[] {
+                ULN2003, SUPERVISOR_450, SUPERVISOR_290, TL431, ANALOG_SPDT })
+            if (fitsWith(spec)) result.add(spec);
+        return result;
+    }
+
+    PhysicalPackage physicalPackage() {
+        if ("DRIVER".equals(group)) return PhysicalPackages.DRIVER_DIP_16;
+        if ("SUPERVISOR".equals(group)) return PhysicalPackages.SUPERVISOR_TO92;
+        if ("REFERENCE".equals(group)) return PhysicalPackages.REFERENCE_TO92;
+        return PhysicalPackages.SWITCH_DIP_8;
+    }
+
+    Vector<CircuitElm> createBacking(int x, int y) {
+        Vector<CircuitElm> elements = new Vector<CircuitElm>();
+        elements.add(factory.create(x, y));
+        return elements;
+    }
+
+    static void requireBacking(PhysicalSpecification spec, PhysicalPackage pkg, Vector<CircuitElm> elements) {
+        if (!(spec instanceof ServiceChipSpecification) ||
+                pkg != ((ServiceChipSpecification) spec).physicalPackage() || elements == null ||
+                elements.size() != 1 || !(elements.get(0) instanceof ServiceChipElm) ||
+                !((ServiceChipElm) elements.get(0)).model().equals(((ServiceChipSpecification) spec).model))
+            throw new IllegalArgumentException("Chip requires its declared single backing");
+    }
+}

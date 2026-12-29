@@ -737,8 +737,13 @@ final class Task41DeveloperVerifier {
     }
 
     private static Vector<Route> normalRoutes() {
+        return normalRoutes(QuickPlayFamilyRegistry.getNormalPlayerFamilyIds());
+    }
+
+    /** The routes of the given families, so a bounded run can cover one part of the catalog. */
+    private static Vector<Route> normalRoutes(Vector<String> familyIds) {
         Vector<Route> routes = new Vector<Route>();
-        for (String familyId : QuickPlayFamilyRegistry.getNormalPlayerFamilyIds()) {
+        for (String familyId : familyIds) {
             if (isControlledIndicatorFamily(familyId)) continue;
             GeneratedBoardInstance representative = QuickPlayFamilyRegistry.generate(familyId, 0);
             // Most faults of a family share a fixture seed, and building a board routes it,

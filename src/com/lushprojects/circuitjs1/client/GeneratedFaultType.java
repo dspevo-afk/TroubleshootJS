@@ -23,5 +23,7 @@ enum GeneratedFaultType {
     /** E09: one output stage inside a chip no longer drives; the whole chip is replaced. */
     IC_OUTPUT_OPEN,
     /** E11: a failed bond inside a display; the whole display is replaced. */
-    DISPLAY_BOND_OPEN
+    DISPLAY_BOND_OPEN,
+    /** E12: a failure inside a chip other than an open output; the chip is replaced. */
+    IC_INTERNAL_FAILURE
 }

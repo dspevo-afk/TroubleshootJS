@@ -72,13 +72,15 @@ final class GeneratedFaultServiceabilityCatalog {
         case NMOS_DS_SHORT:
         case IC_OUTPUT_OPEN:
         case DISPLAY_BOND_OPEN:
+        case IC_INTERNAL_FAILURE:
             return serviceable(GeneratedFaultLocus.componentInternal(componentId),
                 fault.getType() == GeneratedFaultType.TRANSISTOR_CE_OPEN ||
                 fault.getType() == GeneratedFaultType.TRANSISTOR_CE_SHORT ||
                 fault.getType() == GeneratedFaultType.NMOS_DS_OPEN ||
                 fault.getType() == GeneratedFaultType.NMOS_DS_SHORT ||
                 fault.getType() == GeneratedFaultType.IC_OUTPUT_OPEN ||
-                fault.getType() == GeneratedFaultType.DISPLAY_BOND_OPEN ?
+                fault.getType() == GeneratedFaultType.DISPLAY_BOND_OPEN ||
+                fault.getType() == GeneratedFaultType.IC_INTERNAL_FAILURE ?
                     OBSERVE_PUBLIC : OBSERVE_COMPONENT,
                 ISOLATE_REMOVE, REPAIR_REPLACE);
         default:

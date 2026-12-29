@@ -23,6 +23,14 @@ final class GeneratedBoardOperationIds {
     static final String RESET_BUTTON_PRESS = "RESET_BUTTON_PRESS";
     static final String DIGIT_SELECT_ONE = "DIGIT_SELECT_ONE";
     static final String DIGIT_SELECT_SEVEN = "DIGIT_SELECT_SEVEN";
+    static final String SWITCH_A_ON = "SWITCH_A_ON";
+    static final String SWITCH_A_OFF = "SWITCH_A_OFF";
+    static final String SWITCH_B_ON = "SWITCH_B_ON";
+    static final String SWITCH_B_OFF = "SWITCH_B_OFF";
+    static final String SUPPLY_NORMAL = "SUPPLY_NORMAL";
+    static final String SUPPLY_SAGGED = "SUPPLY_SAGGED";
+    static final String SELECT_LAMP_ONE = "SELECT_LAMP_ONE";
+    static final String SELECT_LAMP_TWO = "SELECT_LAMP_TWO";
     static final String CUSTOMER_RETEST = "CUSTOMER_RETEST";
 
     private GeneratedBoardOperationIds() { }
