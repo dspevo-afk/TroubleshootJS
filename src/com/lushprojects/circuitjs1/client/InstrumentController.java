@@ -834,12 +834,15 @@ class InstrumentController {
 
     SeriesMeterShunt seriesMeterForStrategy() { return sim.seriesMeter; }
 
+    LogicProbe logicProbeForStrategy() { return sim.logicProbe; }
+
     /**
-     * Takes the meter out of the circuit: left across an open part, its 1 ohm shunt
-     * would stand in for that part, so nothing is judged while it is connected.
+     * Takes the mA range or the logic probe out of the circuit: left across an open
+     * part either would stand in for it, so nothing is judged while one is connected.
      */
-    void removeSeriesMeter() {
-        if (activeStrategy instanceof DcCurrentInstrumentMode) {
+    void removeInsertedInstrument() {
+        if (activeStrategy instanceof DcCurrentInstrumentMode ||
+                activeStrategy instanceof LogicProbeInstrumentMode) {
             setActiveMode("NONE", true);
             updateReading();
         }

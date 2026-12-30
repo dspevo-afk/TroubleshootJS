@@ -42,7 +42,7 @@ HARD and PSYCHOTIC are listed but not available.
 
 On the bench:
 
-- multimeter: DC and AC volts, DC milliamps in series, resistance, continuity and diode test;
+- multimeter: DC and AC volts, DC milliamps in series, resistance, continuity, diode test and a logic probe;
 - two-channel oscilloscope;
 - bench supplies with current limits;
 - lift a lead, remove a part, buy a replacement and install it;

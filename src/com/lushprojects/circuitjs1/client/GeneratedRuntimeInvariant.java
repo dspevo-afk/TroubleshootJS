@@ -34,6 +34,7 @@ final class GeneratedRuntimeInvariant {
         requireUniqueElements(activeElements, "active generated elements");
         for (CircuitElm element : activeElements)
             require(element instanceof ScopeInputLoads.Load || element instanceof SeriesMeterShunt.Shunt ||
+                    element instanceof LogicProbe.Input ||
                     containsIdentity(canonical, element),
                 "Active graph contains a foreign generated element");
 

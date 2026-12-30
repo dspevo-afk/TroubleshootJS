@@ -311,7 +311,7 @@ class GeneratedChallengeController {
     GeneratedWork<GeneratedCustomerRetestResult> beginCustomerRetest() {
         // A meter wired into the board is not part of the repair being judged.
         if (isCurrentOwner() && sim.instrumentController != null)
-            sim.instrumentController.removeSeriesMeter();
+            sim.instrumentController.removeInsertedInstrument();
         if (!isCurrentOwner() || state != GeneratedChallengeState.READY ||
                 !sim.isGeneratedRuntimeSettled())
             return GeneratedWork.value(GeneratedCustomerRetestSupport.failure());

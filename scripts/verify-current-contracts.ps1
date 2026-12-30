@@ -694,6 +694,7 @@ final class PhysicalSpecificationDeveloperVerifier {
         $Suite -contains 'E12InterfaceBoardsContractTest' -or
         $Suite -contains 'E14MotorDriveContractTest' -or
         $Suite -contains 'U12CurrentMeterContractTest' -or
+        $Suite -contains 'U10LogicProbeContractTest' -or
         $Suite -contains 'E10SequentialBoardsContractTest' -or
         $Suite -contains 'E10JkControlContractTest' -or
         $Suite -contains 'U09TwoChannelScopeContractTest'
@@ -744,6 +745,7 @@ final class PhysicalSpecificationDeveloperVerifier {
         $Suite -contains 'E12InterfaceBoardsContractTest' -or
         $Suite -contains 'E14MotorDriveContractTest' -or
         $Suite -contains 'U12CurrentMeterContractTest' -or
+        $Suite -contains 'U10LogicProbeContractTest' -or
         $Suite -contains 'E10SequentialBoardsContractTest' -or
         $Suite -contains 'E10JkControlContractTest' -or
         $Suite -contains 'U09TwoChannelScopeContractTest'
@@ -1069,6 +1071,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
         @{ Name = 'E12InterfaceBoardsContractTest'; Marker = 'E12 interface board contracts ' },
         @{ Name = 'E14MotorDriveContractTest'; Marker = 'E14 motor drive contracts ' },
         @{ Name = 'U12CurrentMeterContractTest'; Marker = 'U12 current meter contracts ' },
+        @{ Name = 'U10LogicProbeContractTest'; Marker = 'U10 logic probe contracts ' },
         @{ Name = 'E10SequentialBoardsContractTest'; Marker = 'E10 sequential board contracts ' },
         @{ Name = 'E10JkControlContractTest'; Marker = 'E10 JK control contracts ' },
         @{ Name = 'Rb56PowerStageContractTest'; Marker = 'RB56 power-stage contracts ' },

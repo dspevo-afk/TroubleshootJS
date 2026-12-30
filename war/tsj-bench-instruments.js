@@ -4,9 +4,9 @@
   var panel, grip, dial, note, observer, latest, scene = null, state = null;
   // A board owns its placement; menu/retest/flip refreshes do not reset it.
   var placements = new WeakMap();
-  var modes = ['NONE', 'DC_VOLTAGE', 'AC_VOLTAGE', 'RESISTANCE', 'CONTINUITY', 'DIODE', 'DC_CURRENT', 'SCOPE'];
-  var names = ['Off', 'DC voltage', 'AC voltage RMS', 'Resistance', 'Continuity', 'Diode test', 'DC current', 'Oscilloscope'];
-  var angles = [-150, -55, 0, 55, -120, 120, 90, 180];
+  var modes = ['NONE', 'DC_VOLTAGE', 'AC_VOLTAGE', 'RESISTANCE', 'CONTINUITY', 'DIODE', 'DC_CURRENT', 'LOGIC', 'SCOPE'];
+  var names = ['Off', 'DC voltage', 'AC voltage RMS', 'Resistance', 'Continuity', 'Diode test', 'DC current', 'Logic probe', 'Oscilloscope'];
+  var angles = [-150, -55, 0, 55, -120, 120, 90, -90, 180];
   function add(parent, tag, text, cls) {
     var node = document.createElement(tag); node.textContent = text || '';
     if (cls) node.className = cls; parent.appendChild(node); return node;
@@ -176,7 +176,7 @@
     control(cell, 'OFF', 'Turn multimeter off', function () { select(0); }, 'tsj-meter-off');
     var future = add(cell, 'div', '', 'tsj-meter-future');
     [['V~','AC voltage RMS', 'AC_VOLTAGE'], ['A','Current'], ['mA','DC current in milliamps', 'DC_CURRENT'], ['µA','Microamps'],
-      ['CAP','Capacitance'], ['Hz','Oscilloscope / frequency', 'SCOPE'], ['%','Duty cycle'], ['°C/°F','Temperature']].forEach(function (item) {
+      ['CAP','Capacitance'], ['Hz','Oscilloscope / frequency', 'SCOPE'], ['%','Duty cycle'], ['LOGIC','Logic probe: black on ground, red on a logic point', 'LOGIC']].forEach(function (item) {
       var b = control(future, item[0], item[1] + (item[2] ? '' : ' / not implemented'),
         item[2] ? function () { selectMode(item[2]); } : null, 'tsj-meter-placeholder');
       b.disabled = !item[2];

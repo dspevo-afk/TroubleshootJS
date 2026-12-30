@@ -8724,3 +8724,11 @@ a chip's memory restarts on load.
 
 The candidate-fixture corpus test now routes each family's fixture board once and
 offers that layout for its faults, as the player's own proof does.
+
+## U10 logic probe
+
+`LogicProbe` places one element in the solver graph from the red to the black probe: 1
+megohm biased to half the board's highest marked DC supply. It is out of the graph on an
+unpowered board, when another mode is selected and before a customer retest, and the
+generated-board graph audit admits it beside the scope loads and the mA shunt. State
+changes are read in `stepFinished`; only the two-second PULSE hold uses the wall clock.

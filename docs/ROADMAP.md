@@ -28,14 +28,14 @@ customer retest. Sessions can be saved and restored.
 
 ## Milestone status
 
-51 complete · 2 in progress · 1 parked · 19 unstarted.
+52 complete · 2 in progress · 1 parked · 18 unstarted.
 
 | Lane | Complete | In progress / parked | Unstarted |
 |---|---|---|---|
 | Baseline | T49, N00, R00 | | |
 | Architecture (A) | A01–A11 | | |
 | Physical board (P) | P01–P09 | | |
-| Workbench and instruments (U) | U01–U09, U12 | | U10, U11 |
+| Workbench and instruments (U) | U01–U10, U12 | | U11 |
 | Electrical content (E) | E01–E12 | E14 (in progress) | E13 |
 | Diagnostics (D) | D01 | | |
 | Board-scale qualification (Q) | Q15, Q30, Q60 | Q100 (parked) | |
@@ -111,8 +111,7 @@ Suggested order. Each needs its own authorization.
    support policy, licence notices and a keyboard fix
    ([record](task-evidence/X09/README.md)).
 3. **New content:** E13, AC switching. E14's discrete H-bridge is left, and
-   E11's scanning, driver and array parts wait for a board that uses them; so does U10
-   (logic probe).
+   E11's scanning, driver and array parts wait for a board that uses them.
 4. **Later lanes** enter through content that consumes them: E12–E14, U11–U12,
    MCU-1/2, IMPORT-1 – IMPORT-5 and the other X milestones.
 
