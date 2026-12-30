@@ -1,0 +1,192 @@
+package com.lushprojects.circuitjs1.client;
+
+import java.util.HashMap;
+import java.util.Vector;
+
+/**
+ * A read circuit plus what its author says about it: which resistors are loads off the
+ * board, and what each output should do in each switch position. Roles that the drawing
+ * settles are taken from it; anything it does not settle must be said here, and is never
+ * guessed from a measurement.
+ */
+final class ImportedDesign {
+    static final int MAX_RESISTORS = 8, MAX_LEDS = 3, MAX_SWITCHES = 2, MAX_LOADS = 2,
+        MAX_OFF_BOARD = 3, MAX_NETS = 16, MAX_NET_DEGREE = 9;
+
+    final ImportedCircuit circuit;
+    final double volts;
+    final Vector<ImportedCircuit.Element> resistors = new Vector<ImportedCircuit.Element>(),
+        loads = new Vector<ImportedCircuit.Element>(), leds = new Vector<ImportedCircuit.Element>(),
+        switches = new Vector<ImportedCircuit.Element>();
+    private final ImportedCircuit.Element supply;
+    /** VCC, GND, then N1 upward, indexed by the circuit's net numbers. */
+    private final String[] netNames;
+    private boolean[][] expected;
+
+    private ImportedDesign(ImportedCircuit circuit, String loadIds) {
+        this.circuit = circuit;
+        if (!circuit.problems().isEmpty()) throw invalid(circuit.problems().get(0));
+        Vector<ImportedCircuit.Element> sources = circuit.ofKind(ImportedCircuit.Kind.SUPPLY);
+        sources.addAll(circuit.ofKind(ImportedCircuit.Kind.RAIL));
+        if (sources.size() != 1)
+            throw invalid(sources.isEmpty() ? "Add one DC voltage source to power the board" :
+                "Only one DC source can supply an imported board");
+        supply = sources.get(0);
+        volts = supply.value;
+
+        Vector<ImportedCircuit.Element> grounds = circuit.ofKind(ImportedCircuit.Kind.GROUND);
+        boolean rail = supply.kind == ImportedCircuit.Kind.RAIL;
+        if (rail && (grounds.isEmpty() || volts < 0))
+            throw invalid("A supply rail needs a ground symbol and a positive voltage");
+        int positive = rail ? supply.nets[0] : supply.nets[1];
+        int negative = rail ? grounds.get(0).nets[0] : supply.nets[0];
+        if (positive == negative) throw invalid("The supply is shorted");
+        if (!grounds.isEmpty() && grounds.get(0).nets[0] != negative)
+            throw invalid("Put the ground symbol on the supply's negative side");
+
+        HashMap<String, Boolean> asLoad = new HashMap<String, Boolean>();
+        for (String id : loadIds == null ? new String[0] : loadIds.split(",")) {
+            if (id.length() == 0) continue;
+            ImportedCircuit.Element element = circuit.element(id);
+            if (element == null || element.kind != ImportedCircuit.Kind.RESISTOR)
+                throw invalid("Only a resistor can be marked as an outside load");
+            asLoad.put(id, Boolean.TRUE);
+        }
+        for (ImportedCircuit.Element element : circuit.ofKind(ImportedCircuit.Kind.RESISTOR))
+            (asLoad.containsKey(element.id) ? loads : resistors).add(element);
+        leds.addAll(circuit.ofKind(ImportedCircuit.Kind.LED));
+        switches.addAll(circuit.ofKind(ImportedCircuit.Kind.SWITCH));
+        limit(resistors.size(), MAX_RESISTORS, "resistors on the board");
+        limit(leds.size(), MAX_LEDS, "LEDs");
+        limit(switches.size(), MAX_SWITCHES, "switches");
+        limit(loads.size(), MAX_LOADS, "outside loads");
+        limit(switches.size() + loads.size(), MAX_OFF_BOARD, "switches and outside loads together");
+        if (leds.isEmpty() && loads.isEmpty())
+            throw invalid("The circuit has no output: add an LED, or mark a resistor as an outside load");
+        if (resistors.size() + leds.size() == 0) throw invalid("The board would have no parts to fail");
+
+        netNames = new String[circuit.netCount()];
+        int[] degree = new int[circuit.netCount()];
+        degree[positive]++; degree[negative]++;
+        Vector<ImportedCircuit.Element> parts = new Vector<ImportedCircuit.Element>();
+        parts.addAll(switches); parts.addAll(loads); parts.addAll(resistors); parts.addAll(leds);
+        for (ImportedCircuit.Element part : parts) {
+            if (part.nets[0] == part.nets[1]) throw invalid(part.id + " is shorted by a wire");
+            degree[part.nets[0]]++; degree[part.nets[1]]++;
+        }
+        netNames[positive] = "VCC";
+        netNames[negative] = "GND";
+        int next = 1;
+        for (ImportedCircuit.Element part : parts)
+            for (int net : part.nets)
+                if (netNames[net] == null) netNames[net] = "N" + next++;
+        for (int net = 0; net < degree.length; net++) {
+            if (degree[net] == 1) throw invalid(netNames[net] == null || net == positive || net == negative ?
+                "The supply is not connected to anything" : "Something in the circuit has a loose end");
+            if (degree[net] > MAX_NET_DEGREE) throw invalid("Too many parts meet at one point");
+        }
+        if (next + 1 > MAX_NETS) throw invalid("The circuit has too many separate connections");
+    }
+
+    static ImportedDesign of(ImportedCircuit circuit, String loadIds) {
+        return new ImportedDesign(circuit, loadIds);
+    }
+
+    private static void limit(int count, int most, String what) {
+        if (count > most) throw invalid("An imported board takes at most " + most + " " + what);
+    }
+
+    private static IllegalArgumentException invalid(String message) {
+        return new IllegalArgumentException(message);
+    }
+
+    String net(ImportedCircuit.Element element, int post) { return netNames[element.nets[post]]; }
+
+    /** The signal nets, without VCC and GND. */
+    Vector<String> innerNets() {
+        Vector<String> result = new Vector<String>();
+        for (int i = 1; ; i++) {
+            boolean found = false;
+            for (String name : netNames)
+                if (("N" + i).equals(name)) found = true;
+            if (!found) return result;
+            result.add("N" + i);
+        }
+    }
+
+    /** LEDs first, then outside loads. */
+    Vector<ImportedCircuit.Element> outputs() {
+        Vector<ImportedCircuit.Element> result = new Vector<ImportedCircuit.Element>(leds);
+        result.addAll(loads);
+        return result;
+    }
+
+    int stateCount() { return 1 << switches.size(); }
+
+    /** State 0 is the circuit as drawn; each bit flips one switch. */
+    boolean closed(int state, int index) {
+        return switches.get(index).closed ^ (((state >> index) & 1) != 0);
+    }
+
+    String stateLabel(int state) {
+        StringBuilder result = new StringBuilder();
+        for (int i = 0; i < switches.size(); i++)
+            result.append(i == 0 ? "" : ", ").append(switches.get(i).id)
+                .append(closed(state, i) ? " closed" : " open");
+        return result.toString();
+    }
+
+    /** The connector an off-board switch or load plugs into. J1 is the supply. */
+    String connector(ImportedCircuit.Element element) {
+        int at = switches.indexOf(element);
+        if (at >= 0) return "J" + (2 + at);
+        at = loads.indexOf(element);
+        if (at < 0) throw invalid("Not an off-board part: " + element.id);
+        return "J" + (2 + switches.size() + at);
+    }
+
+    /** How the player is told about an output. */
+    String outputName(ImportedCircuit.Element output) {
+        return output.kind == ImportedCircuit.Kind.LED ? output.id : "the load on " + connector(output);
+    }
+
+    /** One group of 0 and 1 for each state, groups separated by slashes, outputs in order. */
+    void expect(String text) {
+        String[] states = text == null ? new String[0] : text.split("/", -1);
+        int outputs = outputs().size();
+        if (states.length != stateCount())
+            throw invalid("Say what every output should do in every switch position");
+        boolean[][] result = new boolean[stateCount()][outputs];
+        boolean anything = false;
+        for (int state = 0; state < states.length; state++) {
+            if (states[state].length() != outputs)
+                throw invalid("Say what every output should do in every switch position");
+            for (int output = 0; output < outputs; output++) {
+                char bit = states[state].charAt(output);
+                if (bit != '0' && bit != '1') throw invalid("An output is either on or off");
+                result[state][output] = bit == '1';
+                anything |= result[state][output];
+            }
+        }
+        if (!anything) throw invalid("At least one output must come on somewhere");
+        expected = result;
+    }
+
+    boolean expected(int state, int output) {
+        if (expected == null) throw new IllegalStateException("The expected behavior was not declared");
+        return expected[state][output];
+    }
+
+    /** Names this source text and these declarations, so nothing is reused across designs. */
+    String identity() {
+        StringBuilder text = new StringBuilder(circuit.source()).append("|loads=");
+        for (ImportedCircuit.Element load : loads) text.append(load.id).append(',');
+        text.append("|expect=");
+        for (int state = 0; state < stateCount(); state++)
+            for (int output = 0; output < outputs().size(); output++)
+                text.append(expected(state, output) ? '1' : '0');
+        long hash = 0xcbf29ce484222325L;
+        for (int i = 0; i < text.length(); i++) hash = (hash ^ text.charAt(i)) * 0x100000001b3L;
+        return "imported-circuit@1;chars=" + text.length() + ";fnv1a=" + Long.toHexString(hash);
+    }
+}

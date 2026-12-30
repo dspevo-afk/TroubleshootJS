@@ -6,6 +6,20 @@
   var auxiliary = '', renderedKey = '', lease = null, returnFocus = null, auxiliaryFocus = null;
   // What the player last chose in the job form; the menu is rebuilt after each board.
   var menuDraft = { profile: '', family: '', seed: '0', exactOpen: false };
+  // The pasted circuit and what its author says about it, kept while the menu is rebuilt.
+  var importDraft = { open: false, text: '', loads: [], expect: {} };
+  var sampleCircuit = [
+    '$ 1 0.000005 10.2 50 5 43 5e-11',
+    'v 96 256 96 96 0 0 40 9 0 0 0.5',
+    's 96 96 192 96 0 0 false',
+    'w 192 96 288 96 0',
+    'r 288 96 288 160 0 1000',
+    '162 288 160 288 256 2 default-led 1 0 0 0.01',
+    'r 192 96 192 256 0 470',
+    'w 96 256 192 256 0',
+    'w 192 256 288 256 0',
+    'g 96 256 96 288 0'
+  ].join('\n');
   var savedContent = null, savedStart = null;
   var background = [], controls = {}, shopRows = [], shopCategories = [], shopSignature = '', shopCategory = '';
   var localMessage = '', settingsNotice = '', serial = 0, progressTimer = null;
@@ -230,12 +244,106 @@
       readOnly(parent, 'Interpretation / build', snapshot.epoch + ' / ' + snapshot.build); return;
     }
     var details = append(parent, 'details', undefined, 'tsj-product-identity');
+    if (snapshot.imported === true) {
+      append(details, 'summary', 'About this imported board');
+      append(details, 'p', 'This board comes from your own circuit text, so it has no replay code. Keep the text to make it again.');
+      readOnly(details, 'Interpretation / build', snapshot.epoch + ' / ' + snapshot.build);
+      problemReport(details);
+      return;
+    }
     append(details, 'summary', 'Share pristine challenge');
     append(details, 'p', 'Share this replay code to reconstruct the initial challenge. Repairs and tray contents are not included. Only the current replay format is supported.');
     readOnly(details, 'Pristine challenge replay', snapshot.replay);
     readOnly(details, 'Interpretation / build', snapshot.epoch + ' / ' + snapshot.build);
     append(details, 'p', 'You can select and copy this information for a bug report. Nothing is sent automatically.');
     problemReport(details);
+  }
+  function importForm(parent, token) {
+    var details = append(parent, 'details', undefined, 'tsj-product-replay-disclosure tsj-product-import');
+    details.open = importDraft.open;
+    listen(details, 'toggle', function () { importDraft.open = details.open; });
+    append(details, 'summary', 'Import a circuit');
+    var form = append(details, 'div', undefined, 'tsj-product-form');
+    append(form, 'h3', 'Turn your circuit into a repair job');
+    append(form, 'p', 'Takes a CircuitJS circuit made of one DC source, resistors, default LEDs, up to two switches and wires. In CircuitJS choose File, then Export As Text, and paste it here.', 'tsj-product-hint');
+    var text = field(form, 'Circuit text', 'textarea');
+    text.rows = 8; text.spellcheck = false; text.value = importDraft.text;
+    var actions = append(form, 'div', undefined, 'tsj-product-actions');
+    var report = append(form, 'div', undefined, 'tsj-product-import-report');
+    function changed(value) {
+      importDraft.text = value; importDraft.loads = []; importDraft.expect = {};
+      report.replaceChildren();
+    }
+    listen(text, 'input', function () { changed(text.value); });
+    button(actions, 'Use an example', function () { text.value = sampleCircuit; changed(sampleCircuit); check(); });
+    button(actions, 'Check circuit', function () { check(); });
+
+    function ask(expect, seed) {
+      var owner = bridge;
+      if (!ownsBridge(owner) || !snapshot || snapshot.token !== token) return null;
+      return owner.importCircuit(token, importDraft.text, importDraft.loads.join(','), expect, seed);
+    }
+    function check() {
+      var result = ask('', '');
+      if (result) show(result);
+    }
+    function show(result) {
+      report.replaceChildren();
+      if (result.elements) {
+        var table = append(report, 'table', undefined, 'tsj-product-import-table');
+        var head = append(append(table, 'thead'), 'tr');
+        ['Line', 'Item', 'Used as', 'Note'].forEach(function (title) { append(head, 'th', title); });
+        var body = append(table, 'tbody');
+        result.elements.forEach(function (item) {
+          var row = append(body, 'tr');
+          append(row, 'td', String(item.line));
+          append(row, 'td', (item.id ? item.id + ' ' : '') + item.name + (item.value ? ', ' + item.value : ''));
+          append(row, 'td', item.treatment);
+          var note = append(row, 'td', item.problem);
+          if (item.resistor) {
+            var label = append(note, 'label');
+            var box = append(label, 'input'); box.type = 'checkbox';
+            box.checked = importDraft.loads.indexOf(item.id) >= 0;
+            label.appendChild(document.createTextNode(' ' + item.id + ' is a load outside the board'));
+            listen(box, 'change', function () {
+              importDraft.loads = importDraft.loads.filter(function (id) { return id !== item.id; });
+              if (box.checked) importDraft.loads.push(item.id);
+              importDraft.expect = {}; check();
+            });
+          }
+        });
+      }
+      if (result.error) {
+        var error = append(report, 'p', result.error, 'tsj-product-import-error');
+        error.setAttribute('role', 'alert');
+      }
+      if (!result.states) return;
+      append(report, 'h4', 'What should it do?');
+      append(report, 'p', 'Tick what is on. The game checks your circuit against this and never guesses it.', 'tsj-product-hint');
+      var boxes = result.states.map(function (state) {
+        var group = append(report, 'fieldset');
+        append(group, 'legend', state);
+        return result.outputs.map(function (output) {
+          var label = append(group, 'label');
+          var box = append(label, 'input'); box.type = 'checkbox';
+          var key = state + '|' + output;
+          box.checked = importDraft.expect[key] === true;
+          label.appendChild(document.createTextNode(' ' + output + ' is on'));
+          listen(box, 'change', function () { importDraft.expect[key] = box.checked; });
+          return box;
+        });
+      });
+      button(report, 'Build board', function () {
+        var expect = boxes.map(function (group) {
+          return group.map(function (box) { return box.checked ? '1' : '0'; }).join('');
+        }).join('/');
+        var built = ask(expect, randomSeed());
+        if (!built) return;
+        if (built.ok !== true) show(built);
+        else { importDraft.open = false; status(''); schedule(); }
+      }, 'tsj-product-button tsj-product-primary');
+    }
+    if (importDraft.open && importDraft.text) check();
   }
   function support(parent) {
     var note = append(parent, 'section', undefined, 'tsj-product-support');
@@ -279,6 +387,9 @@
     controls.sessionLoad.disabled = busy;
     controls.sessionPicker.disabled = busy;
     controls.sessionSaveHint.hidden = !snapshot.hasBoard || snapshot.sessionSaveAvailable === true;
+    setText(controls.sessionSaveHint, snapshot.imported === true ?
+      'Imported circuit boards cannot be saved yet. Keep your circuit text to make the board again.' :
+      'Save session becomes available when the current board is ready.');
     updateSessionHistory();
   }
   function ownsHistoryView(history) {
@@ -573,6 +684,7 @@
       listen(form, 'submit', function (event) {
         event.preventDefault(); invoke(token, view, 'launch', family.value, seed.value.trim(), profile.value);
       });
+      importForm(parent, token);
       var replayDetails = append(parent, 'details', undefined, 'tsj-product-replay-disclosure');
       append(replayDetails, 'summary', 'Open a saved replay code');
       var replayForm = append(replayDetails, 'form', undefined, 'tsj-product-form tsj-product-replay');
@@ -614,7 +726,7 @@
     if (privateSession()) actionButton(actions, 'Close session', 'end-qualification').classList.add('tsj-product-primary');
     else {
       actionButton(actions, 'New board / Main menu', 'menu').classList.add('tsj-product-primary');
-      actionButton(actions, 'Replay this challenge', 'replay', snapshot.replay);
+      if (snapshot.imported !== true) actionButton(actions, 'Replay this challenge', 'replay', snapshot.replay);
     }
     actionButton(actions, 'Return to board', 'resume'); identity(parent);
   }

@@ -8767,3 +8767,17 @@ replacement and internal faults use the E12 owners. The program keeps its state 
 element and advances it with the solver's accepted step. `FanControllerFamilyState` sets a
 0.2 ms step, implements `GeneratedLiveTemporalSimulation`, and saves and restores the
 program's state around its four-condition functional check.
+
+## Circuit import
+
+`ImportedCircuit` reads CircuitJS export text itself and never loads it into the live
+simulator. It accounts for every line and joins posts into nets by coordinate, wire and
+ground symbol. `ImportedDesign` adds the author's declarations (which resistors are outside
+loads, what each output does in each switch position) and names the design by a hash of the
+source text and declarations. `ImportedAnalysis` solves the `ImportedBench` elements in a
+private `CirSim`: the healthy circuit must match the declarations, and only a resistor or
+LED whose open failure changes an output is a fault. `ImportedFamilyCapability` registers
+the design as the one family `IMPORTED_CIRCUIT` through the staged-family seam, so routing,
+faults, diagnostic proof, repair and retest are the native owners;
+`ImportedBoardGenerator` builds the board on `ServiceBoardKit`. No difficulty is promised
+for an import, and it has no replay code or session file.

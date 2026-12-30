@@ -247,6 +247,12 @@ final class GenerationCoordinator {
         if (watchdog != null) { watchdog.cancel(); watchdog = null; }
         if (continuation != null) { continuation.cancel(); continuation = null; }
     }
+    /** An imported circuit is what its author drew, so no difficulty is promised for it. */
+    private static boolean requiresDifficultyMatch(GenerationRequest request) {
+        return request.getDifficulty() != null &&
+            !ImportedBoardGenerator.FAMILY_ID.equals(request.getFamilyId());
+    }
+
     private static long normalMaximumJobMillis(GenerationRequest request) {
         if (request == null) throw new IllegalArgumentException("Missing generation request");
         GenerationExecutionPolicy policy = request.getExecutionPolicy();
@@ -855,7 +861,7 @@ final class GenerationCoordinator {
                 PlayerFamilyCatalog.requireNormalPlayerEnabled(request.getFamilyId());
                 request.getExecutionPolicy().requireOwner(candidate);
             }
-            if (request.getDifficulty() != null) {
+            if (requiresDifficultyMatch(request)) {
                 if (difficulty == null) throw new IllegalStateException("Missing difficulty admission evidence");
                 difficulty.require(request.getDifficulty());
             }
@@ -994,7 +1000,7 @@ final class GenerationCoordinator {
         private void assessDifficulty() {
             if (request.getDifficulty() == null) return;
             difficulty = DifficultyAssessment.assess(candidate, proofReceipt);
-            if (difficulty.profile != request.getDifficulty())
+            if (requiresDifficultyMatch(request) && difficulty.profile != request.getDifficulty())
                 throw new GenerationJob.Rejected("The proved board does not match the requested difficulty");
         }
 

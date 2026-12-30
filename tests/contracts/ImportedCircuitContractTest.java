@@ -1,0 +1,279 @@
+package com.lushprojects.circuitjs1.client;
+
+import java.util.Vector;
+
+/** IMPORT-1: a pasted passive/DC circuit becomes a board that can be broken and repaired. */
+public final class ImportedCircuitContractTest {
+    private static int assertions;
+    private static final String FAMILY = ImportedBoardGenerator.FAMILY_ID;
+
+    /** 9 V, a switch, an LED with its resistor, a 470 ohm load and a resistor across the supply. */
+    private static final String SWITCHED = "$ 1 0.000005 10.2 50 5 43 5e-11\n" +
+        "v 96 256 96 96 0 0 40 9 0 0 0.5\n" +
+        "s 96 96 192 96 0 0 false\n" +
+        "w 192 96 288 96 0\n" +
+        "r 288 96 288 160 0 1000\n" +
+        "162 288 160 288 256 2 default-led 1 0 0 0.01\n" +
+        "r 192 96 192 256 0 470\n" +
+        "r 96 96 96 256 0 10000\n" +
+        "w 96 256 192 256 0\n" +
+        "w 192 256 288 256 0\n" +
+        "g 96 256 96 288 0\n" +
+        "o 1 64 0 4099 5 0.1 0 1\n";
+
+    /** 5 V rail feeding two switched LEDs. */
+    private static final String TWO_SWITCHES = "R 96 96 96 64 0 0 40 5 0 0 0.5\n" +
+        "s 96 96 192 96 0 0 false\n" +
+        "s 96 96 96 192 0 1 false\n" +
+        "w 192 96 288 96 0\n" +
+        "r 288 96 288 160 0 330\n" +
+        "162 288 160 288 256 2 default-led 1 0 0 0.01\n" +
+        "r 96 192 192 192 0 560\n" +
+        "162 192 192 192 256 2 default-led 1 0 0 0.01\n" +
+        "w 192 256 288 256 0\n" +
+        "g 192 256 192 288 0\n";
+
+    public static void main(String[] args) {
+        CirSim prior = CircuitElm.sim;
+        try {
+            CirSim sim = configure(new Q30ServiceFlowContractTest.NativeServiceCirSim());
+            reading();
+            rejections();
+            checking(sim);
+            preparingAndPlaying(SWITCHED, "R2", "11/00", new String[] { "R1", "LED1" });
+            preparingAndPlaying(TWO_SWITCHES, "", "10/00/11/01", new String[] { "R1", "R2", "LED1", "LED2" });
+        } finally { CircuitElm.sim = prior; }
+        System.out.println("PASS: imported circuit contracts assertions=" + assertions);
+    }
+
+    private static void reading() {
+        ImportedCircuit circuit = ImportedCircuit.read(SWITCHED);
+        check(circuit.problems().isEmpty(), "the sample reads cleanly: " + circuit.problems());
+        check(circuit.elements().size() == 12, "every line is accounted for: " + circuit.elements().size());
+        check("R1".equals(circuit.ofKind(ImportedCircuit.Kind.RESISTOR).get(0).id) &&
+            circuit.ofKind(ImportedCircuit.Kind.RESISTOR).size() == 3, "resistors are named in order");
+        check(circuit.netCount() == 4, "wires and ground join into four nets: " + circuit.netCount());
+        ImportedDesign design = ImportedDesign.of(circuit, "R2");
+        check(design.volts == 9 && design.resistors.size() == 2 && design.loads.size() == 1,
+            "roles come from the drawing and the author");
+        check("VCC".equals(design.net(circuit.element("S1"), 0)) &&
+            "GND".equals(design.net(circuit.element("LED1"), 1)), "the supply names its nets");
+        check("J2".equals(design.connector(circuit.element("S1"))) &&
+            "J3".equals(design.connector(circuit.element("R2"))), "off-board parts get connectors");
+        check("S1 closed".equals(design.stateLabel(0)) && "S1 open".equals(design.stateLabel(1)),
+            "position 0 is the circuit as drawn");
+        design.expect("11/00");
+        String identity = design.identity();
+        design.expect("10/00");
+        check(!identity.equals(design.identity()), "declarations are part of the design's identity");
+        ImportedDesign other = ImportedDesign.of(
+            ImportedCircuit.read(SWITCHED.replace("1000", "1200")), "R2");
+        other.expect("11/00");
+        check(!identity.equals(other.identity()), "so is the source text");
+    }
+
+    private static void rejections() {
+        rejected(SWITCHED + "c 288 160 288 256 0 0.00001 0\n", "R2", "Capacitor is not supported");
+        rejected(SWITCHED + "d 288 160 288 256 2 default\n", "R2", "Diode is not supported");
+        rejected(SWITCHED.replace("0 0 40 9", "0 1 40 9"), "R2", "Only a steady DC source");
+        rejected(SWITCHED.replace("0 0 false", "0 0 true"), "R2", "spring back");
+        rejected(SWITCHED.replace("0 1000", "0 1100"), "R2", "E12");
+        rejected(SWITCHED.replace("default-led", "fancy-led"), "R2", "default LED model");
+        rejected(SWITCHED + "v 400 256 400 96 0 0 40 5 0 0 0.5\n", "R2", "Only one DC source");
+        rejected(SWITCHED.replace("v 96 256 96 96 0 0 40 9 0 0 0.5\n", ""), "R2", "Add one DC voltage source");
+        rejected(SWITCHED.replace("g 96 256 96 288 0", "g 96 96 96 64 0"), "R2", "negative side");
+        rejected(SWITCHED + "r 288 160 400 160 0 1000\n", "R2", "loose end");
+        rejected(SWITCHED + "r 192 256 288 256 0 1000\n", "R2", "shorted by a wire");
+        rejected(SWITCHED, "LED1", "Only a resistor can be marked");
+        rejected(TWO_SWITCHES.replace("g 192 256 192 288 0\n", ""), "", "needs a ground symbol");
+        rejected("this is not a circuit\n", "", "not a circuit element");
+        boolean refused = false;
+        try { ImportedCircuit.read(new String(new char[ImportedCircuit.MAX_CHARACTERS + 1])); }
+        catch (IllegalArgumentException expected) { refused = true; }
+        check(refused, "an oversized paste is refused");
+    }
+
+    private static void rejected(String text, String loads, String reason) {
+        try {
+            ImportedDesign.of(ImportedCircuit.read(text), loads);
+        } catch (IllegalArgumentException refusal) {
+            check(refusal.getMessage().indexOf(reason) >= 0,
+                "expected '" + reason + "' but was: " + refusal.getMessage());
+            return;
+        }
+        throw new AssertionError("accepted although expected: " + reason);
+    }
+
+    private static ImportedAnalysis analysis(String text, String loads, String expect) {
+        ImportedDesign design = ImportedDesign.of(ImportedCircuit.read(text), loads);
+        design.expect(expect);
+        return ImportedAnalysis.run(design);
+    }
+
+    private static void refusedByChecking(String text, String loads, String expect, String reason) {
+        try {
+            analysis(text, loads, expect);
+        } catch (IllegalArgumentException refusal) {
+            check(refusal.getMessage().indexOf(reason) >= 0,
+                "expected '" + reason + "' but was: " + refusal.getMessage());
+            return;
+        }
+        throw new AssertionError("accepted although expected: " + reason);
+    }
+
+    private static void checking(CirSim sim) {
+        CirSim singleton = CirSim.theSim;
+        ImportedAnalysis result = analysis(SWITCHED, "R2", "11/00");
+        check(CircuitElm.sim == sim && CirSim.theSim == singleton, "checking leaves the live simulator alone");
+        check("[R1, LED1]".equals(result.faults.toString()), "parts that matter: " + result.faults);
+        check("[R3]".equals(result.harmless.toString()), "the resistor across the supply cannot show: " +
+            result.harmless);
+        check(result.healthy[0][0] > .005 && result.healthy[0][0] < .009, "LED current " +
+            result.healthy[0][0]);
+        check(result.healthy[0][1] > 8.8, "load volts " + result.healthy[0][1]);
+        check(result.complaints.size() == 1 && result.complaints.get(0).wrong ==
+            ImportedAnalysis.Wrong.DARK, "both faults leave the LED dark");
+        refusedByChecking(SWITCHED, "R2", "10/00", "should be off, but in this circuit it is on");
+        refusedByChecking(SWITCHED, "R2", "11/11", "should be on, but in this circuit it is off");
+        refusedByChecking(TWO_SWITCHES.replace("0 330", "0 82"), "", "10/00/11/01", "too much current");
+        refusedByChecking(SWITCHED.replace("0 470", "0 220"), "", "1/0", "too hot");
+    }
+
+    private static void preparingAndPlaying(String text, String loads, String expect, String[] parts) {
+        ImportedAnalysis result = analysis(text, loads, expect);
+        check(result.faults.size() == parts.length, "admitted faults: " + result.faults);
+        PlayerFamilyCatalog.importFamily(new ImportedFamilyCapability(result));
+        check(PlayerFamilyCatalog.isRegistered(FAMILY) &&
+            "Imported circuit".equals(PlayerFamilyCatalog.name(FAMILY)), "the import is a board family");
+        long longest = 0;
+        for (long seed = 0; seed < 8; seed++) {
+            long started = System.currentTimeMillis();
+            GeneratedBoardInstance owner = prepare(seed);
+            longest = Math.max(longest, System.currentTimeMillis() - started);
+            check(FAMILY.equals(owner.getCircuitFamilyId()), "board " + seed + " is the import");
+            owner.getPcbLayout().validateGeometry(owner.getBoard());
+        }
+        System.out.println("IMPORT_PREPARE parts=" + parts.length + " seeds=8 longestMillis=" + longest);
+        ImportedBoardGenerator generator = new ImportedBoardGenerator(result);
+        for (String part : parts) {
+            String key = null;
+            Fixture probe = install(generator, 3L, null);
+            try {
+                for (GeneratedFaultCandidate candidate : probe.owner.getFaultCandidates())
+                    if (candidate.getHypothesisKey().contains(ImportedBoardGenerator.faultId(part)))
+                        key = candidate.getHypothesisKey();
+            } finally { detach(probe); }
+            check(key != null, part + " is a hypothesis");
+            faultAndRepair(generator, key, part);
+        }
+    }
+
+    private static void faultAndRepair(ImportedBoardGenerator generator, String key, String part) {
+        Fixture f = install(generator, 3L, key);
+        try {
+            check(f.state.sweepHealthy(f.sim, f.owner), "healthy before the fault: " + part);
+            f.owner.getFaultBinding().setApplied(true);
+            check(!f.state.sweepHealthy(f.sim, f.owner), part + " open changes what the board does");
+            int complaints = 0;
+            for (GeneratedScenario<GeneratedObservedBehavior> scenario :
+                    f.owner.getChallengeDefinition().getScenarioCatalog().getCandidates())
+                if (scenario.isCompatible(f.owner, f.sim.boardModificationController,
+                        BoardPowerState.POWERED)) complaints++;
+            check(complaints >= 1, part + " has a complaint the customer can report");
+            if (part.startsWith("R")) {
+                double ohms = StandardPhysicalDefinitionProviders.RESISTOR
+                    .require(f.owner.getPhysicalSpecifications(), part).getNominalResistanceOhms();
+                swap(f, part, "R_CATALOG_" + (ohms < 500 ? 2200 : 4700));
+                check(!f.state.sweepHealthy(f.sim, f.owner), "a much larger resistor does not pass: " + part);
+                swap(f, part, "R_CATALOG_" + (long) ohms);
+            } else swap(f, part, LedReplacementCatalog.CORRECT);
+            check(f.state.sweepHealthy(f.sim, f.owner), "the right part repairs " + part);
+        } finally { detach(f); }
+    }
+
+    private static void swap(Fixture f, String slot, String catalogId) {
+        f.sim.analyzeFlag = false;
+        setPower(f, BoardPowerState.UNPOWERED);
+        PhysicalSlotMutationProvider provider =
+            f.owner.getPhysicalBoardRuntime().getMutationProvider(slot);
+        if (f.owner.getPhysicalBoardRuntime().getInstalledPart(slot) != null)
+            check(provider.removeInstalledPart(), slot + " lifts out");
+        f.sim.analyzeFlag = false;
+        f.sim.generatedBoardVerificationPending = false;
+        check(provider.installNewFromCatalog(catalogId), catalogId + " installs");
+        f.sim.analyzeFlag = false;
+        f.sim.generatedBoardVerificationPending = false;
+        setPower(f, BoardPowerState.POWERED);
+    }
+
+    private static GeneratedBoardInstance prepare(long seed) {
+        GenerationRequest request = PlayerLaunchRequest.random(FAMILY, Long.toString(seed), "EASY")
+            .generation().candidate(0);
+        check(request.canonical().indexOf("fnv1a=") > 0, "the request names the design");
+        GenerationRequest.ConstructionSession session =
+            request.resolve(new GenerationRequest.PlanCache()).beginConstruction();
+        while (!session.advance()) { }
+        return session.result().instance;
+    }
+
+    private static void setPower(Fixture f, BoardPowerState state) {
+        f.sim.setBoardPowerStateForGeneratedTemporalProfile(state);
+    }
+
+    private static CirSim configure(CirSim sim) {
+        Q30ServiceFlowContractTest.configureSimulator(sim);
+        CircuitElm.sim = sim;
+        return sim;
+    }
+
+    /** The simulator is installed first: CircuitJS models capture it when constructed. */
+    private static Fixture install(ImportedBoardGenerator generator, long seed, String hypothesis) {
+        Q30ServiceFlowContractTest.NativeServiceCirSim sim =
+            new Q30ServiceFlowContractTest.NativeServiceCirSim();
+        configure(sim);
+        GeneratedBoardInstance owner = hypothesis == null ? generator.generate(seed) :
+            generator.generate(seed, hypothesis);
+        sim.elmList = new Vector<CircuitElm>(owner.getSimulationElements());
+        sim.adjustables = new Vector<Adjustable>();
+        sim.undoStack = new Vector<String>();
+        sim.redoStack = new Vector<String>();
+        sim.generatedBoardInstance = owner;
+        BoardModificationController modifications = new BoardModificationController(sim, owner);
+        sim.boardModificationController = modifications;
+        owner.getPhysicalBoardRuntime().installRegisteredCapabilities(sim, owner, modifications, 0);
+        sim.getBoardPowerController().attach(owner.getExternalPowerBindings());
+        owner.getPhysicalBoardRuntime().onBoardPowerStateChanged(BoardPowerState.POWERED);
+        final GeneratedScenario<GeneratedObservedBehavior> scenario = owner.getChallengeDefinition()
+            .getScenarioCatalog().getCandidates().firstElement();
+        sim.generatedChallengeController = new GeneratedChallengeController(sim, owner) {
+            @Override boolean allowsWorkbenchInteraction() { return true; }
+            @Override GeneratedScenario<GeneratedObservedBehavior> getScenario() { return scenario; }
+        };
+        owner.getFaultBinding().setApplied(false);
+        sim.analyzeCircuit();
+        sim.solverExecutor.advanceSteps(100);
+        return new Fixture(sim, owner, (ImportedFamilyState) owner.getFamilyState());
+    }
+
+    private static void detach(Fixture f) {
+        f.owner.getExternalPowerBindings().setConnected(false);
+        for (CircuitElm element : f.owner.getSimulationElements()) {
+            f.sim.elmList.remove(element);
+            element.delete();
+        }
+    }
+
+    private static void check(boolean condition, String description) {
+        assertions++;
+        if (!condition) throw new AssertionError(description);
+    }
+
+    private static final class Fixture {
+        final CirSim sim;
+        final GeneratedBoardInstance owner;
+        final ImportedFamilyState state;
+        Fixture(CirSim sim, GeneratedBoardInstance owner, ImportedFamilyState state) {
+            this.sim = sim; this.owner = owner; this.state = state;
+        }
+    }
+}

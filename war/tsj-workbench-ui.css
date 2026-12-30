@@ -228,6 +228,12 @@ body.tsj-workbench-ui .tsj-native-popover > tbody { display: table; width: 100%;
 .tsj-product-content .tsj-product-hint { color: var(--tsj-muted); font-size: 12px; }
 .tsj-product-exact { border-top: 1px solid var(--tsj-line); margin-top: 18px; padding-top: 15px; }
 .tsj-product-exact .tsj-product-field { margin-bottom: 7px; }
+.tsj-product-import textarea { font-family: var(--tsj-mono); font-size: 12px; white-space: pre; }
+.tsj-product-import-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.tsj-product-import-table th, .tsj-product-import-table td { border-bottom: 1px solid var(--tsj-line); padding: 4px 6px; text-align: left; vertical-align: top; }
+.tsj-product-import fieldset { border: 1px solid var(--tsj-line); border-radius: 4px; margin: 8px 0; padding: 8px 10px; }
+.tsj-product-import fieldset label { display: inline-block; margin-right: 14px; }
+.tsj-product-content .tsj-product-import-error { color: #8c1d12; font-weight: 600; }
 .tsj-product-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; }
 .tsj-product-session summary { cursor: pointer; font-weight: 600; }
 .tsj-session-history { max-height: 260px; margin: 12px 0 0; padding-left: 4em; overflow-y: auto; overflow-wrap: anywhere; }

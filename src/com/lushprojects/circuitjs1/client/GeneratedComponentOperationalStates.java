@@ -42,6 +42,12 @@ class GeneratedComponentOperationalStates {
                 throw new IllegalArgumentException("Operational state references a foreign solver element");
     }
 
+    /** Forward current through the installed LED. */
+    double getLedCurrent(String componentId) {
+        LEDElm led = leds.get(componentId);
+        return led == null ? 0 : Math.max(0, led.getCurrent());
+    }
+
     boolean isIlluminated(String componentId) {
         LEDElm led = leds.get(componentId);
         return led != null && led.getCurrent() >= LED_ILLUMINATED_CURRENT;

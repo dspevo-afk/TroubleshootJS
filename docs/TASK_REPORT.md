@@ -1,16 +1,15 @@
 # Task report — current checkpoint
 
 **Date:** 2026-12-30 · **Branch:** `master` · **Task:** the rest of the roadmap in order.
-Now: MCU-1 and MCU-2, the programmed controller.
+Now: IMPORT-1, circuit import.
 The previous checkpoint is in
-[archive/2026-12-30-e14-close-checkpoint.md](archive/2026-12-30-e14-close-checkpoint.md).
+[archive/2026-12-30-mcu-checkpoint.md](archive/2026-12-30-mcu-checkpoint.md).
 
 ## Outcome
 
-A programmed controller part and the fan controller board; see the
-[MCU-1 comparison](task-evidence/MCU-1/README.md) and the
-[MCU-2 record](task-evidence/MCU-2/README.md). PWM and a second program are not built.
-Full gate: PASS, 239 Java suites.
+A pasted passive DC CircuitJS circuit becomes a playable board; see the
+[IMPORT-1 record](task-evidence/IMPORT-1/README.md). Imported boards cannot be saved.
+Full gate: PASS, 240 Java suites.
 
 ## Resources
 
@@ -20,5 +19,5 @@ Full gate: PASS, 239 Java suites.
 
 ## Next action
 
-IMPORT-1 – IMPORT-5, then the X milestones. The owner saved X09's clean-PC and
+IMPORT-2 – IMPORT-5, then the X milestones. The owner saved X09's clean-PC and
 screen-reader trials for last.

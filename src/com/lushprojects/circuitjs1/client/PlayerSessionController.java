@@ -163,6 +163,9 @@ final class PlayerSessionController {
                         (request.candidateSearch ? "" : " Replay: " + request.replay()) :
                         saved != null ?
                         "This session file could not be restored. The current board is unchanged." :
+                        isImported(request) ?
+                        "A board could not be laid out for this circuit on one copper side. " +
+                        "The previous board is retained." :
                         request.candidateSearch ?
                         "No unique valid board passed within this launch's limits. The previous board is retained. " +
                         "Family: " + request.familyId + "; difficulty: " + request.profile + "; launch seed: " + request.seed :
@@ -215,6 +218,71 @@ final class PlayerSessionController {
     }
 
     /** Captured modal leases invalidate a retained Shop callback on close/reopen. */
+    /**
+     * Read a pasted circuit and, once its author has said what it should do, check it and
+     * build a board from it. Without those declarations nothing changes.
+     */
+    String importCircuit(int expected, String text, String loads, String expect, String entropy) {
+        JSONObject result = new JSONObject();
+        result.put("ok", JSONBoolean.getInstance(false));
+        if (!isBridgeAvailable() || !session.accepts(expected) || session.isQualification()) {
+            put(result, "error", "This control belongs to an earlier session.");
+            return result.toString();
+        }
+        try {
+            ImportedCircuit circuit = ImportedCircuit.read(text);
+            JSONArray rows = new JSONArray();
+            for (ImportedCircuit.Element element : circuit.elements()) {
+                JSONObject row = new JSONObject();
+                boolean load = ("," + loads + ",").indexOf("," + element.id + ",") >= 0;
+                row.put("line", new JSONNumber(element.line));
+                put(row, "id", element.id);
+                put(row, "name", element.name);
+                put(row, "treatment", ImportedCircuit.disposition(element, load).label);
+                put(row, "problem", element.problem);
+                put(row, "value", element.kind == ImportedCircuit.Kind.RESISTOR ?
+                    ohms(element.value) : "");
+                row.put("resistor", JSONBoolean.getInstance(element.kind == ImportedCircuit.Kind.RESISTOR &&
+                    element.problem.length() == 0));
+                rows.set(rows.size(), row);
+            }
+            result.put("elements", rows);
+            ImportedDesign design = ImportedDesign.of(circuit, loads);
+            JSONArray outputs = new JSONArray(), states = new JSONArray();
+            for (ImportedCircuit.Element output : design.outputs())
+                outputs.set(outputs.size(), new JSONString(design.outputName(output)));
+            for (int state = 0; state < design.stateCount(); state++)
+                states.set(states.size(), new JSONString(design.switches.isEmpty() ? "When powered" :
+                    "With " + design.stateLabel(state)));
+            result.put("outputs", outputs);
+            result.put("states", states);
+            if (expect.length() > 0) {
+                if (!sim.isGeneratedRuntimeSettled() || sim.generationCoordinator.isRunning())
+                    throw new IllegalArgumentException("The current board is busy. Try again in a moment.");
+                design.expect(expect);
+                ImportedAnalysis analysis = ImportedAnalysis.run(design);
+                PlayerFamilyCatalog.importFamily(new ImportedFamilyCapability(analysis));
+                launch(PlayerLaunchRequest.random(ImportedBoardGenerator.FAMILY_ID, entropy,
+                    DifficultyProfile.EASY.name()));
+                refresh();
+            }
+            result.put("ok", JSONBoolean.getInstance(true));
+        } catch (IllegalArgumentException invalid) { put(result, "error", invalid.getMessage()); }
+        catch (RuntimeException failure) {
+            if (sim.troubleshootDebug) CirSim.console("Circuit import failed: " + failure);
+            put(result, "error", "This circuit could not be imported. The current board is unchanged.");
+        }
+        return result.toString();
+    }
+
+    private static String ohms(double value) {
+        return value >= 1000 ? (value / 1000) + "k" : String.valueOf((int) value);
+    }
+
+    private static boolean isImported(PlayerLaunchRequest request) {
+        return request != null && ImportedBoardGenerator.FAMILY_ID.equals(request.familyId);
+    }
+
     int openView() {
         if (!isBridgeAvailable()) throw new IllegalStateException("This session has closed");
         return ++viewToken;
@@ -267,7 +335,9 @@ final class PlayerSessionController {
     }
 
     private boolean canSaveSession() {
+        // A session file names a board by its replay code, which cannot carry an imported circuit.
         return (!session.isQualification() || qualificationPersistence) && ownsCurrentBoard() && sim.isGeneratedRuntimeSettled() && !sim.activeMeasurementOverlay &&
+            !isImported(session.request()) &&
             session.screen() != PlayerSession.Screen.PREPARING && session.screen() != PlayerSession.Screen.RETEST;
     }
 
@@ -442,7 +512,10 @@ final class PlayerSessionController {
         out.put("sessionHistoryCount", new JSONNumber(ownsCurrentBoard() ? sim.getGeneratedBoardInstance()
             .getPhysicalBoardRuntime().getSessionHistory().size() : 0));
         PlayerLaunchRequest request = session.request();
-        if (request != null) { put(out, "replay", request.replay()); put(out, "profile", request.profile.name()); }
+        out.put("imported", JSONBoolean.getInstance(isImported(request)));
+        if (request != null && !isImported(request)) {
+            put(out, "replay", request.replay()); put(out, "profile", request.profile.name());
+        }
         JSONArray families = new JSONArray();
         for (String id : PlayerFamilyCatalog.families()) {
             JSONObject family = new JSONObject(); put(family, "id", id); put(family, "name", PlayerFamilyCatalog.name(id));
@@ -513,6 +586,9 @@ final class PlayerSessionController {
             }),
             action: $entry(function(token, view, name, a, b, c) {
                 return owner.@com.lushprojects.circuitjs1.client.PlayerSessionController::action(IILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)(token, view, name, a || '', b || '', c || '');
+            }),
+            importCircuit: $entry(function(token, text, loads, expect, entropy) {
+                return JSON.parse(owner.@com.lushprojects.circuitjs1.client.PlayerSessionController::importCircuit(ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)(token, text || '', loads || '', expect || '', entropy || ''));
             }),
             openView: $entry(function() { return owner.@com.lushprojects.circuitjs1.client.PlayerSessionController::openView()(); }),
             closeView: $entry(function(token) { owner.@com.lushprojects.circuitjs1.client.PlayerSessionController::closeView(I)(token); })

@@ -15,6 +15,12 @@ final class PlayerFamilyCatalog {
 
     private PlayerFamilyCatalog() { }
 
+    /** The player's latest imported circuit takes the place of any earlier one. */
+    static void importFamily(ImportedFamilyCapability capability) {
+        CURRENT.staged.remove(capability.familyId());
+        CURRENT.registerStagedFamily(capability, true);
+    }
+
     private static RegistrationBoundary currentRegistration() {
         RegistrationBoundary result = new RegistrationBoundary();
         result.registerStagedFamily(new Rb30PlayerFamilyCapability(), true);
