@@ -294,6 +294,57 @@ final class GeneratedScenarioLibrary {
         return new GeneratedScenarioCatalog<GeneratedObservedBehavior>(candidates);
     }
 
+    static GeneratedScenarioCatalog<GeneratedObservedBehavior> alarmLatch() {
+        SweptScenarioCompatibility compatibility = new SweptScenarioCompatibility();
+        Vector<GeneratedScenario<GeneratedObservedBehavior>> candidates =
+            new Vector<GeneratedScenario<GeneratedObservedBehavior>>();
+        candidates.add(new GeneratedScenario<GeneratedObservedBehavior>("ALARM_SILENT",
+            "ALARM_NEVER_LIGHTS", "The alarm lamp never comes on when the sensor trips.",
+            GeneratedObservedBehavior.ALARM_NEVER_SOUNDS, compatibility, compatibility));
+        candidates.add(new GeneratedScenario<GeneratedObservedBehavior>("ALARM_HELD",
+            "ALARM_STAYS_ON", "The alarm stays on after pressing reset.",
+            GeneratedObservedBehavior.ALARM_WILL_NOT_RESET, compatibility, compatibility));
+        candidates.add(new GeneratedScenario<GeneratedObservedBehavior>("ARMED_DARK",
+            "ARMED_NEVER_LIGHTS", "The armed lamp never lights.",
+            GeneratedObservedBehavior.ARMED_LAMP_DEAD, compatibility, compatibility));
+        return new GeneratedScenarioCatalog<GeneratedObservedBehavior>(candidates);
+    }
+
+    static GeneratedScenarioCatalog<GeneratedObservedBehavior> shiftLight() {
+        SweptScenarioCompatibility compatibility = new SweptScenarioCompatibility();
+        Vector<GeneratedScenario<GeneratedObservedBehavior>> candidates =
+            new Vector<GeneratedScenario<GeneratedObservedBehavior>>();
+        candidates.add(new GeneratedScenario<GeneratedObservedBehavior>("SHIFT_DARK",
+            "NEITHER_LAMP_LIGHTS", "Neither lamp ever lights, whatever the data switch says.",
+            GeneratedObservedBehavior.SHIFT_NOTHING_LIGHTS, compatibility, compatibility));
+        candidates.add(new GeneratedScenario<GeneratedObservedBehavior>("SHIFT_FIRST_DARK",
+            "FIRST_NEVER_LIGHTS", "The first lamp never lights.",
+            GeneratedObservedBehavior.SHIFT_FIRST_DEAD, compatibility, compatibility));
+        candidates.add(new GeneratedScenario<GeneratedObservedBehavior>("SHIFT_SECOND_DARK",
+            "SECOND_NEVER_LIGHTS", "The second lamp never lights.",
+            GeneratedObservedBehavior.SHIFT_SECOND_DEAD, compatibility, compatibility));
+        return new GeneratedScenarioCatalog<GeneratedObservedBehavior>(candidates);
+    }
+
+    static GeneratedScenarioCatalog<GeneratedObservedBehavior> jkControl() {
+        SweptScenarioCompatibility compatibility = new SweptScenarioCompatibility();
+        Vector<GeneratedScenario<GeneratedObservedBehavior>> candidates =
+            new Vector<GeneratedScenario<GeneratedObservedBehavior>>();
+        candidates.add(new GeneratedScenario<GeneratedObservedBehavior>("JK_NO_SET",
+            "WILL_NOT_SET", "It will not switch on: only the OFF lamp ever lights.",
+            GeneratedObservedBehavior.JK_WILL_NOT_SET, compatibility, compatibility));
+        candidates.add(new GeneratedScenario<GeneratedObservedBehavior>("JK_NO_CLEAR",
+            "WILL_NOT_CLEAR", "Once switched on it will not switch off.",
+            GeneratedObservedBehavior.JK_WILL_NOT_CLEAR, compatibility, compatibility));
+        candidates.add(new GeneratedScenario<GeneratedObservedBehavior>("JK_ON_DARK",
+            "ON_NEVER_LIGHTS", "The ON lamp never lights.",
+            GeneratedObservedBehavior.JK_ON_LAMP_DEAD, compatibility, compatibility));
+        candidates.add(new GeneratedScenario<GeneratedObservedBehavior>("JK_OFF_DARK",
+            "OFF_NEVER_LIGHTS", "The OFF lamp never lights.",
+            GeneratedObservedBehavior.JK_OFF_LAMP_DEAD, compatibility, compatibility));
+        return new GeneratedScenarioCatalog<GeneratedObservedBehavior>(candidates);
+    }
+
     static GeneratedScenarioCatalog<GeneratedObservedBehavior> sensorControl() {
         Vector<GeneratedScenario<GeneratedObservedBehavior>> candidates =
             new Vector<GeneratedScenario<GeneratedObservedBehavior>>();

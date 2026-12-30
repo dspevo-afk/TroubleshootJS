@@ -8708,3 +8708,19 @@ and stays open until the range is selected again; the bench supplies limit at 25
 so a meter across a supply blows it. A customer retest removes the meter first, because
 a 1 ohm path across an open part would stand in for that part. There is no burden
 voltage choice, autoranging, AC current or ESR.
+
+## E10 memory boards
+
+`SequentialChipElm` is the shared CMOS base for `SrLatchElm` (431), `JkFlipFlopChipElm`
+(432) and `ShiftRegisterChipElm` (433): 2 to 6 V, inputs with 0.3/0.7 thresholds,
+push-pull outputs of 60 ohm, state changing only on accepted steps and lost with power.
+
+`SequentialBoard` describes `ALARM_LATCH`, `SHIFT_LIGHT` and `JK_CONTROL` as inputs
+through series resistors into one chip and lamps on its outputs.
+`ScriptedLampFamilyState` judges them: it sets the switches open and the chip to its
+power-up state, works a fixed list of actions, reads the lamps after each, and puts
+both back. The session records only maintained switch positions, as for other boards;
+a chip's memory restarts on load.
+
+The candidate-fixture corpus test now routes each family's fixture board once and
+offers that layout for its faults, as the player's own proof does.

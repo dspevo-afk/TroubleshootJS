@@ -1115,6 +1115,9 @@ final class GenerationDependencyContext {
         case ShuntReferenceElm.DUMP_TYPE:
         case AnalogSpdtElm.DUMP_TYPE:
         case MotorBridgeElm.DUMP_TYPE:
+        case SrLatchElm.DUMP_TYPE:
+        case JkFlipFlopChipElm.DUMP_TYPE:
+        case ShiftRegisterChipElm.DUMP_TYPE:
             // Service chips: internal failures are dumped; output states are live.
             require(element instanceof ServiceChipElm && element.getDumpType() == type && tokens.size() == 7,
                 "Unaudited service chip dump shape");

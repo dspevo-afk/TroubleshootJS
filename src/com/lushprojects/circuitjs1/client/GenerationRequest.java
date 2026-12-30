@@ -368,7 +368,10 @@ final class GenerationRequest {
                 SignalSelectorGenerator.FAMILY_ID.equals(leafFamily) ?
                 SignalSelectorGenerator.routingBoard() :
                 MotorDriverGenerator.FAMILY_ID.equals(leafFamily) ? MotorDriverGenerator.routingBoard() :
-                RelayReversingGenerator.FAMILY_ID.equals(leafFamily) ? RelayReversingGenerator.routingBoard() : null;
+                RelayReversingGenerator.FAMILY_ID.equals(leafFamily) ? RelayReversingGenerator.routingBoard() :
+                AlarmLatchGenerator.FAMILY_ID.equals(leafFamily) ? AlarmLatchGenerator.routingBoard() :
+                ShiftLightGenerator.FAMILY_ID.equals(leafFamily) ? ShiftLightGenerator.routingBoard() :
+                JkSelectorGenerator.FAMILY_ID.equals(leafFamily) ? JkSelectorGenerator.routingBoard() : null;
             routing = leafBoard != null ? ProceduralPcbLayout.begin(leafBoard,
                     prepared.request.descriptor.getRootSeed(), leafFamily) :
                 stagedConstruction != null || plan == null ? null :

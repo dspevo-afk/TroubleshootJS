@@ -1,13 +1,21 @@
 # E10 · Sequential logic
 
-**Done for the parts its boards use.** Two boards:
+**Done.** Five boards. The first two:
 
 - **Push-button light board:** a 74LVC1G74 D flip-flop wired to toggle, eight faults.
 - **Button counter board:** a 74HC393 dual 4-bit counter whose two lowest bits drive lamps, eight
   faults.
 
 Both have a power-on reset capacitor, a reset button, a replaceable chip and are offered as MEDIUM.
-SR latches, JK flip-flops and shift registers wait for a board that uses them.
+
+Added later, all EASY with a replaceable chip:
+
+- **Alarm latch board:** a set-reset latch holds an alarm until reset, eight faults.
+- **Shift light board:** a 74HC164 moves a switch's state along two lamps per button press, eight
+  faults.
+- **JK control board:** a JK flip-flop sets, clears, changes over and holds, nine faults.
+
+Crystals and oscillator modules are not built; the card asks for them only where a board uses one.
 
 ## Run: push-button light board
 
@@ -28,8 +36,7 @@ capacitor waits grades as MEDIUM while the board was registered as EASY.
 The first full gate run stopped at the script's own list of MEDIUM boards, which now names this one.
 The second was cut off by a PC restart and reported no failure.
 
-Screenshots: [Q high, ON lamp dark](light-q-high-lamp-dark.jpg) ·
-[LED1 removed, tray](light-led-removed.jpg) · [retest passed](light-retest-passed.jpg).
+Screenshots: [LED1 removed, tray](light-led-removed.jpg) · [retest passed](light-retest-passed.jpg).
 
 ## Run: button counter board
 
@@ -50,8 +57,7 @@ The first full gate on this board stopped when `A02CandidateContractTest` ran 63
 limit. Its developer route list rebuilt and re-routed a board for every fault; it now builds each
 fixture seed once (47 s). No check or limit changed.
 
-Screenshots: [bit 0 dead while TWOS counts](counter-dead-bit.jpg) ·
-[chip removed, tray](counter-chip-removed.jpg).
+Screenshots: [bit 0 dead while TWOS counts](counter-dead-bit.jpg).
 
 ## Limits
 
@@ -64,3 +70,19 @@ Screenshots: [bit 0 dead while TWOS counts](counter-dead-bit.jpg) ·
   guard interlock board. Eight faults each replay the whole diagnosis, and the capacitor adds two
   waits to each. The counter board also pauses the page for up to 1.5 s at a time while preparing
   (15 pauses over 0.5 s in one run); the cause was not profiled.
+
+## Run: alarm latch, shift light and JK control boards
+
+| Check | Result |
+|---|---|
+| `E10SequentialBoardsContractTest` and `E10JkControlContractTest`: healthy boards at both voltages, every fault with exactly one complaint, chip replacement, routing over job steps, the latch holding and clearing with power, bits moving one place per press | PASS, 275 assertions |
+| Physical matrix, 20 seeds each | PASS, 20 of 20 each |
+| Built-in Browser, alarm latch: alarm held after reset, R2 read OL, replaced, latches and resets, retest passed | PASS |
+| Built-in Browser: shift light and JK boards prepared with their tickets showing the fault | PASS |
+| Full gate | PASS, 234 Java suites and the independent seed, value and role oracles |
+
+These boards judge a sequence worked from power-up, so a retest runs the whole sequence
+and then puts the switches and the chip's memory back.
+
+Screenshots: [alarm will not reset](alarm-will-not-reset.jpg) ·
+[shift light dark](shift-light-dark.jpg).

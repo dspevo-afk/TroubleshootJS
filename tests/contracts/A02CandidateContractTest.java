@@ -279,6 +279,31 @@ public final class A02CandidateContractTest {
             "MOTOR_REVERSING/0/RELAY_CONTACT_OPEN/K1",
             "MOTOR_REVERSING/0/RELAY_COIL_OPEN/K2",
             "MOTOR_REVERSING/0/RELAY_CONTACT_OPEN/K2",
+            "ALARM_LATCH/0/RESISTOR_OPEN/R1",
+            "ALARM_LATCH/0/RESISTOR_OPEN/R2",
+            "ALARM_LATCH/0/RESISTOR_OPEN/R3",
+            "ALARM_LATCH/0/RESISTOR_OPEN/R4",
+            "ALARM_LATCH/0/LED_OPEN/LED1",
+            "ALARM_LATCH/0/LED_OPEN/LED2",
+            "ALARM_LATCH/0/IC_INTERNAL_FAILURE/U1/ALARM_LATCH_U1_Q_DEAD",
+            "ALARM_LATCH/0/IC_INTERNAL_FAILURE/U1/ALARM_LATCH_U1_NQ_DEAD",
+            "SHIFT_LIGHT/0/RESISTOR_OPEN/R1",
+            "SHIFT_LIGHT/0/RESISTOR_OPEN/R2",
+            "SHIFT_LIGHT/0/RESISTOR_OPEN/R3",
+            "SHIFT_LIGHT/0/RESISTOR_OPEN/R4",
+            "SHIFT_LIGHT/0/LED_OPEN/LED1",
+            "SHIFT_LIGHT/0/LED_OPEN/LED2",
+            "SHIFT_LIGHT/0/IC_INTERNAL_FAILURE/U1/SHIFT_LIGHT_U1_QA_DEAD",
+            "SHIFT_LIGHT/0/IC_INTERNAL_FAILURE/U1/SHIFT_LIGHT_U1_QB_DEAD",
+            "JK_CONTROL/0/RESISTOR_OPEN/R1",
+            "JK_CONTROL/0/RESISTOR_OPEN/R2",
+            "JK_CONTROL/0/RESISTOR_OPEN/R3",
+            "JK_CONTROL/0/RESISTOR_OPEN/R4",
+            "JK_CONTROL/0/RESISTOR_OPEN/R5",
+            "JK_CONTROL/0/LED_OPEN/LED1",
+            "JK_CONTROL/0/LED_OPEN/LED2",
+            "JK_CONTROL/0/IC_INTERNAL_FAILURE/U1/JK_CONTROL_U1_Q_DEAD",
+            "JK_CONTROL/0/IC_INTERNAL_FAILURE/U1/JK_CONTROL_U1_NQ_DEAD",
             "SIGNAL_SELECTOR/0/RESISTOR_OPEN/R1",
             "SIGNAL_SELECTOR/0/RESISTOR_OPEN/R2",
             "SIGNAL_SELECTOR/0/LED_OPEN/LED1",
@@ -302,6 +327,10 @@ public final class A02CandidateContractTest {
                     "corpus fixture names no normal family: " + fixture);
             Vector<?> routes = (Vector<?>) normal.invoke(null, own);
             Vector<String> actual = new Vector<String>();
+            // One family's faults share a fixture board, and routing it again for each would
+            // outgrow the bounded run. As the player's own proof does, route it once and offer
+            // the frozen layout; only identical parts, nets and seeds can take it.
+            String routedFor = null;
             for (Object route : routes) {
                 Class<?> routeClass = route.getClass();
                 java.lang.reflect.Field family = routeClass.getDeclaredField("familyId");
@@ -312,7 +341,14 @@ public final class A02CandidateContractTest {
                 type.setAccessible(true); key.setAccessible(true);
                 java.lang.reflect.Method generate = routeClass.getDeclaredMethod("generate");
                 generate.setAccessible(true);
+                String fixtureBoard = family.get(route) + "/" + seed.get(route);
+                boolean sameBoard = fixtureBoard.equals(routedFor);
+                if (!sameBoard) ProceduralPcbLayout.endReuse();
                 GeneratedBoardInstance regenerated = (GeneratedBoardInstance) generate.invoke(route);
+                if (!sameBoard) {
+                    ProceduralPcbLayout.beginReuse(regenerated.getPcbLayout(), regenerated.getBoard());
+                    routedFor = fixtureBoard;
+                }
                 try {
                     GeneratedFault fault = regenerated.getFaultBinding().getFault();
                     String fixture = family.get(route) + "/" + seed.get(route) + "/" + type.get(route) + "/" +
@@ -328,6 +364,7 @@ public final class A02CandidateContractTest {
                         .getHypothesisKey()), "current corpus regenerated a different hypothesis");
                 } finally { dispose(regenerated); }
             }
+            ProceduralPcbLayout.endReuse();
             int owned = 0;
             for (String fixture : expected)
                 if (own.contains(fixture.substring(0, fixture.indexOf('/')))) {
@@ -337,7 +374,7 @@ public final class A02CandidateContractTest {
             require(actual.size() == owned, "current corpus size changed: " + actual);
         } catch (Exception failure) {
             throw new AssertionError("actual current Task41 corpus: " + failure, failure);
-        }
+        } finally { ProceduralPcbLayout.endReuse(); }
     }
 
     private static GeneratedBoardInstance regenerate(GeneratedBoardInstance owner,

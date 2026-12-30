@@ -34,6 +34,15 @@ final class GeneratedBoardOperationIds {
     static final String MOTOR_STOP = "MOTOR_STOP";
     static final String MOTOR_FORWARD = "MOTOR_FORWARD";
     static final String MOTOR_REVERSE = "MOTOR_REVERSE";
+    static final String SENSOR_TRIP = "SENSOR_TRIP";
+    static final String ALARM_RESET = "ALARM_RESET";
+    static final String DATA_ONE = "DATA_ONE";
+    static final String DATA_ZERO = "DATA_ZERO";
+    static final String CLOCK_PRESS = "CLOCK_PRESS";
+    static final String J_ON = "J_ON";
+    static final String J_OFF = "J_OFF";
+    static final String K_ON = "K_ON";
+    static final String K_OFF = "K_OFF";
     static final String CUSTOMER_RETEST = "CUSTOMER_RETEST";
 
     private GeneratedBoardOperationIds() { }

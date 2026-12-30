@@ -16,6 +16,9 @@ final class ChipPinout {
             physicalPackage == PhysicalPackages.REFERENCE_TO92 ||
             physicalPackage == PhysicalPackages.SWITCH_DIP_8 ||
             physicalPackage == PhysicalPackages.MOTOR_DIP_8 ||
+            physicalPackage == PhysicalPackages.LATCH_DIP_8 ||
+            physicalPackage == PhysicalPackages.JK_DIP_8 ||
+            physicalPackage == PhysicalPackages.SHIFT_DIP_14 ||
             physicalPackage == PhysicalPackages.OPTOCOUPLER_4 ||
             physicalPackage == PhysicalPackages.ISOLATED_CONVERTER_7;
     }

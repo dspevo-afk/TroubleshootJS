@@ -85,6 +85,18 @@ final class PhysicalPackages {
     static final PhysicalPackage MOTOR_DIP_8 = fixedPackage("MOTOR_DIP_8",
         new String[] { "OA", "VCC", "VCC2", "OB", "GND", "IA", "IB", "GND2" },
         false, dip8("OA", "VCC", "VCC2", "OB", "GND", "IA", "IB", "GND2"));
+    /** E10 set-reset latch on a DIP-8 adapter. */
+    static final PhysicalPackage LATCH_DIP_8 = fixedPackage("LATCH_DIP_8",
+        new String[] { "S", "R", "NC1", "GND", "Q", "NQ", "NC2", "VCC" },
+        false, dip8("S", "R", "NC1", "GND", "Q", "NQ", "NC2", "VCC"));
+    /** E10 JK flip-flop on a DIP-8 adapter; a leading N marks an active-low pin. */
+    static final PhysicalPackage JK_DIP_8 = fixedPackage("JK_DIP_8",
+        new String[] { "CLK", "J", "K", "GND", "Q", "NQ", "NRST", "VCC" },
+        false, dip8("CLK", "J", "K", "GND", "Q", "NQ", "NRST", "VCC"));
+    /** E10 74HC164 shift register in DIP-14, pins in the part's own order. */
+    static final PhysicalPackage SHIFT_DIP_14 = fixedPackage("SHIFT_DIP_14",
+        new String[] { "A", "B", "QA", "QB", "QC", "QD", "GND", "CLK", "NCLR", "QE", "QF", "QG", "QH", "VCC" },
+        false, dip14("A", "B", "QA", "QB", "QC", "QD", "GND", "CLK", "NCLR", "QE", "QF", "QG", "QH", "VCC"));
     static final PhysicalPackage TO92_NMOS = fixedPackage("TO92_NMOS",
         new String[] { "G", "D", "S" }, false, to92(new String[] { "G", "D", "S" }));
     /** E05 fixture package; no manufacturing or equipment safety rating is implied. */
