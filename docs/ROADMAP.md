@@ -28,7 +28,7 @@ customer retest. Sessions can be saved and restored.
 
 ## Milestone status
 
-54 complete · 2 in progress · 1 parked · 16 unstarted.
+55 complete · 1 in progress · 1 parked · 16 unstarted.
 
 | Lane | Complete | In progress / parked | Unstarted |
 |---|---|---|---|
@@ -36,7 +36,7 @@ customer retest. Sessions can be saved and restored.
 | Architecture (A) | A01–A11 | | |
 | Physical board (P) | P01–P09 | | |
 | Workbench and instruments (U) | U01–U12 | | |
-| Electrical content (E) | E01–E13 | E14 (in progress) | |
+| Electrical content (E) | E01–E14 | | |
 | Diagnostics (D) | D01 | | |
 | Board-scale qualification (Q) | Q15, Q30, Q60 | Q100 (parked) | |
 | Releases | REL-A, REL-B | | REL-1 |
@@ -110,8 +110,10 @@ Suggested order. Each needs its own authorization.
    and try a screen reader. Built so far: a packaged download, current README,
    support policy, licence notices and a keyboard fix
    ([record](task-evidence/X09/README.md)).
-3. **New content:** E14's discrete H-bridge is left, and E11's scanning, driver and array parts wait for a board that uses them.
-4. **Later lanes** enter through content that consumes them: E14,
+3. **New content:** E11's scanning, driver and array parts wait for a board that uses them.
+   E14's discrete H-bridge was compared but not built, because it does not route on one
+   copper face ([record](task-evidence/E14/README.md)).
+4. **Later lanes** enter through content that consumes them:
    MCU-1/2, IMPORT-1 – IMPORT-5 and the other X milestones.
 
 Done since the last refresh: E07, E08 (jumpers and trace cuts on every player

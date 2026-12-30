@@ -1,6 +1,6 @@
 # E14 · Reversing and motor drive
 
-**In progress: two of the card's three variants.** Both boards are EASY, drive an
+**Complete with one variant compared and not built.** Both boards are EASY, drive an
 off-board 100 ohm motor winding and offer stop, forward and reverse.
 
 | Board | How it reverses | Faults |
@@ -8,8 +8,29 @@ off-board 100 ohm motor winding and offer stop, forward and reverse.
 | Motor driver (5 or 12 V) | L9110 packaged H-bridge | 6: either input resistor, any of its four output switches |
 | Relay reversing (5 or 12 V) | two SPDT relays with flyback diodes | 4: either coil, either contact |
 
-The discrete transistor H-bridge is not built: four transistors with their drive parts
-are unlikely to route on one copper face.
+## The discrete transistor H-bridge
+
+Not built: it does not route on one copper face. The design was four NPN transistors with
+base resistors around the 100 ohm winding, and the board router gave up on every full
+arrangement tried (2026-12-30), before the circuit could be solved on a board:
+
+| Arrangement | Routed |
+|---|---|
+| Separate forward and reverse connectors, with or without pull-down resistors | no |
+| One shared control connector; motor or connector pins swapped | no |
+| Each transistor driven on its own connector pin, so no control wire crosses | no |
+| One, two or three wire links across either of the first two arrangements | no |
+| Parts grouped by motor leg, all in one group, or each separate | no |
+| One leg, the upper pair or the lower pair on its own | yes, 6 of 6 seeds |
+
+Each try ran the player's router: one seed for each wire-link arrangement, two to six for
+the others. The reason was not isolated: the
+failures move between nets, so this is a limit of the current placement and router, not a
+proof that no one-sided layout exists. Building it needs either better routing or a
+two-sided board whose top copper the player can see; neither is scheduled.
+
+Both playable boards declare what happens with both commands at once: the L9110 holds both
+outputs at ground, and the two relays put both motor terminals on the supply.
 
 ## Run
 
