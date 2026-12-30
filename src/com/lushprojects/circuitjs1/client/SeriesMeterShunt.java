@@ -4,7 +4,7 @@ package com.lushprojects.circuitjs1.client;
  * The meter in its mA range: a 1 ohm shunt that is really in the solver graph
  * between the two probed posts, so current flows through it and nowhere else would
  * unless the board lets it. Its fuse opens above 200 mA and stays open until the
- * range is selected again.
+ * range is selected again or another board is put on the bench.
  */
 final class SeriesMeterShunt {
     static final double SHUNT_OHMS = 1;
@@ -22,6 +22,7 @@ final class SeriesMeterShunt {
     private Shunt shunt;
     private ProbeTarget red, black;
     private boolean fuseBlown;
+    private GeneratedBoardInstance blownOn;
 
     SeriesMeterShunt(CirSim sim) { this.sim = sim; }
 
@@ -37,7 +38,7 @@ final class SeriesMeterShunt {
     /** Keeps the shunt on its probes' current posts, which a part change or a cut can move. */
     void beforeAnalysis() { place(); }
 
-    boolean isFuseBlown() { return fuseBlown; }
+    boolean isFuseBlown() { return fuseBlown && blownOn == sim.generatedBoardInstance; }
 
     /** A new fuse, as when the range is selected again. */
     void replaceFuse() { fuseBlown = false; }
@@ -51,12 +52,13 @@ final class SeriesMeterShunt {
 
     /** True once the fuse has opened on an overload, which also takes the shunt out. */
     boolean checkFuse() {
-        if (!fuseBlown && Math.abs(current()) > FUSE_AMPS) {
+        if (!isFuseBlown() && Math.abs(current()) > FUSE_AMPS) {
             fuseBlown = true;
+            blownOn = sim.generatedBoardInstance;
             if (place())
                 analyze();
         }
-        return fuseBlown;
+        return isFuseBlown();
     }
 
     private void analyze() {
@@ -69,8 +71,8 @@ final class SeriesMeterShunt {
 
     /** True when this changed the solver graph. */
     private boolean place() {
-        CircuitPostMeasurementEndpoint from = fuseBlown ? null : live(red);
-        CircuitPostMeasurementEndpoint to = fuseBlown ? null : live(black);
+        CircuitPostMeasurementEndpoint from = isFuseBlown() ? null : live(red);
+        CircuitPostMeasurementEndpoint to = isFuseBlown() ? null : live(black);
         Point a = from == null ? null : from.getElement().getPost(from.getPostIndex());
         Point b = to == null ? null : to.getElement().getPost(to.getPostIndex());
         // Both probes on one post measure nothing.

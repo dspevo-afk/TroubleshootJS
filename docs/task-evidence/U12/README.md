@@ -12,4 +12,8 @@ built; the card makes it separately conditional on a capacitor model that has it
 
 A retest removes the meter before judging, so it cannot be used as a jumper to pass a job.
 
+Later fix: a blown fuse used to stay with the meter onto the next board, which then showed
+FUSE with nothing probed. A new board now finds a sound fuse (test PASS, 18 assertions;
+checked in the built-in Browser).
+
 Screenshot: [reading through a lifted lead](reading-through-lifted-lead.jpg).

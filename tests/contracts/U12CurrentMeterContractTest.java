@@ -72,6 +72,10 @@ public final class U12CurrentMeterContractTest {
             meter.connect(target(f, f.owner.getSimulationBindings().getEndpoint("J1.1")),
                 target(f, f.owner.getSimulationBindings().getEndpoint("J1.2")));
             check(!meter.isConnected(), "a blown fuse stays open");
+            GeneratedBoardInstance board = f.sim.generatedBoardInstance;
+            f.sim.generatedBoardInstance = new LampDriverGenerator().generate(3L);
+            check(!meter.isFuseBlown(), "another board on the bench finds a sound fuse");
+            f.sim.generatedBoardInstance = board;
             meter.replaceFuse();
             meter.disconnect();
         } finally { detach(f); }
