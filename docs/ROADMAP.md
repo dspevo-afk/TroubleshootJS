@@ -28,14 +28,14 @@ customer retest. Sessions can be saved and restored.
 
 ## Milestone status
 
-49 complete · 3 in progress · 1 parked · 20 unstarted.
+50 complete · 3 in progress · 1 parked · 19 unstarted.
 
 | Lane | Complete | In progress / parked | Unstarted |
 |---|---|---|---|
 | Baseline | T49, N00, R00 | | |
 | Architecture (A) | A01–A11 | | |
 | Physical board (P) | P01–P09 | | |
-| Workbench and instruments (U) | U01–U09 | | U10–U12 |
+| Workbench and instruments (U) | U01–U09, U12 | | U10, U11 |
 | Electrical content (E) | E01–E09, E11, E12 | E10, E14 (in progress) | E13 |
 | Diagnostics (D) | D01 | | |
 | Board-scale qualification (Q) | Q15, Q30, Q60 | Q100 (parked) | |
@@ -93,8 +93,8 @@ Found or confirmed by the 2026-12-28 audit, most important first.
    one-sided boards show no copper in the default view
    ([playability pass](task-evidence/playability-pass/README.md)); reversed
    capacitors are not modelled and reversed diodes take no damage.
-4. **Unused meter buttons** (HOLD, RANGE, MIN/MAX, current, capacitance and
-   others) are drawn but not implemented.
+4. **Unused meter buttons** (HOLD, RANGE, MIN/MAX, A, µA, capacitance, duty and
+   temperature) are drawn greyed and not implemented. Milliamps works.
 5. **Testing gaps:** `U04SessionContractTest` fails when run alone; the GitHub
    check has never passed because its self-hosted runner is not set up; the
    jsdom UI tests have not run on the reference PC.

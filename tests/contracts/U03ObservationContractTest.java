@@ -25,7 +25,7 @@ public final class U03ObservationContractTest {
             scope.getProbeRequirements().getBlackPolarity() == InstrumentProbePolarity.NEGATIVE,
             "scope declares a red-black differential channel");
         check(scope.getPowerPolicy() == InstrumentPowerPolicy.POWERED_OR_UNPOWERED &&
-            registry.getPlayerVisibleModes().size() == 6,
+            registry.getPlayerVisibleModes().size() == 7,
             "scope remains a passive player-visible observer");
         check(SolverTimeObservationService.DEFAULT_CAPACITY > 1 &&
             SolverTimeObservationService.DEFAULT_CAPACITY <= 8192,

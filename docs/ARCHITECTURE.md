@@ -8696,3 +8696,15 @@ Implementation `19224b19e2ee66de8459e8a1d0c7e6e3d307bbfc` (Qualify direct Source
 normally pushed to origin/codex/q100-physical-feasibility; exact remote SHA verified.
 Completion Gmail `1a1d0a4d6e799484` sent once. This documentation receipt sends no second email.
 Final index15 PASS `ad50b4137510c95434f96c12af7b05de95d7543969987a55106abde15fe53319`.
+
+## U12 DC current
+
+`DcCurrentInstrumentMode` ("mA") measures through `SeriesMeterShunt`, a 1 ohm resistor
+that is really in the live solver graph between the two probed posts, so the player
+must open the circuit (lift a lead or cut a trace) and put the meter across the break.
+The reading is the shunt's solved current, positive into the red probe. The graph audit
+admits the shunt by its marker class. Its fuse opens above 200 mA, takes the shunt out
+and stays open until the range is selected again; the bench supplies limit at 250 mA,
+so a meter across a supply blows it. A customer retest removes the meter first, because
+a 1 ohm path across an open part would stand in for that part. There is no burden
+voltage choice, autoranging, AC current or ESR.

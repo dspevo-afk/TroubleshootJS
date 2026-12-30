@@ -69,6 +69,7 @@ body.tsj-workbench-ui .tsj-bench-meter [data-instrument-mode='DIODE'] { top: 268
 /* AC RMS and scope selection live on the labelled V~/Hz controls below; do
    not let their otherwise redundant native buttons overlap the dial. */
 body.tsj-workbench-ui .tsj-bench-meter .tsj-meter-modes [data-instrument-mode='AC_VOLTAGE'],
+body.tsj-workbench-ui .tsj-bench-meter .tsj-meter-modes [data-instrument-mode='DC_CURRENT'],
 body.tsj-workbench-ui .tsj-bench-meter .tsj-meter-modes [data-instrument-mode='SCOPE'] { display: none; }
 body.tsj-workbench-ui .tsj-bench-meter button.chsel { background: #fcae3f; color: #24202a; border-color: #ffe8ae; }
 .tsj-meter-dial { position: absolute; top: 176px; left: 65px; width: 102px; height: 102px; border-radius: 50%; cursor: pointer; touch-action: none;

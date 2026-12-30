@@ -33,7 +33,8 @@ final class GeneratedRuntimeInvariant {
         requireUniqueElements(canonical, "canonical generated elements");
         requireUniqueElements(activeElements, "active generated elements");
         for (CircuitElm element : activeElements)
-            require(element instanceof ScopeInputLoads.Load || containsIdentity(canonical, element),
+            require(element instanceof ScopeInputLoads.Load || element instanceof SeriesMeterShunt.Shunt ||
+                    containsIdentity(canonical, element),
                 "Active graph contains a foreign generated element");
 
         Vector<CircuitElm> claimed = new Vector<CircuitElm>();

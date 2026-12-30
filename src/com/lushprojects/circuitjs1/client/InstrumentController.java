@@ -832,6 +832,19 @@ class InstrumentController {
         measurementAdapter.stopObservingDifferentialVoltage(samples);
     }
 
+    SeriesMeterShunt seriesMeterForStrategy() { return sim.seriesMeter; }
+
+    /**
+     * Takes the meter out of the circuit: left across an open part, its 1 ohm shunt
+     * would stand in for that part, so nothing is judged while it is connected.
+     */
+    void removeSeriesMeter() {
+        if (activeStrategy instanceof DcCurrentInstrumentMode) {
+            setActiveMode("NONE", true);
+            updateReading();
+        }
+    }
+
     void connectScopeInputForStrategy(int channel, ProbeTarget tip, ProbeTarget ground) {
         sim.scopeInputs.connect(channel, tip, ground);
     }

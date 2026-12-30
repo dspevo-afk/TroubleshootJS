@@ -59,7 +59,7 @@ check(panel.dataset.mode==='AC_VOLTAGE' && dial.getAttribute('aria-valuenow')===
 scopeButton.click();
 check(meterCalls.length===2 && meterCalls[1].join('|')==='1|0|meter|SCOPE||',
   'Hz dispatches the exact SCOPE meter action through the product bridge');
-check(panel.dataset.mode==='SCOPE' && dial.getAttribute('aria-valuenow')==='6' &&
+check(panel.dataset.mode==='SCOPE' && dial.getAttribute('aria-valuenow')==='7' &&
   dial.getAttribute('aria-valuetext')==='Oscilloscope' && acButton.getAttribute('aria-pressed')==='false' &&
   scopeButton.getAttribute('aria-pressed')==='true',
   'SCOPE publication synchronizes the dial and button accessibility state');

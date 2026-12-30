@@ -9,6 +9,7 @@ final class StandardInstrumentModeProviders {
             new NoneInstrumentMode(),
             new DcVoltageInstrumentMode(),
             new AcVoltageInstrumentMode(),
+            new DcCurrentInstrumentMode(),
             new OscilloscopeInstrumentMode(),
             new ResistanceInstrumentMode("RESISTANCE", "OHM", 2, false),
             new ResistanceInstrumentMode("CONTINUITY", "CONT", 3, true),

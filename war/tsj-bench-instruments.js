@@ -4,9 +4,9 @@
   var panel, grip, dial, note, observer, latest, scene = null, state = null;
   // A board owns its placement; menu/retest/flip refreshes do not reset it.
   var placements = new WeakMap();
-  var modes = ['NONE', 'DC_VOLTAGE', 'AC_VOLTAGE', 'RESISTANCE', 'CONTINUITY', 'DIODE', 'SCOPE'];
-  var names = ['Off', 'DC voltage', 'AC voltage RMS', 'Resistance', 'Continuity', 'Diode test', 'Oscilloscope'];
-  var angles = [-150, -55, 0, 55, -120, 120, 180];
+  var modes = ['NONE', 'DC_VOLTAGE', 'AC_VOLTAGE', 'RESISTANCE', 'CONTINUITY', 'DIODE', 'DC_CURRENT', 'SCOPE'];
+  var names = ['Off', 'DC voltage', 'AC voltage RMS', 'Resistance', 'Continuity', 'Diode test', 'DC current', 'Oscilloscope'];
+  var angles = [-150, -55, 0, 55, -120, 120, 90, 180];
   function add(parent, tag, text, cls) {
     var node = document.createElement(tag); node.textContent = text || '';
     if (cls) node.className = cls; parent.appendChild(node); return node;
@@ -35,10 +35,13 @@
   function sync() {
     if (!panel || !dial) return;
     var scope = panel.getAttribute('data-mode') === 'SCOPE';
+    var amps = panel.getAttribute('data-mode') === 'DC_CURRENT';
     var text = scope ? 'Black is the ground of both channels. CLICK picks which probe a left click places.'
+      : amps ? 'Open the circuit (lift a lead or cut a trace), then probe across the break.'
       : 'Click a mode, or turn the dial. Left / right click: red / black probe.';
-    if (note && panel.getAttribute('data-note-mode') !== String(scope)) {
-      panel.setAttribute('data-note-mode', String(scope)); note.textContent = text;
+    var noteMode = scope ? 'scope' : amps ? 'amps' : 'meter';
+    if (note && panel.getAttribute('data-note-mode') !== noteMode) {
+      panel.setAttribute('data-note-mode', noteMode); note.textContent = text;
     }
     var index = modes.indexOf(panel.getAttribute('data-mode')); if (index < 0) index = 0;
     var available = isMeterAvailable();
@@ -172,16 +175,16 @@
     add(dial, 'span', '', 'tsj-meter-knob');
     control(cell, 'OFF', 'Turn multimeter off', function () { select(0); }, 'tsj-meter-off');
     var future = add(cell, 'div', '', 'tsj-meter-future');
-    [['V~','AC voltage RMS', 'AC_VOLTAGE'], ['A','Current'], ['mA','Milliamps'], ['µA','Microamps'],
+    [['V~','AC voltage RMS', 'AC_VOLTAGE'], ['A','Current'], ['mA','DC current in milliamps', 'DC_CURRENT'], ['µA','Microamps'],
       ['CAP','Capacitance'], ['Hz','Oscilloscope / frequency', 'SCOPE'], ['%','Duty cycle'], ['°C/°F','Temperature']].forEach(function (item) {
       var b = control(future, item[0], item[1] + (item[2] ? '' : ' / not implemented'),
         item[2] ? function () { selectMode(item[2]); } : null, 'tsj-meter-placeholder');
       b.disabled = !item[2];
       if (item[2]) b.setAttribute('data-instrument-mode', item[2]);
     });
-    add(cell, 'span', 'ADDITIONAL FUNCTIONS: NOT IMPLEMENTED', 'tsj-meter-future-label');
+    add(cell, 'span', 'GREYED FUNCTIONS: NOT IMPLEMENTED', 'tsj-meter-future-label');
     var jacks = add(cell, 'div', '', 'tsj-meter-jacks');
-    [['10A','current'], ['COM','common'], ['V Ω','volts']].forEach(function (item) {
+    [['mA','current'], ['COM','common'], ['V Ω','volts']].forEach(function (item) {
       var jack = add(jacks, 'span', item[0], 'tsj-meter-jack ' + item[1]); jack.setAttribute('aria-hidden', 'true');
     });
     note = add(cell, 'p', 'Click a mode, or turn the dial. Left / right click: red / black probe.', 'tsj-meter-note');

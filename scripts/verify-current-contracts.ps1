@@ -693,6 +693,7 @@ final class PhysicalSpecificationDeveloperVerifier {
         $Suite -contains 'E12LampDriverContractTest' -or
         $Suite -contains 'E12InterfaceBoardsContractTest' -or
         $Suite -contains 'E14MotorDriveContractTest' -or
+        $Suite -contains 'U12CurrentMeterContractTest' -or
         $Suite -contains 'U09TwoChannelScopeContractTest'
     $needsE06NativeBridge = $Suite.Count -eq 0 -or $Suite -contains 'E08EveryBoardCopperContractTest' -or $Suite -contains 'U05DifficultyContractTest' -or $Suite -contains 'ControlledSourceDerivativeContractTest' -or $Suite -contains 'E06ConverterPilotContractTest' -or $Suite -contains 'E06AcceptedStateContractTest' -or
         $Suite -contains 'Rb100ElectricalPilotContractTest' -or
@@ -740,6 +741,7 @@ final class PhysicalSpecificationDeveloperVerifier {
         $Suite -contains 'E12LampDriverContractTest' -or
         $Suite -contains 'E12InterfaceBoardsContractTest' -or
         $Suite -contains 'E14MotorDriveContractTest' -or
+        $Suite -contains 'U12CurrentMeterContractTest' -or
         $Suite -contains 'U09TwoChannelScopeContractTest'
     $nativeLoggerShim = ''
     if ($needsQ30NativeLoggerBridge) {
@@ -1062,6 +1064,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
         @{ Name = 'E12LampDriverContractTest'; Marker = 'E12 lamp driver contracts ' },
         @{ Name = 'E12InterfaceBoardsContractTest'; Marker = 'E12 interface board contracts ' },
         @{ Name = 'E14MotorDriveContractTest'; Marker = 'E14 motor drive contracts ' },
+        @{ Name = 'U12CurrentMeterContractTest'; Marker = 'U12 current meter contracts ' },
         @{ Name = 'Rb56PowerStageContractTest'; Marker = 'RB56 power-stage contracts ' },
         @{ Name = 'Rb100PlanContractTest'; Marker = 'RB100 plan contracts ' },
         @{ Name = 'Rb100ElectricalPilotContractTest'; Marker = 'RB100 electrical pilot contracts ' },
