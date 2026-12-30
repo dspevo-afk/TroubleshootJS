@@ -126,6 +126,8 @@ final class GeneratedDiagnosticObservationExecutor {
                 try {
                     if (failure != null || !keepsDcModeForNextStep())
                         closeInstrumentMode();
+                    // A failed program leaves no source clipped to the board.
+                    if (failure != null) sim.benchGenerator.reset();
                 } catch (Throwable cleanup) {
                     failure = retain(failure, cleanup);
                 }
@@ -161,6 +163,7 @@ final class GeneratedDiagnosticObservationExecutor {
             try {
                 requireCurrentContext("observation-finish");
                 closeInstrumentMode();
+                sim.benchGenerator.reset();
                 require(!samples.isEmpty(), "Production diagnostic observations are empty");
             } catch (Throwable problem) {
                 failure = problem;
@@ -179,6 +182,7 @@ final class GeneratedDiagnosticObservationExecutor {
             cancelling = true;
             requireCurrentContext("observation-cancel");
             closeInstrumentMode();
+            sim.benchGenerator.reset();
             // Failed cleanup retains this exact cursor for a guarded retry.
             closed = true;
         }
@@ -269,6 +273,14 @@ final class GeneratedDiagnosticObservationExecutor {
         case AC_VOLTAGE:
             addSample(samples, step.id, measureAc(step.red, step.black));
             break;
+        case GENERATOR_ON:
+            sim.instrumentController.exitInstrumentModeIfActiveForDeveloperVerification();
+            sim.benchGenerator.driveDiagnosticSignal(boardProbe(step.red), boardProbe(step.black));
+            require(sim.benchGenerator.isDriving(), "Signal generator refused the diagnostic: " + step.id);
+            break;
+        case GENERATOR_OFF:
+            sim.benchGenerator.reset();
+            break;
         default:
             ProbeTarget red = boardProbe(step.red);
             ProbeTarget black = boardProbe(step.black);
@@ -322,7 +334,8 @@ final class GeneratedDiagnosticObservationExecutor {
             trace.recordMeterMode("AC_VOLTAGE");
             require(reading != null && (reading.isNumeric() ||
                     reading.getStatus() == VoltageMeasurementResult.Status.NO_SIGNAL),
-                "Production diagnostic solver returned no AC reading: " + redId);
+                "Production diagnostic solver returned no AC reading: " + redId + " " +
+                    (reading == null ? "null" : reading.getStatus().name()));
             return reading.isNumeric() ? reading.getValue() : 0;
         }
 

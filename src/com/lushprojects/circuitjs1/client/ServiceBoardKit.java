@@ -71,6 +71,60 @@ final class ServiceBoardKit {
         return result;
     }
 
+    /** A ceramic capacitor the fault engine can open, with its own detachable leads. */
+    static final class Capacitor {
+        final String id;
+        final CapacitorElm element;
+        final SwitchElm openSwitch;
+        final WireElm lead1, lead2;
+
+        private Capacitor(String id, Point from, Point to, double farads, int x, int y) {
+            this.id = id;
+            openSwitch = new SwitchElm(x, y); openSwitch.drag(x + 48, y);
+            element = new CapacitorElm(x + 48, y); element.drag(x + 112, y);
+            element.setCapacitance(farads);
+            lead1 = wire(from.x, from.y, x, y);
+            lead2 = wire(x + 112, y, to.x, to.y);
+        }
+    }
+
+    Capacitor capacitor(String id, Point from, Point to, double farads, int x, int y) {
+        Capacitor result = new Capacitor(id, from, to, farads, x, y);
+        add(result.openSwitch, result.element, result.lead1, result.lead2);
+        return result;
+    }
+
+    /** An NPN transistor with a board trace and a detachable lead on each leg. */
+    static final class Npn {
+        final String id;
+        final NTransistorElm element;
+        final SwitchElm collectorSwitch;
+        /** Base, collector, emitter. */
+        final WireElm[] copper = new WireElm[3], leads = new WireElm[3];
+
+        private Npn(String id, Point[] nets, double beta, int x, int y) {
+            this.id = id;
+            element = new NTransistorElm(x, y); element.drag(x + 80, y);
+            element.setBeta(beta);
+            Point collector = element.getPost(1);
+            collectorSwitch = new SwitchElm(collector.x, collector.y);
+            collectorSwitch.drag(collector.x + 32, collector.y);
+            for (int pin = 0; pin < 3; pin++) {
+                Point post = element.getPost(pin);
+                Point pad = new Point(post.x - 48, post.y);
+                copper[pin] = wire(nets[pin].x, nets[pin].y, pad.x, pad.y);
+                leads[pin] = wire(pad.x, pad.y, post.x, post.y);
+            }
+        }
+    }
+
+    Npn npn(String id, Point base, Point collector, Point emitter, double beta, int x, int y) {
+        Npn result = new Npn(id, new Point[] { base, collector, emitter }, beta, x, y);
+        add(result.element);
+        for (int pin = 0; pin < 3; pin++) add(result.copper[pin], result.leads[pin]);
+        return result;
+    }
+
     /** A status LED between two nets, with the isolation switch its open fault uses. */
     static final class Lamp {
         final String id;
@@ -168,6 +222,55 @@ final class ServiceBoardKit {
             resistor.lead2);
     }
 
+    /** Fit a ceramic capacitor as a serviceable part. */
+    void install(PhysicalBoardRuntime runtime, BoardPhysicalSpecifications specs,
+            GeneratedComponentConnectionBindings connections, BoardSimulationBindings bindings,
+            Capacitor capacitor, GeneratedFaultBinding fault) {
+        String id = capacitor.id;
+        CapacitorSpecification spec = StandardPhysicalDefinitionProviders.CAPACITOR.require(specs, id);
+        PhysicalCapacitorPart original = new PhysicalCapacitorPart(id + "_ORIGINAL", spec,
+            spec.getNameplate().forPhysicalPartId(id + "_ORIGINAL"), capacitor.element, fault,
+            CapacitorPartLocation.INSTALLED,
+            new PhysicalPartProvenance(PhysicalPartProvenance.GENERATED_ORIGINAL, id));
+        PhysicalPartInventory<PhysicalCapacitorPart> inventory =
+            new PhysicalPartInventory<PhysicalCapacitorPart>(runtime, id + "_REPLACEMENTS",
+                PhysicalCapacitorPart.class);
+        inventory.add(original);
+        runtime.registerCapability(new ReplaceableCapacitorBoardCapability(
+            new CapacitorComponentSlot(id, spec, original, capacitor.lead1, capacitor.lead2,
+                runtime.createSlot(id)), inventory,
+            new CapacitorReplacementCatalog(PhysicalPackages.RADIAL_CERAMIC_CAPACITOR),
+            runtime.getCapability(ReplaceableCapacitorBoardCapability.ID) == null ?
+                ReplaceableCapacitorBoardCapability.ID :
+                ReplaceableCapacitorBoardCapability.ID + "_" + id));
+        for (int pin = 1; pin <= 2; pin++)
+            connections.bind(id, id + "." + pin, bindings.getEndpoint(id + "." + pin),
+                original.getTerminalForBoardPad(id + "." + pin), pin == 1 ? capacitor.lead1 : capacitor.lead2);
+    }
+
+    /** Fit an NPN transistor as a serviceable part. */
+    void install(PhysicalBoardRuntime runtime, BoardPhysicalSpecifications specs,
+            GeneratedComponentConnectionBindings connections, BoardSimulationBindings bindings, Npn npn,
+            GeneratedFaultBinding fault) {
+        String id = npn.id;
+        NpnSpecification spec = StandardPhysicalDefinitionProviders.NPN.require(specs, id);
+        PhysicalNpnPart original = new PhysicalNpnPart(id + "_ORIGINAL", spec,
+            new PhysicalNameplate(id + "_ORIGINAL", "Generic NPN transistor", "Part",
+                "Generic NPN transistor"), npn.element, fault, NpnPartLocation.INSTALLED,
+            new PhysicalPartProvenance(PhysicalPartProvenance.GENERATED_ORIGINAL, id));
+        PhysicalPartInventory<PhysicalNpnPart> inventory = new PhysicalPartInventory<PhysicalNpnPart>(
+            runtime, id + "_REPLACEMENTS", PhysicalNpnPart.class);
+        inventory.add(original);
+        runtime.registerCapability(new ReplaceableNpnBoardCapability(
+            new NpnComponentSlot(id, spec, original, npn.leads[0], npn.leads[1], npn.leads[2],
+                runtime.createSlot(id)), inventory, new NpnReplacementCatalog()));
+        String[] pins = { "B", "C", "E" };
+        for (int pin = 0; pin < pins.length; pin++)
+            connections.bind(id, id + "." + pins[pin], bindings.getEndpoint(id + "." + pins[pin]),
+                fault == null ? post(npn.element, pin) : fault.getPublicTerminal(npn.element, pin),
+                npn.leads[pin]);
+    }
+
     /** Fit an LED as a serviceable part. */
     void install(PhysicalBoardRuntime runtime, BoardPhysicalSpecifications specs,
             GeneratedComponentConnectionBindings connections, BoardSimulationBindings bindings, Lamp lamp,
@@ -261,6 +364,7 @@ final class ServiceBoardKit {
             boolean connector = id.startsWith("J"), chip = id.startsWith("U"), lamp = id.startsWith("LED");
             String group = connector ? "Connectors" : chip ? "Chip" : lamp ? "Lamps" :
                 id.startsWith("K") ? "Relays" : id.startsWith("D") ? "Diodes" :
+                "NPN".equals(board.getComponent(id).getType()) ? "Transistors" :
                 id.startsWith("Q") ? "Switches" : "Passives";
             placed.add(new PcbPlacementConstraints.Part(id, group.toLowerCase(), group, "board",
                 connector ? PcbPlacementConstraints.Anchor.EDGE : PcbPlacementConstraints.Anchor.NONE, 20));

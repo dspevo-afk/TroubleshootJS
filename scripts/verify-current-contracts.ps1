@@ -694,6 +694,8 @@ final class PhysicalSpecificationDeveloperVerifier {
         $Suite -contains 'E12InterfaceBoardsContractTest' -or
         $Suite -contains 'E14MotorDriveContractTest' -or
         $Suite -contains 'E13AcLampContractTest' -or
+        $Suite -contains 'U11SignalGeneratorContractTest' -or
+        $Suite -contains 'U11PreampContractTest' -or
         $Suite -contains 'U12CurrentMeterContractTest' -or
         $Suite -contains 'U10LogicProbeContractTest' -or
         $Suite -contains 'E10SequentialBoardsContractTest' -or
@@ -746,6 +748,8 @@ final class PhysicalSpecificationDeveloperVerifier {
         $Suite -contains 'E12InterfaceBoardsContractTest' -or
         $Suite -contains 'E14MotorDriveContractTest' -or
         $Suite -contains 'E13AcLampContractTest' -or
+        $Suite -contains 'U11SignalGeneratorContractTest' -or
+        $Suite -contains 'U11PreampContractTest' -or
         $Suite -contains 'U12CurrentMeterContractTest' -or
         $Suite -contains 'U10LogicProbeContractTest' -or
         $Suite -contains 'E10SequentialBoardsContractTest' -or
@@ -1073,6 +1077,8 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
         @{ Name = 'E12InterfaceBoardsContractTest'; Marker = 'E12 interface board contracts ' },
         @{ Name = 'E14MotorDriveContractTest'; Marker = 'E14 motor drive contracts ' },
         @{ Name = 'E13AcLampContractTest'; Marker = 'E13 AC lamp contracts ' },
+        @{ Name = 'U11SignalGeneratorContractTest'; Marker = 'U11 signal generator contracts ' },
+        @{ Name = 'U11PreampContractTest'; Marker = 'U11 preamp board contracts ' },
         @{ Name = 'U12CurrentMeterContractTest'; Marker = 'U12 current meter contracts ' },
         @{ Name = 'U10LogicProbeContractTest'; Marker = 'U10 logic probe contracts ' },
         @{ Name = 'E10SequentialBoardsContractTest'; Marker = 'E10 sequential board contracts ' },
@@ -1331,6 +1337,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
                 @{ Args = @('--family', 'SUPPLY_WARNING'); Families = @('SUPPLY_WARNING'); Budget = 180000 },
                 @{ Args = @('--family', 'BATTERY_CHECK'); Families = @('BATTERY_CHECK'); Budget = 180000 },
                 @{ Args = @('--family', 'SIGNAL_SELECTOR'); Families = @('SIGNAL_SELECTOR'); Budget = 180000 },
+                @{ Args = @('--family', 'SIGNAL_AMP'); Families = @('SIGNAL_AMP'); Budget = 180000 },
                 @{ Args = @('--family', 'AC_LAMP'); Families = @('AC_LAMP'); Budget = 180000 },
                 @{ Args = @('--family', 'JK_CONTROL'); Families = @('JK_CONTROL'); Budget = 180000 },
                 @{ Args = @('--family', 'SHIFT_LIGHT'); Families = @('SHIFT_LIGHT'); Budget = 180000 },
@@ -1364,7 +1371,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
                 for ($rowIndex = 0; $rowIndex -lt $matrixRows.Count; $rowIndex++) {
                     $fields = $matrixRows[$rowIndex] -split '\|'
                     $family = $group.Families[$rowIndex]
-                    $profile = if ($family -in @('PUSH_TOGGLE','PUSH_COUNTER','COMPOSED_CONTROLLED_INDICATOR','RB30_CONTROL','RB56_CONTROL')) { 'MEDIUM' } else { 'EASY' }
+                    $profile = if ($family -in @('PUSH_TOGGLE','PUSH_COUNTER','SIGNAL_AMP','COMPOSED_CONTROLLED_INDICATOR','RB30_CONTROL','RB56_CONTROL')) { 'MEDIUM' } else { 'EASY' }
                     if ($fields.Count -ne 13 -or $fields[1] -ne $family -or $fields[2] -ne $profile -or
                             $fields[3] -ne '20' -or $fields[4] -ne '20' -or
                             [int]$fields[11] -gt 48 -or [int]$fields[11] -lt 20) {
@@ -1373,7 +1380,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
                 }
             }
             $outputs[$testClass] = [String]::Join([Environment]::NewLine, $physicalOutputs)
-            $coverage = 'PASS: physical matrix partition coverage families=29 accepted=580 exactReplays=580 smallChildBudgetMs=180000 levelMonitorChildBudgetMs=180000 doorInterlockChildBudgetMs=180000 pushToggleChildBudgetMs=180000 pushCounterChildBudgetMs=180000 segmentDisplayChildBudgetMs=180000 lampDriverChildBudgetMs=180000 e12BoardChildBudgetMs=180000 mediumChildBudgetMs=600000'
+            $coverage = 'PASS: physical matrix partition coverage families=30 accepted=600 exactReplays=600 smallChildBudgetMs=180000 levelMonitorChildBudgetMs=180000 doorInterlockChildBudgetMs=180000 pushToggleChildBudgetMs=180000 pushCounterChildBudgetMs=180000 segmentDisplayChildBudgetMs=180000 lampDriverChildBudgetMs=180000 e12BoardChildBudgetMs=180000 mediumChildBudgetMs=600000'
             Write-Host $coverage
             $receipts.Add($coverage)
             continue
@@ -1395,7 +1402,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
             if ($familyFrames.Count -ne 1) { throw 'Missing unique procedural family catalog frame' }
             $families = @($familyFrames[0].Groups[1].Value -split ',')
             $expectedFamilies = @('LED_INDICATOR', 'DIODE_PROTECTED_INDICATOR',
-                'PARALLEL_DUAL_INDICATOR', 'RC_DELAY', 'TIMER_555', 'LEVEL_MONITOR', 'DOOR_INTERLOCK', 'PUSH_TOGGLE', 'PUSH_COUNTER', 'SEGMENT_DISPLAY', 'LAMP_DRIVER', 'SUPPLY_WARNING', 'BATTERY_CHECK', 'SIGNAL_SELECTOR', 'MOTOR_DRIVER', 'MOTOR_REVERSING', 'ALARM_LATCH', 'SHIFT_LIGHT', 'JK_CONTROL', 'AC_LAMP', 'NPN_LOW_SIDE_SWITCH',
+                'PARALLEL_DUAL_INDICATOR', 'RC_DELAY', 'TIMER_555', 'LEVEL_MONITOR', 'DOOR_INTERLOCK', 'PUSH_TOGGLE', 'PUSH_COUNTER', 'SEGMENT_DISPLAY', 'LAMP_DRIVER', 'SUPPLY_WARNING', 'BATTERY_CHECK', 'SIGNAL_SELECTOR', 'MOTOR_DRIVER', 'MOTOR_REVERSING', 'ALARM_LATCH', 'SHIFT_LIGHT', 'JK_CONTROL', 'AC_LAMP', 'SIGNAL_AMP', 'NPN_LOW_SIDE_SWITCH',
                 'NMOS_LOW_SIDE_SWITCH', 'RELAY_OUTPUT', 'SENSOR_CONTROL',
                 'RB15_CONTROL', 'LED_INDICATOR_B', 'COMPOSED_CONTROLLED_INDICATOR',
                 'RB30_CONTROL', 'RB56_CONTROL')

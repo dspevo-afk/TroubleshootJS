@@ -8741,3 +8741,19 @@ step. The coupler overrides `getConnection` to keep its two sides apart. `AcLamp
 declares a DC and an `E05AcInputModel` AC power input, and `AcLampFamilyState` sets a 50 us
 step and judges the lamp by RMS current over three cycles. `AC_VOLTAGE` is a diagnostic
 program step; the generation constraint instrument list does not include it.
+
+## U11 bench signal generator
+
+`BenchGenerator` owns the bench source: two clips, its settings and one `Source` element (a
+600 ohm Norton source) that is in the live graph only while the output is on. It follows the
+`ScopeInputLoads` pattern, so the graph audit admits it and every board teardown, board reset
+and customer retest removes it. It stays on across meter and scope modes; while it drives,
+`getActiveMeasurementReadiness` answers `SOURCE_ON`, so ohms, continuity and diode tests
+refuse. More than 30 V across its terminals opens the output. The diagnostic program's
+`GENERATOR_ON` and `GENERATOR_OFF` steps drive one fixed signal (100 Hz, 100 mV peak) and
+release it on every exit. Generator use is not recorded in the session history or saved.
+
+A family state may implement `GeneratedLiveTemporalSimulation` to have the live circuit run
+forward each frame, and a running generator does the same. `SignalAmpGenerator` uses it so
+its coupling capacitors charge and drain in seconds. An AC volts capture whose only change is
+a non-repeating drift under 2 mV reads zero.

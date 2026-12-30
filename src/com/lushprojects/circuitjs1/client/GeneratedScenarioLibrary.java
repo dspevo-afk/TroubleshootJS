@@ -307,6 +307,16 @@ final class GeneratedScenarioLibrary {
         return new GeneratedScenarioCatalog<GeneratedObservedBehavior>(candidates);
     }
 
+    static GeneratedScenarioCatalog<GeneratedObservedBehavior> signalAmp() {
+        SweptScenarioCompatibility compatibility = new SweptScenarioCompatibility();
+        Vector<GeneratedScenario<GeneratedObservedBehavior>> candidates =
+            new Vector<GeneratedScenario<GeneratedObservedBehavior>>();
+        candidates.add(new GeneratedScenario<GeneratedObservedBehavior>("SIGNAL_AMP_SILENT",
+            "NO_OUTPUT", "The sensor's signal never comes out of the preamp.",
+            GeneratedObservedBehavior.AMP_NO_OUTPUT, compatibility, compatibility));
+        return new GeneratedScenarioCatalog<GeneratedObservedBehavior>(candidates);
+    }
+
     static GeneratedScenarioCatalog<GeneratedObservedBehavior> alarmLatch() {
         SweptScenarioCompatibility compatibility = new SweptScenarioCompatibility();
         Vector<GeneratedScenario<GeneratedObservedBehavior>> candidates =

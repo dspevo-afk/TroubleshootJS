@@ -35,6 +35,8 @@ class InstrumentController {
     private final Canvas scopeTraceCanvas;
     private final Grid scopeControls;
     private final Button[] scopeButtons = new Button[OscilloscopeInstrumentMode.CONTROL_COUNT];
+    private final Grid generatorControls;
+    private final Button[] generatorButtons = new Button[GeneratorInstrumentMode.CONTROL_COUNT];
     private final ContinuityFeedback continuityFeedback;
     private final InstrumentModeRegistry modeRegistry;
     private boolean interactionEnabled = true;
@@ -186,6 +188,31 @@ class InstrumentController {
         }
         scopeControls.setVisible(false);
         meterPanel.add(scopeControls);
+        generatorControls = new Grid(3, 3);
+        generatorControls.setStyleName("tsj-scope-controls");
+        generatorControls.addStyleName("tsj-generator-controls");
+        final String[][] generatorButtonText = {
+            { "SINE", "Switch the generator between sine and square" },
+            { "LEVEL", "Cycle the generator peak level" },
+            { "OFFSET", "Cycle the generator DC offset" },
+            { "FREQ", "Cycle the generator frequency" },
+            { "OUTPUT OFF", "Turn the generator output on or off" },
+            { "UNCLIP", "Turn the generator off and remove its clips" },
+            { "EXIT GEN", "Leave the generator panel" }
+        };
+        for (int i = 0; i < generatorButtons.length; i++) {
+            final int control = i;
+            Button button = new Button(generatorButtonText[i][0]);
+            button.getElement().setAttribute("aria-label", generatorButtonText[i][1]);
+            button.getElement().setAttribute("data-generator-control", Integer.toString(i));
+            button.addClickHandler(new ClickHandler() {
+                public void onClick(ClickEvent event) { pressGeneratorControl(control); }
+            });
+            generatorButtons[i] = button;
+            generatorControls.setWidget(i / 3, i % 3, button);
+        }
+        generatorControls.setVisible(false);
+        meterPanel.add(generatorControls);
         panel.add(meterPanel);
         continuityFeedback = new BrowserContinuityFeedback();
     }
@@ -200,6 +227,7 @@ class InstrumentController {
         for (Button button : modeButtons.values())
             button.setEnabled(enabled);
         setScopeButtonsEnabled(enabled);
+        setGeneratorButtonsEnabled(enabled);
         /*
          * A pending verification or temporary analysis only suspends player
          * input.  Keep the selected mode and probes so that settlement can
@@ -283,6 +311,8 @@ class InstrumentController {
         for (Button button : modeButtons.values())
             button.setEnabled(interactionEnabled);
         setScopeButtonsEnabled(interactionEnabled);
+        setGeneratorButtonsEnabled(interactionEnabled);
+        generatorControls.setVisible(activeStrategy instanceof GeneratorInstrumentMode);
         scopeControls.setVisible(activeStrategy instanceof OscilloscopeInstrumentMode);
         setScopePresentationVisible(activeStrategy instanceof OscilloscopeInstrumentMode);
         if (activeStrategy instanceof OscilloscopeInstrumentMode) {
@@ -304,7 +334,12 @@ class InstrumentController {
         if (!isCurrentPlayerInteractionAllowed())
             return;
         boolean changed = false;
-        if (target != null) {
+        if (target != null && activeStrategy instanceof GeneratorInstrumentMode) {
+            if (button == NativeEvent.BUTTON_LEFT || button == NativeEvent.BUTTON_RIGHT) {
+                sim.benchGenerator.clip(button == NativeEvent.BUTTON_LEFT, target);
+                activeStrategy.refresh(this);
+            }
+        } else if (target != null) {
             if (button == NativeEvent.BUTTON_LEFT && isPlacingChannelTwo()) {
                 changed = channelTwoProbe == null || !channelTwoProbe.isSameTarget(target);
                 channelTwoProbe = target;
@@ -339,12 +374,14 @@ class InstrumentController {
     }
 
     void onCircuitTopologyChanged() {
+        sim.benchGenerator.dropInvalidClips();
         validateTargetsForStrategy();
         activeStrategy.refresh(this);
     }
 
     /** Refresh readings only when a physical target disappears (tray, face or copper revision). */
     void onPhysicalProjectionChanged() {
+        sim.benchGenerator.dropInvalidClips();
         boolean redCleared = redProbe != null && !redProbe.isValid();
         boolean blackCleared = blackProbe != null && !blackProbe.isValid();
         boolean secondCleared = channelTwoProbe != null && !channelTwoProbe.isValid();
@@ -594,6 +631,12 @@ class InstrumentController {
 
     void draw(Graphics graphics) {
         activeStrategy.draw(this, graphics);
+        // The generator's clips stay on the board, so they stay drawn in every mode.
+        drawClip(graphics, sim.benchGenerator.getRed(), Color.green,
+            sim.benchGenerator.isOn() ? "GEN ON" : "GEN");
+        drawClip(graphics, sim.benchGenerator.getBlack(), Color.gray, "GEN COM");
+        if (activeStrategy instanceof GeneratorInstrumentMode)
+            return;
         // Probe targets survive mode changes, but leads are only shown while a
         // probing mode is selected; with the meter off the board stays clear.
         if (!activeStrategy.getProbeRequirements().requiresTwoProbes())
@@ -636,6 +679,7 @@ class InstrumentController {
         meterPanel.getElement().setAttribute("data-mode", activeStrategy.getId());
         scopeControls.setVisible(activeStrategy instanceof OscilloscopeInstrumentMode);
         setScopePresentationVisible(activeStrategy instanceof OscilloscopeInstrumentMode);
+        generatorControls.setVisible(activeStrategy instanceof GeneratorInstrumentMode);
         if (changed)
             activeStrategy.activate(this);
         for (String id : modeButtons.keySet())
@@ -1079,6 +1123,47 @@ class InstrumentController {
             return;
         }
         ((OscilloscopeInstrumentMode) activeStrategy).press(this, control);
+    }
+
+    BenchGenerator generator() { return sim.benchGenerator; }
+
+    void configureGeneratorControlsForStrategy(String[] labels, boolean outputOn) {
+        for (int i = 0; i < generatorButtons.length; i++)
+            generatorButtons[i].setText(labels[i]);
+        generatorButtons[GeneratorInstrumentMode.OUTPUT].setStyleName("chsel", outputOn);
+    }
+
+    private void setGeneratorButtonsEnabled(boolean enabled) {
+        for (int i = 0; i < generatorButtons.length; i++)
+            generatorButtons[i].setEnabled(enabled);
+    }
+
+    private void pressGeneratorControl(int control) {
+        if (!isCurrentPlayerInteractionAllowed() || !(activeStrategy instanceof GeneratorInstrumentMode))
+            return;
+        if (control == GeneratorInstrumentMode.EXIT) {
+            toggleMode("GENERATOR");
+            updateReading();
+            return;
+        }
+        ((GeneratorInstrumentMode) activeStrategy).press(this, control);
+        sim.repaint();
+    }
+
+    private void drawClip(Graphics graphics, ProbeTarget target, Color color, String label) {
+        if (target == null || !target.isValid())
+            return;
+        Point point = target.getMarkerPoint();
+        if (point == null)
+            return;
+        drawProbe(graphics, target, color);
+        // A small tag above the clip, clear of the part it is on.
+        graphics.context.save();
+        graphics.setFont(new Font("sans-serif", Font.BOLD, 8));
+        graphics.setColor(Color.white);
+        graphics.context.setTextAlign("right");
+        graphics.drawString(label, point.x - PROBE_MARKER_RADIUS, point.y - PROBE_MARKER_RADIUS);
+        graphics.context.restore();
     }
 
     private InstrumentModeState getModeState(String id) {

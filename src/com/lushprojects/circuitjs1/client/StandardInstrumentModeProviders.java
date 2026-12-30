@@ -12,6 +12,7 @@ final class StandardInstrumentModeProviders {
             new DcCurrentInstrumentMode(),
             new LogicProbeInstrumentMode(),
             new OscilloscopeInstrumentMode(),
+            new GeneratorInstrumentMode(),
             new ResistanceInstrumentMode("RESISTANCE", "OHM", 2, false),
             new ResistanceInstrumentMode("CONTINUITY", "CONT", 3, true),
             new DiodeTestInstrumentMode());

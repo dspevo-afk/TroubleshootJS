@@ -35,6 +35,7 @@ final class GeneratedRuntimeInvariant {
         for (CircuitElm element : activeElements)
             require(element instanceof ScopeInputLoads.Load || element instanceof SeriesMeterShunt.Shunt ||
                     element instanceof LogicProbe.Input ||
+                    element instanceof BenchGenerator.Source ||
                     containsIdentity(canonical, element),
                 "Active graph contains a foreign generated element");
 

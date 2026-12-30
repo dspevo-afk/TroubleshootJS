@@ -1,6 +1,6 @@
 # TroubleshootJS Roadmap
 
-**Updated:** 2026-12-29 · **Mainline:** `master` · **Catalog:** Edition 3.0 (73 milestones)
+**Updated:** 2026-12-30 · **Mainline:** `master` · **Catalog:** Edition 3.0 (73 milestones)
 
 This page is the status summary and the only current status source; the status
 lines inside the archived cards are not maintained. It stays short. The full milestone cards,
@@ -16,9 +16,9 @@ family, receives a customer complaint, probes a procedurally placed and routed P
 with a solver-backed multimeter or scope, replaces parts from the shop, and runs a
 customer retest. Sessions can be saved and restored.
 
-- **Playable today:** twenty-nine board families. EASY has twenty-four (indicator, indicator B, protected
+- **Playable today:** thirty board families. EASY has twenty-four (indicator, indicator B, protected
   indicator, dual indicator, RC timing, 555 timer, level warning, guard interlock, digit display, lamp driver, supply warning, battery check, signal selector, motor driver, relay reversing, alarm latch, shift light, JK control, AC lamp switch, BJT driver,
-  MOSFET driver, relay output, sensor control, 15-part procedural control). MEDIUM has five (push-button
+  MOSFET driver, relay output, sensor control, 15-part procedural control). MEDIUM has six (signal preamp, push-button
   light, button counter, two-channel controller, 30-part multi-rail control, 56-part isolated AC control).
 - **Not available:** HARD and PSYCHOTIC difficulty, 100-part boards, MCU
   content, circuit import.
@@ -28,14 +28,14 @@ customer retest. Sessions can be saved and restored.
 
 ## Milestone status
 
-53 complete · 2 in progress · 1 parked · 17 unstarted.
+54 complete · 2 in progress · 1 parked · 16 unstarted.
 
 | Lane | Complete | In progress / parked | Unstarted |
 |---|---|---|---|
 | Baseline | T49, N00, R00 | | |
 | Architecture (A) | A01–A11 | | |
 | Physical board (P) | P01–P09 | | |
-| Workbench and instruments (U) | U01–U10, U12 | | U11 |
+| Workbench and instruments (U) | U01–U12 | | |
 | Electrical content (E) | E01–E13 | E14 (in progress) | |
 | Diagnostics (D) | D01 | | |
 | Board-scale qualification (Q) | Q15, Q30, Q60 | Q100 (parked) | |
@@ -93,8 +93,8 @@ Found or confirmed by the 2026-12-28 audit, most important first.
    one-sided boards show no copper in the default view
    ([playability pass](task-evidence/playability-pass/README.md)); reversed
    capacitors are not modelled and reversed diodes take no damage.
-4. **Unused meter buttons** (HOLD, RANGE, MIN/MAX, A, µA, capacitance, duty and
-   temperature) are drawn greyed and not implemented. Milliamps works.
+4. **Unused meter buttons** (HOLD, RANGE, MIN/MAX, A, capacitance, duty and temperature)
+   are drawn greyed and not implemented. Milliamps works.
 5. **Testing gaps:** `U04SessionContractTest` fails when run alone; the GitHub
    check has never passed because its self-hosted runner is not set up; the
    jsdom UI tests have not run on the reference PC.
@@ -111,7 +111,7 @@ Suggested order. Each needs its own authorization.
    support policy, licence notices and a keyboard fix
    ([record](task-evidence/X09/README.md)).
 3. **New content:** E14's discrete H-bridge is left, and E11's scanning, driver and array parts wait for a board that uses them.
-4. **Later lanes** enter through content that consumes them: E14, U11,
+4. **Later lanes** enter through content that consumes them: E14,
    MCU-1/2, IMPORT-1 – IMPORT-5 and the other X milestones.
 
 Done since the last refresh: E07, E08 (jumpers and trace cuts on every player

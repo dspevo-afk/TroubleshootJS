@@ -26,6 +26,7 @@ final class QuickPlayFamilyRegistry {
     static final String SUPPLY_WARNING = SupplyWarningGenerator.FAMILY_ID;
     static final String BATTERY_CHECK = BatteryCheckGenerator.FAMILY_ID;
     static final String SIGNAL_SELECTOR = SignalSelectorGenerator.FAMILY_ID;
+    static final String SIGNAL_AMP = SignalAmpGenerator.FAMILY_ID;
     static final String AC_LAMP = AcLampGenerator.FAMILY_ID;
     static final String JK_CONTROL = JkSelectorGenerator.FAMILY_ID;
     static final String SHIFT_LIGHT = ShiftLightGenerator.FAMILY_ID;
@@ -56,6 +57,7 @@ final class QuickPlayFamilyRegistry {
         result.add(SHIFT_LIGHT);
         result.add(JK_CONTROL);
         result.add(AC_LAMP);
+        result.add(SIGNAL_AMP);
         result.add(NPN_LOW_SIDE_SWITCH);
         result.add(NMOS_LOW_SIDE_SWITCH);
         result.add(RELAY_OUTPUT);
@@ -75,7 +77,7 @@ final class QuickPlayFamilyRegistry {
             DOOR_INTERLOCK.equals(familyId) || PUSH_TOGGLE.equals(familyId) ||
             PUSH_COUNTER.equals(familyId) || SEGMENT_DISPLAY.equals(familyId) ||
             LAMP_DRIVER.equals(familyId) || SUPPLY_WARNING.equals(familyId) ||
-            BATTERY_CHECK.equals(familyId) || SIGNAL_SELECTOR.equals(familyId) || AC_LAMP.equals(familyId) || JK_CONTROL.equals(familyId) || SHIFT_LIGHT.equals(familyId) || ALARM_LATCH.equals(familyId) || MOTOR_REVERSING.equals(familyId) || MOTOR_DRIVER.equals(familyId) ||
+            BATTERY_CHECK.equals(familyId) || SIGNAL_SELECTOR.equals(familyId) || SIGNAL_AMP.equals(familyId) || AC_LAMP.equals(familyId) || JK_CONTROL.equals(familyId) || SHIFT_LIGHT.equals(familyId) || ALARM_LATCH.equals(familyId) || MOTOR_REVERSING.equals(familyId) || MOTOR_DRIVER.equals(familyId) ||
             NPN_LOW_SIDE_SWITCH.equals(familyId) || NMOS_LOW_SIDE_SWITCH.equals(familyId);
     }
 
@@ -122,6 +124,8 @@ final class QuickPlayFamilyRegistry {
             return new JkSelectorGenerator().generate(seed);
         if (AC_LAMP.equals(familyId))
             return new AcLampGenerator().generate(seed);
+        if (SIGNAL_AMP.equals(familyId))
+            return new SignalAmpGenerator().generate(seed);
         if (SIGNAL_SELECTOR.equals(familyId))
             return new SignalSelectorGenerator().generate(seed);
         if (NPN_LOW_SIDE_SWITCH.equals(familyId))

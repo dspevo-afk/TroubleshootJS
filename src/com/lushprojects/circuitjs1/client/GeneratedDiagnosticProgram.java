@@ -13,7 +13,7 @@ final class GeneratedDiagnosticProgram {
     static final int MAX_STEPS = 4096;
     static final double MAX_TOTAL_WAIT_SECONDS = 10.0;
     enum Kind { INPUT, POWER, PROFILE_POWER, WAIT, SETTLE,
-        DC_VOLTAGE, AC_VOLTAGE, RESISTANCE, CONTINUITY, DIODE }
+        DC_VOLTAGE, AC_VOLTAGE, RESISTANCE, CONTINUITY, DIODE, GENERATOR_ON, GENERATOR_OFF }
 
     static final class Step {
         final Kind kind;
@@ -77,6 +77,13 @@ final class GeneratedDiagnosticProgram {
                 break;
             case SETTLE:
                 break;
+            case GENERATOR_ON:
+                publicId(step.id);
+                requireProbe(plan, step.red); requireProbe(plan, step.black);
+                break;
+            case GENERATOR_OFF:
+                publicId(step.id);
+                break;
             default:
                 requireContains(plan.getMeterModeIds(), step.kind.name(), "instrument");
                 requireProbe(plan, step.red); requireProbe(plan, step.black);
@@ -132,6 +139,11 @@ final class GeneratedDiagnosticProgram {
             return this;
         }
         Builder settle() { return add(Kind.SETTLE, null, null, null, null, 0); }
+        /** Clip the bench generator across two pads and drive its diagnostic signal. */
+        Builder generatorOn(String id, String red, String black) {
+            return add(Kind.GENERATOR_ON, id, red, black, null, 0);
+        }
+        Builder generatorOff(String id) { return add(Kind.GENERATOR_OFF, id, null, null, null, 0); }
         Builder measure(Kind kind, String id, String red, String black) {
             if (kind != Kind.DC_VOLTAGE && kind != Kind.AC_VOLTAGE && kind != Kind.RESISTANCE &&
                     kind != Kind.CONTINUITY && kind != Kind.DIODE)

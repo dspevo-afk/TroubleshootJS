@@ -257,6 +257,9 @@ final class SignalMeasurementAnalysis {
         return new Result(Status.OK, stats.mean, stats.mean, Double.NaN, assessment);
     }
 
+    /** The smallest non-repeating change the AC volts range can tell from nothing. */
+    static final double AC_RESOLUTION_VOLTS = .002;
+
     static Result measureAcRms(SolverTimeWindow window) {
         return measureAcRms(window, Policy.defaults());
     }
@@ -285,8 +288,14 @@ final class SignalMeasurementAnalysis {
          * observed alternating behavior to establish the AC-coupled reading.
          * This makes low-frequency/one-shot captures honest rather than
          * showing a plausible number from an arbitrarily short fragment. */
-        if (signalBandwidth == SignalBandwidthStatus.UNRESOLVED)
+        if (signalBandwidth == SignalBandwidthStatus.UNRESOLVED) {
+            /* A drift too small for the meter to resolve, such as a capacitor still taking up
+             * the meter's own load, reads zero rather than as an unmeasurable signal. */
+            if (stats.acRms <= AC_RESOLUTION_VOLTS)
+                return new Result(Status.NO_SIGNAL, 0, stats.mean, Double.NaN, assessment,
+                    signalBandwidth);
             return failure(Status.INSUFFICIENT_WINDOW, assessment, signalBandwidth);
+        }
         return new Result(Status.OK, stats.acRms, stats.mean, Double.NaN, assessment,
             signalBandwidth);
     }

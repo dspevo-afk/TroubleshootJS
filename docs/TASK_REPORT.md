@@ -1,19 +1,15 @@
 # Task report — current checkpoint
 
 **Date:** 2026-12-30 · **Branch:** `master` · **Task:** the rest of the roadmap in order.
-Now: E13, AC switching.
+Now: U11, bench signal generator.
 The previous checkpoint is in
-[archive/2026-12-30-logic-probe-checkpoint.md](archive/2026-12-30-logic-probe-checkpoint.md).
+[archive/2026-12-30-ac-switching-checkpoint.md](archive/2026-12-30-ac-switching-checkpoint.md).
 
 ## Outcome
 
-U10's logic probe (`672134f1`) and the blown-fuse fix (`b86a6f23`) are pushed. E13 adds the
-AC lamp switch board with a zero-cross optotriac and a triac; see the
-[E13 record](task-evidence/E13/README.md). Full gate: PASS, 236 Java suites.
-
-Checked after U10: the slow live simulation does not affect timing boards, which advance on
-their own each frame (555 pulse seen on screen), or relay boards, whose buttons run the
-circuit forward (relay reversing switched in 62 ms).
+E13's AC lamp board is pushed (`0f5ef84b`). U11 adds a signal generator to every board and a
+signal preamp board that needs it; see the [U11 record](task-evidence/U11/README.md).
+Full gate: PASS, 238 Java suites.
 
 ## Resources
 
@@ -23,5 +19,5 @@ circuit forward (relay reversing switched in 62 ms).
 
 ## Next action
 
-U11, E14's discrete H-bridge and the later lanes. The owner saved X09's clean-PC and
-screen-reader trials for last.
+E14's discrete H-bridge, then the later lanes (MCU-1/2, IMPORT-1 – IMPORT-5, X). The owner
+saved X09's clean-PC and screen-reader trials for last.

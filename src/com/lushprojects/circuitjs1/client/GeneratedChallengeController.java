@@ -309,9 +309,12 @@ class GeneratedChallengeController {
     }
 
     GeneratedWork<GeneratedCustomerRetestResult> beginCustomerRetest() {
-        // A meter wired into the board is not part of the repair being judged.
-        if (isCurrentOwner() && sim.instrumentController != null)
+        // Nothing left on the bench is part of the repair being judged: not a meter wired into
+        // the board, and not a signal source standing in for the customer's own.
+        if (isCurrentOwner() && sim.instrumentController != null) {
             sim.instrumentController.removeInsertedInstrument();
+            sim.benchGenerator.reset();
+        }
         if (!isCurrentOwner() || state != GeneratedChallengeState.READY ||
                 !sim.isGeneratedRuntimeSettled())
             return GeneratedWork.value(GeneratedCustomerRetestSupport.failure());

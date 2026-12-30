@@ -56,6 +56,16 @@ class GeneratedFaultEngine {
             componentId, familyId, seed), new CapacitorPositiveLeadOpenFaultEffect(switchElement));
     }
 
+    /** The same open lead on a ceramic capacitor, whose pins are numbered rather than signed. */
+    static GeneratedFaultCandidate ceramicCapacitorOpen(String id, String familyId, long seed,
+            String componentId, SwitchElm switchElement) {
+        GeneratedFault fault = new GeneratedFault(id, GeneratedFaultType.CAPACITOR_OPEN,
+            componentId, familyId, seed);
+        return new GeneratedFaultCandidate(new GeneratedFaultBinding(fault,
+            new CapacitorPositiveLeadOpenFaultEffect(switchElement),
+            GeneratedFaultServiceabilityCatalog.capacitorLeadOpen(componentId, "1")), true);
+    }
+
     static GeneratedFaultCandidate capacitorShort(String id, String familyId, long seed,
             String componentId, SwitchElm bypassSwitch) {
         return candidate(new GeneratedFault(id, GeneratedFaultType.CAPACITOR_SHORT,

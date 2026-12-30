@@ -71,7 +71,8 @@ body.tsj-workbench-ui .tsj-bench-meter [data-instrument-mode='DIODE'] { top: 268
 body.tsj-workbench-ui .tsj-bench-meter .tsj-meter-modes [data-instrument-mode='AC_VOLTAGE'],
 body.tsj-workbench-ui .tsj-bench-meter .tsj-meter-modes [data-instrument-mode='DC_CURRENT'],
 body.tsj-workbench-ui .tsj-bench-meter .tsj-meter-modes [data-instrument-mode='LOGIC'],
-body.tsj-workbench-ui .tsj-bench-meter .tsj-meter-modes [data-instrument-mode='SCOPE'] { display: none; }
+body.tsj-workbench-ui .tsj-bench-meter .tsj-meter-modes [data-instrument-mode='SCOPE'],
+body.tsj-workbench-ui .tsj-bench-meter .tsj-meter-modes [data-instrument-mode='GENERATOR'] { display: none; }
 body.tsj-workbench-ui .tsj-bench-meter button.chsel { background: #fcae3f; color: #24202a; border-color: #ffe8ae; }
 .tsj-meter-dial { position: absolute; top: 176px; left: 65px; width: 102px; height: 102px; border-radius: 50%; cursor: pointer; touch-action: none;
   border: 4px solid #17141c; box-sizing: border-box; background: repeating-conic-gradient(#77666c 0deg 2deg,#28232c 2deg 14deg); box-shadow: 3px 5px 0 #17141c; }
@@ -114,6 +115,19 @@ body.tsj-workbench-ui .tsj-bench-meter[data-mode='SCOPE'] .tsj-meter-future-labe
 body.tsj-workbench-ui .tsj-bench-meter[data-mode='SCOPE'] .tsj-meter-brand,
 body.tsj-workbench-ui .tsj-bench-meter[data-mode='SCOPE'] .tsj-continuity-indicator { display: none; }
 body.tsj-workbench-ui .tsj-bench-meter[data-mode='SCOPE']::before { display: none; }
+/* The generator panel takes over the face the same way; its screen and status line stay. */
+body.tsj-workbench-ui .tsj-bench-meter[data-mode='GENERATOR'] .tsj-meter-extras,
+body.tsj-workbench-ui .tsj-bench-meter[data-mode='GENERATOR'] .tsj-meter-dial,
+body.tsj-workbench-ui .tsj-bench-meter[data-mode='GENERATOR'] .tsj-meter-off,
+body.tsj-workbench-ui .tsj-bench-meter[data-mode='GENERATOR'] .tsj-meter-modes,
+body.tsj-workbench-ui .tsj-bench-meter[data-mode='GENERATOR'] .tsj-meter-future,
+body.tsj-workbench-ui .tsj-bench-meter[data-mode='GENERATOR'] .tsj-meter-future-label,
+body.tsj-workbench-ui .tsj-bench-meter[data-mode='GENERATOR'] .tsj-continuity-indicator { display: none; }
+body.tsj-workbench-ui .tsj-bench-meter .tsj-generator-controls { top: 168px; }
+/* The generator's help line is a sentence, so it wraps on the face under the screen. */
+body.tsj-workbench-ui .tsj-bench-meter[data-mode='GENERATOR'] .tsj-meter-status {
+  top: 124px; left: 22px; width: 188px; white-space: normal; color: #fff0cf; line-height: 1.3;
+}
 body.tsj-workbench-ui .tsj-bench-meter :focus-visible { outline: 3px solid #fff6b0; outline-offset: 3px; }
 body.tsj-workbench-ui[data-player-screen='MENU'] .tsj-bench-meter { visibility: hidden; }
 body.tsj-high-contrast .tsj-bench-meter { outline: 3px solid #ffdc80; }

@@ -31,8 +31,7 @@ final class GeneratedFaultServiceabilityCatalog {
         String componentId = fault.getTargetComponentId();
         switch (fault.getType()) {
         case CAPACITOR_OPEN:
-            return serviceable(GeneratedFaultLocus.terminalAttachment(componentId, "+"),
-                OBSERVE_COMPONENT, ISOLATE_LEAD, REPAIR_REPLACE, WORKFLOW_LEAD);
+            return capacitorLeadOpen(componentId, "+");
         case NMOS_GATE_OPEN:
             return serviceable(GeneratedFaultLocus.terminalAttachment(componentId, "G"),
                 OBSERVE_PUBLIC, ISOLATE_LEAD, REPAIR_REPLACE, WORKFLOW_LEAD);
@@ -86,6 +85,12 @@ final class GeneratedFaultServiceabilityCatalog {
         default:
             return null;
         }
+    }
+
+    /** An open capacitor lead: "+" on a polarized part, "1" on a ceramic. */
+    static GeneratedFaultServiceability capacitorLeadOpen(String componentId, String terminal) {
+        return serviceable(GeneratedFaultLocus.terminalAttachment(componentId, terminal),
+            OBSERVE_COMPONENT, ISOLATE_LEAD, REPAIR_REPLACE, WORKFLOW_LEAD);
     }
 
     private static GeneratedFaultServiceability serviceable(GeneratedFaultLocus locus,

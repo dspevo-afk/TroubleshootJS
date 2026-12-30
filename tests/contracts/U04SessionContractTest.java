@@ -56,10 +56,10 @@ public final class U04SessionContractTest {
         session.adopt(b, launch);
         check(!session.retested(test, a, true, "late") && session.owner() == b &&
             session.screen() == PlayerSession.Screen.WORKBENCH, "pending completion cannot finish an adopted successor");
-        check(PlayerFamilyCatalog.families().size() == 29 &&
+        check(PlayerFamilyCatalog.families().size() == 30 &&
             PlayerFamilyCatalog.families().contains(Rb30Plan.FAMILY_ID),
             "accepted Q30 is present in the normal-player menu");
-        check(PlayerFamilyCatalog.registeredFamilies().size() == 29 &&
+        check(PlayerFamilyCatalog.registeredFamilies().size() == 30 &&
             PlayerFamilyCatalog.registeredFamilies().contains(Rb56Plan.FAMILY_ID),
             "RB56 retains its registration and enters the twenty-three-family player menu");
         verifyGenericShop();

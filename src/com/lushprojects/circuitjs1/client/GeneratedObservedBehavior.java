@@ -60,5 +60,6 @@ enum GeneratedObservedBehavior {
     JK_ON_LAMP_DEAD,
     JK_OFF_LAMP_DEAD,
     AC_LAMP_NEVER_ON,
-    AC_LAMP_ALWAYS_ON
+    AC_LAMP_ALWAYS_ON,
+    AMP_NO_OUTPUT
 }

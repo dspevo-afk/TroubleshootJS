@@ -1929,6 +1929,9 @@ MouseOutHandler, MouseWheelHandler {
 		try {
 		    runCircuit(didAnalyze);
 		    advanceLiveGeneratedTemporalSimulation();
+		    // A clip across mains opens the generator's output as soon as a step shows it.
+		    if (benchGenerator.checkProtection() && instrumentController != null)
+			instrumentController.onCircuitTopologyChanged();
 		    if (stopMessage != null && generatedBoardVerificationPending)
 			throw new IllegalStateException("Generated board solver stopped: " + stopMessage);
 		} catch (RuntimeException unsolved) {
@@ -2843,6 +2846,7 @@ MouseOutHandler, MouseWheelHandler {
 	if (boardModificationController != null)
 	    boardModificationController.beforeAnalysis();
 	scopeInputs.beforeAnalysis();
+	benchGenerator.beforeAnalysis();
 	seriesMeter.beforeAnalysis();
 	logicProbe.beforeAnalysis();
 	stopMessage = null;
@@ -3682,6 +3686,7 @@ MouseOutHandler, MouseWheelHandler {
             invalidateGeneratedOwnerWork();
             if (generatedChallengeController != null)
                 generatedChallengeController.invalidateCustomerRetest();
+            benchGenerator.reset();
             instrumentController.clearTargets();
         }
 	restSolver();
@@ -4419,6 +4424,7 @@ MouseOutHandler, MouseWheelHandler {
 	    updateGeneratedView();
 	   generatedBoardVerificationPending = false;
 	   generatedBoardVerificationAnalyzed = false;
+	    benchGenerator.reset();
 	    instrumentController.clearTargets();
 	    clearMouseElm();
 	    for (i = 0; i != elmList.size(); i++) {
@@ -5036,6 +5042,7 @@ MouseOutHandler, MouseWheelHandler {
 	    pcbWorkbenchController.disposeForDeveloperVerification();
 	    pcbWorkbenchController = null;
 	}
+	benchGenerator.reset();
 	instrumentController.clearTargets();
 	clearMouseElm();
 	clearSelection();
@@ -5872,6 +5879,7 @@ MouseOutHandler, MouseWheelHandler {
 
     boolean reworkTripArmed = true;
     final ScopeInputLoads scopeInputs = new ScopeInputLoads(this);
+    final BenchGenerator benchGenerator = new BenchGenerator(this);
     final SeriesMeterShunt seriesMeter = new SeriesMeterShunt(this);
     final LogicProbe logicProbe = new LogicProbe(this);
 
@@ -5891,8 +5899,10 @@ MouseOutHandler, MouseWheelHandler {
 	invalidateGeneratedOwnerWork();
 	if (generatedChallengeController != null)
 	    generatedChallengeController.invalidateCustomerRetest();
-	if (instrumentController != null)
+	if (instrumentController != null) {
+	    benchGenerator.reset();
 	    instrumentController.clearTargets();
+	}
 	stopMessage = null;
 	if (boardPowerController.setState(BoardPowerState.UNPOWERED)) {
 	    owner.getPhysicalBoardRuntime().getSessionHistory().sources(this, owner);
@@ -5926,7 +5936,7 @@ MouseOutHandler, MouseWheelHandler {
 	stopMessage = "Runtime recovery failed: reload board";
 	setSimRunning(false);
 	invalidateGeneratedOwnerWork();
-	try { instrumentController.clearTargets(); } catch (Throwable cleanup) {
+	try { benchGenerator.reset(); instrumentController.clearTargets(); } catch (Throwable cleanup) {
 	    if (cleanup != failure) failure.addSuppressed(cleanup);
 	}
 	refreshChallengeInteractionState();
@@ -6111,14 +6121,21 @@ MouseOutHandler, MouseWheelHandler {
 	if (generatedBoardInstance == null || activeMeasurementOverlay)
 	    return;
 	GeneratedTemporalBehavior temporal = generatedBoardInstance.getTemporalBehavior();
-	if (!(temporal instanceof GeneratedLiveTemporalSimulation))
-	    return;
-	double durationSeconds = ((GeneratedLiveTemporalSimulation) temporal)
-	    .getLiveSolverAdvanceSeconds();
-	if (durationSeconds <= 0 || durationSeconds > .100 || Double.isNaN(durationSeconds) ||
-		Double.isInfinite(durationSeconds))
-	    throw new IllegalStateException("Invalid live generated temporal duration");
-	advanceGeneratedTemporalSolver(durationSeconds);
+	double durationSeconds = 0;
+	// A board asks for time to pass through its timing behavior, or through its family state.
+	Object live = temporal instanceof GeneratedLiveTemporalSimulation ? temporal :
+	    generatedBoardInstance.getFamilyState();
+	if (live instanceof GeneratedLiveTemporalSimulation) {
+	    durationSeconds = ((GeneratedLiveTemporalSimulation) live).getLiveSolverAdvanceSeconds();
+	    if (durationSeconds <= 0 || durationSeconds > .100 || Double.isNaN(durationSeconds) ||
+		    Double.isInfinite(durationSeconds))
+		throw new IllegalStateException("Invalid live generated temporal duration");
+	}
+	// A running signal generator needs time to pass, or the scope would show a still point.
+	if (benchGenerator.isDriving() && durationSeconds < BenchGenerator.LIVE_STEP_SECONDS)
+	    durationSeconds = BenchGenerator.LIVE_STEP_SECONDS;
+	if (durationSeconds > 0)
+	    advanceGeneratedTemporalSolver(durationSeconds);
     }
 
     private void advanceGeneratedTemporalSolver(double durationSeconds) {
@@ -6411,6 +6428,9 @@ MouseOutHandler, MouseWheelHandler {
             if (capability instanceof ActiveInstrumentAdmissionCapability)
                 result = ActiveMeasurementReadiness.combine(result,
                     ((ActiveInstrumentAdmissionCapability)capability).getActiveInstrumentAdmission(red, black, mode));
+        // An energy-injecting meter cannot share the board with a running signal source.
+        if (benchGenerator.isDriving())
+            result = ActiveMeasurementReadiness.combine(result, ActiveMeasurementReadiness.SOURCE_ON);
         return result;
     }
 

@@ -13,6 +13,7 @@ enum ActiveMeasurementReadiness {
     DISCHARGE("DISCHARGE"),
     UNKNOWN("UNKNOWN"),
     ISOLATE_COMPONENT("ISOLATE COMPONENT"),
+    SOURCE_ON("GEN ON"),
     UNSUPPORTED("UNSUPPORTED");
 
     static final double RESIDUAL_VOLTAGE_THRESHOLD_VOLTS = .25;
@@ -28,7 +29,8 @@ enum ActiveMeasurementReadiness {
     private static int priority(ActiveMeasurementReadiness r) {
         switch (r) {
         // Present the actual energy action before the instrument's support/isolation policy.
-        case POWER_OFF: return 6;
+        case POWER_OFF: return 7;
+        case SOURCE_ON: return 6;
         case UNKNOWN: return 5;
         case DISCHARGE: return 4;
         case WAITING: return 3;
