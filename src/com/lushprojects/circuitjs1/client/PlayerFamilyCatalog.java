@@ -8,7 +8,7 @@ import java.util.Vector;
 final class PlayerFamilyCatalog {
     static final String EXECUTION_DECLARATION_VERSION = "PLAYER_FAMILY_EXECUTION@1";
     private static final String[] BUILT_IN_ROUTES = {
-        "led", "diode", "parallel", "rc", "timer", "level", "interlock", "toggle", "counter", "digit", "driver", "warning", "battery", "selector", "motor", "reversing", "alarm", "shift", "jk", "npn", "nmos", "relay",
+        "led", "diode", "parallel", "rc", "timer", "level", "interlock", "toggle", "counter", "digit", "driver", "warning", "battery", "selector", "motor", "reversing", "alarm", "shift", "jk", "aclamp", "npn", "nmos", "relay",
         "sensor-control", "control-board", "led-trace", "controlled-indicator"
     };
     private static final RegistrationBoundary CURRENT = currentRegistration();
@@ -166,6 +166,7 @@ final class PlayerFamilyCatalog {
             if (QuickPlayFamilyRegistry.ALARM_LATCH.equals(id)) return "Alarm latch board";
             if (QuickPlayFamilyRegistry.SHIFT_LIGHT.equals(id)) return "Shift light board";
             if (QuickPlayFamilyRegistry.JK_CONTROL.equals(id)) return "JK control board";
+            if (QuickPlayFamilyRegistry.AC_LAMP.equals(id)) return "AC lamp switch board";
             if (QuickPlayFamilyRegistry.SIGNAL_SELECTOR.equals(id)) return "Signal selector board";
             if (QuickPlayFamilyRegistry.NPN_LOW_SIDE_SWITCH.equals(id)) return "BJT output driver";
             if (QuickPlayFamilyRegistry.NMOS_LOW_SIDE_SWITCH.equals(id)) return "MOSFET output driver";

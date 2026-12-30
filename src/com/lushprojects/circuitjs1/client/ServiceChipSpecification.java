@@ -37,6 +37,13 @@ final class ServiceChipSpecification implements PhysicalSpecification {
         "SHIFT", "HC164", "74HC164", "74HC164 shift register IC", "74HC164 8-bit shift register (DIP-14)",
         new Factory() { public ServiceChipElm create(int x, int y) { return new ShiftRegisterChipElm(x, y); } });
 
+    static final ServiceChipSpecification MOC3063 = new ServiceChipSpecification("E13_MOC3063_V1",
+        "OPTOTRIAC", "MOC3063", "MOC3063", "MOC3063 optotriac", "MOC3063 zero-cross optotriac (DIP-6)",
+        new Factory() { public ServiceChipElm create(int x, int y) { return new ZeroCrossOptoTriacElm(x, y); } });
+    static final ServiceChipSpecification BT136 = new ServiceChipSpecification("E13_BT136_V1",
+        "TRIAC", "BT136", "BT136", "BT136 triac", "BT136 triac (TO-220)",
+        new Factory() { public ServiceChipElm create(int x, int y) { return new TriacChipElm(x, y); } });
+
     private static ServiceChipSpecification supervisor(final double threshold, String part, String volts) {
         return new ServiceChipSpecification("E12_" + VoltageSupervisorElm.modelFor(threshold) + "_V1",
             "SUPERVISOR", VoltageSupervisorElm.modelFor(threshold), part, part + " supervisor",
@@ -76,7 +83,8 @@ final class ServiceChipSpecification implements PhysicalSpecification {
     Vector<ServiceChipSpecification> alternatives() {
         Vector<ServiceChipSpecification> result = new Vector<ServiceChipSpecification>();
         for (ServiceChipSpecification spec : new ServiceChipSpecification[] {
-                ULN2003, SUPERVISOR_450, SUPERVISOR_290, TL431, ANALOG_SPDT, L9110, SR_LATCH, JK_FLIPFLOP, HC164 })
+                ULN2003, SUPERVISOR_450, SUPERVISOR_290, TL431, ANALOG_SPDT, L9110, SR_LATCH, JK_FLIPFLOP, HC164,
+                MOC3063, BT136 })
             if (fitsWith(spec)) result.add(spec);
         return result;
     }
@@ -88,6 +96,8 @@ final class ServiceChipSpecification implements PhysicalSpecification {
         if ("LATCH".equals(group)) return PhysicalPackages.LATCH_DIP_8;
         if ("JK".equals(group)) return PhysicalPackages.JK_DIP_8;
         if ("SHIFT".equals(group)) return PhysicalPackages.SHIFT_DIP_14;
+        if ("OPTOTRIAC".equals(group)) return PhysicalPackages.OPTOTRIAC_DIP_6;
+        if ("TRIAC".equals(group)) return PhysicalPackages.TRIAC_TO220_3;
         return "MOTOR".equals(group) ? PhysicalPackages.MOTOR_DIP_8 : PhysicalPackages.SWITCH_DIP_8;
     }
 

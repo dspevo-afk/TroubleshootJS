@@ -1157,8 +1157,13 @@ class PcbWorkbenchRenderer implements PhysicalProbeProjection, CopperProbeProjec
             ExternalBoardPowerInput input = instance.getBoard().getPowerInput(powerInputId);
             if (input.getPositivePadId().equals(padId))
                 return getPowerInputLabel(input.getId());
-            if (input.getReturnPadId().equals(padId))
-                return "GND";
+            if (input.getReturnPadId().equals(padId)) {
+                PowerInputNameplate nameplate = instance.getPhysicalSpecifications()
+                    .getPowerInputNameplate(powerInputId);
+                // An AC input's second wire is the neutral, not the board's ground.
+                return nameplate != null &&
+                    nameplate.getConvention() == PowerInputNameplate.Convention.AC_RMS ? "N" : "GND";
+            }
         }
         return fallback;
     }

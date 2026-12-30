@@ -13,7 +13,7 @@ public final class QuickPlayPhysicalMatrixContractTest {
      * The small group is the catalog up to the medium boards, without the two powered chip
      * boards: their two-row packages need layout time that goes in groups of their own.
      */
-    private static final int SMALL_CATALOG_END = 26, SMALL_CATALOG_FAMILY_COUNT = 12;
+    private static final int SMALL_CATALOG_END = 27, SMALL_CATALOG_FAMILY_COUNT = 12;
     private static final String[] CATALOG_FAMILIES = {
         QuickPlayFamilyRegistry.LED_INDICATOR,
         QuickPlayFamilyRegistry.DIODE_PROTECTED_INDICATOR,
@@ -34,6 +34,7 @@ public final class QuickPlayPhysicalMatrixContractTest {
         QuickPlayFamilyRegistry.ALARM_LATCH,
         QuickPlayFamilyRegistry.SHIFT_LIGHT,
         QuickPlayFamilyRegistry.JK_CONTROL,
+        QuickPlayFamilyRegistry.AC_LAMP,
         QuickPlayFamilyRegistry.NPN_LOW_SIDE_SWITCH,
         QuickPlayFamilyRegistry.NMOS_LOW_SIDE_SWITCH,
         QuickPlayFamilyRegistry.RELAY_OUTPUT,
@@ -127,7 +128,7 @@ public final class QuickPlayPhysicalMatrixContractTest {
     private static Vector<String> selectedFamilies(String[] args) {
         Vector<String> registered = PlayerFamilyCatalog.registeredFamilies();
         Vector<String> catalog = PlayerFamilyCatalog.families();
-        check(registered.size() == 28 && registered.contains(Rb56Plan.FAMILY_ID) &&
+        check(registered.size() == 29 && registered.contains(Rb56Plan.FAMILY_ID) &&
             catalog.contains(Rb56Plan.FAMILY_ID) &&
             PlayerFamilyCatalog.isNormalPlayerEnabled(Rb56Plan.FAMILY_ID),
             "RB56 is registered and present in the normal-player catalog");
@@ -176,6 +177,7 @@ public final class QuickPlayPhysicalMatrixContractTest {
                     !QuickPlayFamilyRegistry.SUPPLY_WARNING.equals(catalog.get(i)) &&
                     !QuickPlayFamilyRegistry.BATTERY_CHECK.equals(catalog.get(i)) &&
                     !QuickPlayFamilyRegistry.SIGNAL_SELECTOR.equals(catalog.get(i)) &&
+                    !QuickPlayFamilyRegistry.AC_LAMP.equals(catalog.get(i)) &&
                     !QuickPlayFamilyRegistry.JK_CONTROL.equals(catalog.get(i)) &&
                     !QuickPlayFamilyRegistry.SHIFT_LIGHT.equals(catalog.get(i)) &&
                     !QuickPlayFamilyRegistry.ALARM_LATCH.equals(catalog.get(i)) &&

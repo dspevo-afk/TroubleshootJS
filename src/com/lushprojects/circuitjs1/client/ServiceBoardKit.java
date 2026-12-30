@@ -260,7 +260,8 @@ final class ServiceBoardKit {
             // The group's name is what the player reads beside a part, as in "Chip / U1".
             boolean connector = id.startsWith("J"), chip = id.startsWith("U"), lamp = id.startsWith("LED");
             String group = connector ? "Connectors" : chip ? "Chip" : lamp ? "Lamps" :
-                id.startsWith("K") ? "Relays" : id.startsWith("D") ? "Diodes" : "Passives";
+                id.startsWith("K") ? "Relays" : id.startsWith("D") ? "Diodes" :
+                id.startsWith("Q") ? "Switches" : "Passives";
             placed.add(new PcbPlacementConstraints.Part(id, group.toLowerCase(), group, "board",
                 connector ? PcbPlacementConstraints.Anchor.EDGE : PcbPlacementConstraints.Anchor.NONE, 20));
         }

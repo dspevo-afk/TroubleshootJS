@@ -474,6 +474,17 @@ class InstrumentController {
         updateReading();
     }
 
+    /** Places the probes in the AC V mode and returns the reading it captures. */
+    VoltageMeasurementResult setAcVoltageProbesForDeveloperVerification(ProbeTarget red,
+            ProbeTarget black) {
+        setActiveMode("AC_VOLTAGE", true);
+        redProbe = red;
+        blackProbe = black;
+        activeStrategy.refresh(this);
+        updateReading();
+        return ((AcVoltageInstrumentMode) activeStrategy).getLatest();
+    }
+
     void setDcVoltageProbesForDeveloperVerification(ProbeTarget red, ProbeTarget black) {
         /* A real player can move consecutive DC probes without first turning
          * the meter off. Preserve the same left/right target interaction, but

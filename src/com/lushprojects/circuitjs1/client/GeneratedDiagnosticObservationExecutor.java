@@ -266,6 +266,9 @@ final class GeneratedDiagnosticObservationExecutor {
         case DC_VOLTAGE:
             addSample(samples, step.id, measureDc(step.red, step.black));
             break;
+        case AC_VOLTAGE:
+            addSample(samples, step.id, measureAc(step.red, step.black));
+            break;
         default:
             ProbeTarget red = boardProbe(step.red);
             ProbeTarget black = boardProbe(step.black);
@@ -307,6 +310,20 @@ final class GeneratedDiagnosticObservationExecutor {
             require(!Double.isNaN(reading) && !Double.isInfinite(reading),
                 "Production diagnostic solver returned a non-finite DC sample: " + redId);
             return reading;
+        }
+
+        private double measureAc(String redId, String blackId) {
+            ProbeTarget red = boardProbe(redId);
+            ProbeTarget black = boardProbe(blackId);
+            require(sim.isChallengeInteractionEnabled(),
+                "Production diagnostic AC sample requires settled player interaction: " + redId);
+            VoltageMeasurementResult reading =
+                sim.instrumentController.setAcVoltageProbesForDeveloperVerification(red, black);
+            trace.recordMeterMode("AC_VOLTAGE");
+            require(reading != null && (reading.isNumeric() ||
+                    reading.getStatus() == VoltageMeasurementResult.Status.NO_SIGNAL),
+                "Production diagnostic solver returned no AC reading: " + redId);
+            return reading.isNumeric() ? reading.getValue() : 0;
         }
 
         /**

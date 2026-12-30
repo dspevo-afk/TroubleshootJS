@@ -8732,3 +8732,12 @@ megohm biased to half the board's highest marked DC supply. It is out of the gra
 unpowered board, when another mode is selected and before a customer retest, and the
 generated-board graph audit admits it beside the scope loads and the mA shunt. State
 changes are read in `stepFinished`; only the two-second PULSE hold uses the wall clock.
+
+## E13 AC switching
+
+`ZeroCrossOptoTriacElm` and `TriacChipElm` are service chips, so their shop entry,
+replacement and internal faults use the E12 owners. Their state follows the last accepted
+step. The coupler overrides `getConnection` to keep its two sides apart. `AcLampGenerator`
+declares a DC and an `E05AcInputModel` AC power input, and `AcLampFamilyState` sets a 50 us
+step and judges the lamp by RMS current over three cycles. `AC_VOLTAGE` is a diagnostic
+program step; the generation constraint instrument list does not include it.

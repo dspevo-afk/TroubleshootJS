@@ -35,7 +35,7 @@ instrument, or a guide to working on real mains equipment.
 
 | Difficulty | Boards |
 | --- | --- |
-| EASY (23) | Indicator, protected indicator, dual indicator, timing, 555 timer, level warning, guard interlock, digit display, lamp driver, supply warning, battery check, signal selector, motor driver, relay reversing, alarm latch, shift light, JK control, BJT output driver, MOSFET output driver, relay output, sensor control, procedural control, indicator B |
+| EASY (24) | Indicator, protected indicator, dual indicator, timing, 555 timer, level warning, guard interlock, digit display, lamp driver, supply warning, battery check, signal selector, motor driver, relay reversing, alarm latch, shift light, JK control, AC lamp switch, BJT output driver, MOSFET output driver, relay output, sensor control, procedural control, indicator B |
 | MEDIUM (5) | Push-button light, button counter, two-channel controller, multi-rail control (about 30 parts), isolated AC control (about 56 parts) |
 
 HARD and PSYCHOTIC are listed but not available.

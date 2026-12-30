@@ -294,6 +294,19 @@ final class GeneratedScenarioLibrary {
         return new GeneratedScenarioCatalog<GeneratedObservedBehavior>(candidates);
     }
 
+    static GeneratedScenarioCatalog<GeneratedObservedBehavior> acLamp() {
+        SweptScenarioCompatibility compatibility = new SweptScenarioCompatibility();
+        Vector<GeneratedScenario<GeneratedObservedBehavior>> candidates =
+            new Vector<GeneratedScenario<GeneratedObservedBehavior>>();
+        candidates.add(new GeneratedScenario<GeneratedObservedBehavior>("AC_LAMP_WILL_NOT_LIGHT",
+            "NEVER_ON", "The lamp never comes on.",
+            GeneratedObservedBehavior.AC_LAMP_NEVER_ON, compatibility, compatibility));
+        candidates.add(new GeneratedScenario<GeneratedObservedBehavior>("AC_LAMP_STUCK_ON",
+            "ALWAYS_ON", "The lamp stays on with the switch off.",
+            GeneratedObservedBehavior.AC_LAMP_ALWAYS_ON, compatibility, compatibility));
+        return new GeneratedScenarioCatalog<GeneratedObservedBehavior>(candidates);
+    }
+
     static GeneratedScenarioCatalog<GeneratedObservedBehavior> alarmLatch() {
         SweptScenarioCompatibility compatibility = new SweptScenarioCompatibility();
         Vector<GeneratedScenario<GeneratedObservedBehavior>> candidates =

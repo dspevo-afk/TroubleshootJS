@@ -55,6 +55,10 @@ final class StandardPhysicalPartRenderProviders {
             new FixedProvider(new MultiTerminalRenderer()));
         registry.register(PhysicalPackages.REFERENCE_TO92,
             new FixedProvider(new MultiTerminalRenderer()));
+        registry.register(PhysicalPackages.OPTOTRIAC_DIP_6,
+            new FixedProvider(new MultiTerminalRenderer()));
+        registry.register(PhysicalPackages.TRIAC_TO220_3,
+            new FixedProvider(new MultiTerminalRenderer()));
         registry.register(PhysicalPackages.LATCH_DIP_8,
             new FixedProvider(new MultiTerminalRenderer()));
         registry.register(PhysicalPackages.JK_DIP_8,

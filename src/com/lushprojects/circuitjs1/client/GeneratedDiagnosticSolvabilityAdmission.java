@@ -140,8 +140,8 @@ final class GeneratedDiagnosticSolvabilityAdmission {
     static void validatePlan(GeneratedDiagnosticPlan plan) {
         if (plan == null)
             throw new IllegalArgumentException("Missing diagnostic plan");
-        validateAllowed(plan.getMeterModeIds(), new String[] { "DC_VOLTAGE", "RESISTANCE",
-            "CONTINUITY", "DIODE" }, "meter mode");
+        validateAllowed(plan.getMeterModeIds(), new String[] { "DC_VOLTAGE", "AC_VOLTAGE",
+            "RESISTANCE", "CONTINUITY", "DIODE" }, "meter mode");
         for (String transition : plan.getInputPowerTransitions())
             validatePublicSemanticId(transition, "input/power transition");
         validateIsolationActions(plan.getIsolationActionIds());

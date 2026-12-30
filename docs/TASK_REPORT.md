@@ -1,16 +1,19 @@
 # Task report — current checkpoint
 
-**Date:** 2026-12-29 · **Branch:** `master` · **Task:** the rest of the roadmap in order.
-Now: U10, the logic probe.
+**Date:** 2026-12-30 · **Branch:** `master` · **Task:** the rest of the roadmap in order.
+Now: E13, AC switching.
 The previous checkpoint is in
-[archive/2026-12-29-release-basics-checkpoint.md](archive/2026-12-29-release-basics-checkpoint.md).
+[archive/2026-12-30-logic-probe-checkpoint.md](archive/2026-12-30-logic-probe-checkpoint.md).
 
 ## Outcome
 
-E11 (`2648e6bd`), E12 (`3e880b34`), E14's two boards (`d4b0925a`), U12 (`e764d5ba`) and E10
-(`80183481`) are pushed. A blown mA fuse no longer follows the meter to the next board
-([U12 record](task-evidence/U12/README.md)). U10 adds the logic probe; see the
-[U10 record](task-evidence/U10/README.md). Full gate: PASS, 235 Java suites.
+U10's logic probe (`672134f1`) and the blown-fuse fix (`b86a6f23`) are pushed. E13 adds the
+AC lamp switch board with a zero-cross optotriac and a triac; see the
+[E13 record](task-evidence/E13/README.md). Full gate: PASS, 236 Java suites.
+
+Checked after U10: the slow live simulation does not affect timing boards, which advance on
+their own each frame (555 pulse seen on screen), or relay boards, whose buttons run the
+circuit forward (relay reversing switched in 62 ms).
 
 ## Resources
 
@@ -20,5 +23,5 @@ E11 (`2648e6bd`), E12 (`3e880b34`), E14's two boards (`d4b0925a`), U12 (`e764d5b
 
 ## Next action
 
-E13 (AC switching), then U11, E14's discrete H-bridge and the later lanes. The owner saved
-X09's clean-PC and screen-reader trials for last.
+U11, E14's discrete H-bridge and the later lanes. The owner saved X09's clean-PC and
+screen-reader trials for last.

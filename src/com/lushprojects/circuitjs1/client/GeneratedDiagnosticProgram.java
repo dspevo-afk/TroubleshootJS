@@ -13,7 +13,7 @@ final class GeneratedDiagnosticProgram {
     static final int MAX_STEPS = 4096;
     static final double MAX_TOTAL_WAIT_SECONDS = 10.0;
     enum Kind { INPUT, POWER, PROFILE_POWER, WAIT, SETTLE,
-        DC_VOLTAGE, RESISTANCE, CONTINUITY, DIODE }
+        DC_VOLTAGE, AC_VOLTAGE, RESISTANCE, CONTINUITY, DIODE }
 
     static final class Step {
         final Kind kind;
@@ -133,7 +133,7 @@ final class GeneratedDiagnosticProgram {
         }
         Builder settle() { return add(Kind.SETTLE, null, null, null, null, 0); }
         Builder measure(Kind kind, String id, String red, String black) {
-            if (kind != Kind.DC_VOLTAGE && kind != Kind.RESISTANCE &&
+            if (kind != Kind.DC_VOLTAGE && kind != Kind.AC_VOLTAGE && kind != Kind.RESISTANCE &&
                     kind != Kind.CONTINUITY && kind != Kind.DIODE)
                 throw new IllegalArgumentException("Not a diagnostic instrument");
             return add(kind, id, red, black, null, 0);

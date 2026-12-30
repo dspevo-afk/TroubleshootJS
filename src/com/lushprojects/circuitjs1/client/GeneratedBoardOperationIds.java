@@ -43,6 +43,8 @@ final class GeneratedBoardOperationIds {
     static final String J_OFF = "J_OFF";
     static final String K_ON = "K_ON";
     static final String K_OFF = "K_OFF";
+    static final String LAMP_SWITCH_ON = "LAMP_SWITCH_ON";
+    static final String LAMP_SWITCH_OFF = "LAMP_SWITCH_OFF";
     static final String CUSTOMER_RETEST = "CUSTOMER_RETEST";
 
     private GeneratedBoardOperationIds() { }

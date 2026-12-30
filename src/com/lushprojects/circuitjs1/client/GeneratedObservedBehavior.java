@@ -58,5 +58,7 @@ enum GeneratedObservedBehavior {
     JK_WILL_NOT_SET,
     JK_WILL_NOT_CLEAR,
     JK_ON_LAMP_DEAD,
-    JK_OFF_LAMP_DEAD
+    JK_OFF_LAMP_DEAD,
+    AC_LAMP_NEVER_ON,
+    AC_LAMP_ALWAYS_ON
 }

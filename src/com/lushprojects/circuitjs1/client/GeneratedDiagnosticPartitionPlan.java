@@ -409,6 +409,7 @@ final class GeneratedDiagnosticPartitionPlan {
         for (GeneratedDiagnosticProgram.Step step : program.getSteps()) {
             switch (step.kind) {
             case DC_VOLTAGE:
+            case AC_VOLTAGE:
             case RESISTANCE:
             case CONTINUITY:
                 addSampleId(result, step.id);

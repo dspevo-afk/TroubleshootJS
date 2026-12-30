@@ -16,8 +16,8 @@ family, receives a customer complaint, probes a procedurally placed and routed P
 with a solver-backed multimeter or scope, replaces parts from the shop, and runs a
 customer retest. Sessions can be saved and restored.
 
-- **Playable today:** twenty-eight board families. EASY has twenty-three (indicator, indicator B, protected
-  indicator, dual indicator, RC timing, 555 timer, level warning, guard interlock, digit display, lamp driver, supply warning, battery check, signal selector, motor driver, relay reversing, alarm latch, shift light, JK control, BJT driver,
+- **Playable today:** twenty-nine board families. EASY has twenty-four (indicator, indicator B, protected
+  indicator, dual indicator, RC timing, 555 timer, level warning, guard interlock, digit display, lamp driver, supply warning, battery check, signal selector, motor driver, relay reversing, alarm latch, shift light, JK control, AC lamp switch, BJT driver,
   MOSFET driver, relay output, sensor control, 15-part procedural control). MEDIUM has five (push-button
   light, button counter, two-channel controller, 30-part multi-rail control, 56-part isolated AC control).
 - **Not available:** HARD and PSYCHOTIC difficulty, 100-part boards, MCU
@@ -28,7 +28,7 @@ customer retest. Sessions can be saved and restored.
 
 ## Milestone status
 
-52 complete · 2 in progress · 1 parked · 18 unstarted.
+53 complete · 2 in progress · 1 parked · 17 unstarted.
 
 | Lane | Complete | In progress / parked | Unstarted |
 |---|---|---|---|
@@ -36,7 +36,7 @@ customer retest. Sessions can be saved and restored.
 | Architecture (A) | A01–A11 | | |
 | Physical board (P) | P01–P09 | | |
 | Workbench and instruments (U) | U01–U10, U12 | | U11 |
-| Electrical content (E) | E01–E12 | E14 (in progress) | E13 |
+| Electrical content (E) | E01–E13 | E14 (in progress) | |
 | Diagnostics (D) | D01 | | |
 | Board-scale qualification (Q) | Q15, Q30, Q60 | Q100 (parked) | |
 | Releases | REL-A, REL-B | | REL-1 |
@@ -110,9 +110,8 @@ Suggested order. Each needs its own authorization.
    and try a screen reader. Built so far: a packaged download, current README,
    support policy, licence notices and a keyboard fix
    ([record](task-evidence/X09/README.md)).
-3. **New content:** E13, AC switching. E14's discrete H-bridge is left, and
-   E11's scanning, driver and array parts wait for a board that uses them.
-4. **Later lanes** enter through content that consumes them: E12–E14, U11–U12,
+3. **New content:** E14's discrete H-bridge is left, and E11's scanning, driver and array parts wait for a board that uses them.
+4. **Later lanes** enter through content that consumes them: E14, U11,
    MCU-1/2, IMPORT-1 – IMPORT-5 and the other X milestones.
 
 Done since the last refresh: E07, E08 (jumpers and trace cuts on every player

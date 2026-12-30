@@ -58,6 +58,9 @@ final class AcVoltageInstrumentMode extends AbstractInstrumentModeStrategy {
         }
     }
 
+    /** The reading the meter is showing, or null before the first capture. */
+    VoltageMeasurementResult getLatest() { return latest; }
+
     public void display(InstrumentController controller) {
         String text = format(controller.getRedProbeForStrategy(), controller.getBlackProbeForStrategy());
         getState().setDisplayText(text);

@@ -97,6 +97,13 @@ final class PhysicalPackages {
     static final PhysicalPackage SHIFT_DIP_14 = fixedPackage("SHIFT_DIP_14",
         new String[] { "A", "B", "QA", "QB", "QC", "QD", "GND", "CLK", "NCLR", "QE", "QF", "QG", "QH", "VCC" },
         false, dip14("A", "B", "QA", "QB", "QC", "QD", "GND", "CLK", "NCLR", "QE", "QF", "QG", "QH", "VCC"));
+    /** E13 MOC3063 zero-cross optotriac in DIP-6; NC pins carry no connection. */
+    static final PhysicalPackage OPTOTRIAC_DIP_6 = fixedPackage("OPTOTRIAC_DIP_6",
+        new String[] { "A", "K", "NC1", "T1", "NC2", "T2" },
+        false, dip6("A", "K", "NC1", "T1", "NC2", "T2"));
+    /** E13 BT136 triac in TO-220. */
+    static final PhysicalPackage TRIAC_TO220_3 = fixedPackage("TRIAC_TO220_3",
+        new String[] { "MT1", "MT2", "G" }, false, to220Triac());
     static final PhysicalPackage TO92_NMOS = fixedPackage("TO92_NMOS",
         new String[] { "G", "D", "S" }, false, to92(new String[] { "G", "D", "S" }));
     /** E05 fixture package; no manufacturing or equipment safety rating is implied. */
@@ -407,6 +414,29 @@ final class PhysicalPackages {
     /** Compact, authoritative five-lead through-hole control package. */
     private static PhysicalPackageGeometry timerSip8() {
         return sip8("RESET", "VCC", "DIS", "THRES", "TRIG", "GND", "CTRL", "OUT");
+    }
+
+    private static PhysicalPackageGeometry to220Triac() {
+        Vector<PhysicalPackageGeometry.Terminal> terminals =
+            new Vector<PhysicalPackageGeometry.Terminal>();
+        terminals.add(terminal("MT1", 50, 150, 50, 95, 50, 117, 0, 1, 60));
+        terminals.add(terminal("MT2", 90, 150, 90, 95, 90, 117, 0, 1, 60));
+        terminals.add(terminal("G", 130, 150, 130, 95, 130, 117, 0, 1, 60));
+        return geometry(180, 210, terminals, new Rectangle(25, 25, 130, 75),
+            new Rectangle(18, 18, 144, 90), new Rectangle(5, 5, 170, 200));
+    }
+
+    private static PhysicalPackageGeometry dip6(String... ids) {
+        Vector<PhysicalPackageGeometry.Terminal> terminals =
+            new Vector<PhysicalPackageGeometry.Terminal>();
+        for (int i = 0; i < ids.length; i++) {
+            boolean bottom = i < 3;
+            int x = 40 + 60 * (bottom ? i : 5 - i);
+            terminals.add(terminal(ids[i], x, bottom ? 270 : 40, x, bottom ? 205 : 105,
+                x, bottom ? 232 : 78, 0, bottom ? 1 : -1, 60));
+        }
+        return geometry(200, 310, terminals, new Rectangle(15, 105, 170, 100),
+            new Rectangle(8, 98, 184, 114), new Rectangle(5, 5, 190, 300));
     }
 
     private static PhysicalPackageGeometry dip8(String... ids) {
