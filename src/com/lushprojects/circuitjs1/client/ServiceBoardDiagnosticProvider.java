@@ -61,6 +61,7 @@ final class ServiceBoardDiagnosticProvider extends LeafDiagnosticProvider {
     public String getCorrectCatalogId(GeneratedBoardInstance instance, String componentId) {
         if (componentId.startsWith("LED")) return LedReplacementCatalog.CORRECT;
         if (componentId.startsWith("U") || componentId.startsWith("K")) return chipCatalogId;
+        if (componentId.startsWith("Q")) return NpnReplacementCatalog.CORRECT;
         return super.getCorrectCatalogId(instance, componentId);
     }
 

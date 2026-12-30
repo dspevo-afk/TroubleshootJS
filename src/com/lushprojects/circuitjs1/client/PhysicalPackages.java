@@ -104,6 +104,10 @@ final class PhysicalPackages {
     /** E13 BT136 triac in TO-220. */
     static final PhysicalPackage TRIAC_TO220_3 = fixedPackage("TRIAC_TO220_3",
         new String[] { "MT1", "MT2", "G" }, false, to220Triac());
+    /** MCU-2 programmed controller in DIP-8; TEST is tied low on the board. */
+    static final PhysicalPackage MCU_DIP_8 = fixedPackage("MCU_DIP_8",
+        new String[] { "VDD", "DOOR", "OUT", "RST", "SENSE", "LED", "TEST", "VSS" },
+        false, dip8("VDD", "DOOR", "OUT", "RST", "SENSE", "LED", "TEST", "VSS"));
     static final PhysicalPackage TO92_NMOS = fixedPackage("TO92_NMOS",
         new String[] { "G", "D", "S" }, false, to92(new String[] { "G", "D", "S" }));
     /** E05 fixture package; no manufacturing or equipment safety rating is implied. */

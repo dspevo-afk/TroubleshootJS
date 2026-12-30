@@ -65,6 +65,8 @@ final class StandardPhysicalPartRenderProviders {
             new FixedProvider(new MultiTerminalRenderer()));
         registry.register(PhysicalPackages.SHIFT_DIP_14,
             new FixedProvider(new MultiTerminalRenderer()));
+        registry.register(PhysicalPackages.MCU_DIP_8,
+            new FixedProvider(new MultiTerminalRenderer()));
         registry.register(PhysicalPackages.MOTOR_DIP_8,
             new FixedProvider(new MultiTerminalRenderer()));
         registry.register(PhysicalPackages.SWITCH_DIP_8,

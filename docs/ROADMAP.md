@@ -16,19 +16,19 @@ family, receives a customer complaint, probes a procedurally placed and routed P
 with a solver-backed multimeter or scope, replaces parts from the shop, and runs a
 customer retest. Sessions can be saved and restored.
 
-- **Playable today:** thirty board families. EASY has twenty-four (indicator, indicator B, protected
-  indicator, dual indicator, RC timing, 555 timer, level warning, guard interlock, digit display, lamp driver, supply warning, battery check, signal selector, motor driver, relay reversing, alarm latch, shift light, JK control, AC lamp switch, BJT driver,
+- **Playable today:** thirty-one board families. EASY has twenty-five (indicator, indicator B, protected
+  indicator, dual indicator, RC timing, 555 timer, level warning, guard interlock, digit display, lamp driver, supply warning, battery check, signal selector, motor driver, relay reversing, alarm latch, shift light, JK control, AC lamp switch, programmed fan controller, BJT driver,
   MOSFET driver, relay output, sensor control, 15-part procedural control). MEDIUM has six (signal preamp, push-button
   light, button counter, two-channel controller, 30-part multi-rail control, 56-part isolated AC control).
-- **Not available:** HARD and PSYCHOTIC difficulty, 100-part boards, MCU
-  content, circuit import.
+- **Not available:** HARD and PSYCHOTIC difficulty, 100-part boards, circuit
+  import.
 - **Release state:** REL-A (limited alpha) accepted. REL-B (advanced beta)
   accepted by the owner on 2026-11-15; the Player save/replay/restore gate it
   skipped passed on 2026-12-26 ([record](task-evidence/REL-B/save-check-2026-12-26/README.md)).
 
 ## Milestone status
 
-55 complete · 1 in progress · 1 parked · 16 unstarted.
+57 complete · 1 in progress · 1 parked · 14 unstarted.
 
 | Lane | Complete | In progress / parked | Unstarted |
 |---|---|---|---|
@@ -40,7 +40,7 @@ customer retest. Sessions can be saved and restored.
 | Diagnostics (D) | D01 | | |
 | Board-scale qualification (Q) | Q15, Q30, Q60 | Q100 (parked) | |
 | Releases | REL-A, REL-B | | REL-1 |
-| Microcontroller | | | MCU-1, MCU-2 |
+| Microcontroller | MCU-1, MCU-2 | | |
 | Circuit import | | | IMPORT-1 – IMPORT-5 |
 | Advanced (X) | | X09 (in progress) | X01–X08 |
 
@@ -114,7 +114,7 @@ Suggested order. Each needs its own authorization.
    E14's discrete H-bridge was compared but not built, because it does not route on one
    copper face ([record](task-evidence/E14/README.md)).
 4. **Later lanes** enter through content that consumes them:
-   MCU-1/2, IMPORT-1 – IMPORT-5 and the other X milestones.
+   IMPORT-1 – IMPORT-5 and the other X milestones.
 
 Done since the last refresh: E07, E08 (jumpers and trace cuts on every player
 board), E09, U08, U09, E10's D flip-flop and counter boards and E11's single-digit

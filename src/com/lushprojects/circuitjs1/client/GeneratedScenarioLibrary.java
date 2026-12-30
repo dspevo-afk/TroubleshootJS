@@ -294,6 +294,25 @@ final class GeneratedScenarioLibrary {
         return new GeneratedScenarioCatalog<GeneratedObservedBehavior>(candidates);
     }
 
+    static GeneratedScenarioCatalog<GeneratedObservedBehavior> fanController() {
+        SweptScenarioCompatibility compatibility = new SweptScenarioCompatibility();
+        Vector<GeneratedScenario<GeneratedObservedBehavior>> candidates =
+            new Vector<GeneratedScenario<GeneratedObservedBehavior>>();
+        candidates.add(new GeneratedScenario<GeneratedObservedBehavior>("FAN_BOARD_DOES_NOTHING",
+            "DEAD", "Nothing happens: no status lamp and no fan.",
+            GeneratedObservedBehavior.FAN_BOARD_DEAD, compatibility, compatibility));
+        candidates.add(new GeneratedScenario<GeneratedObservedBehavior>("FAN_WILL_NOT_RUN",
+            "NEVER_RUNS", "The status lamp is lit but the fan never runs.",
+            GeneratedObservedBehavior.FAN_NEVER_RUNS, compatibility, compatibility));
+        candidates.add(new GeneratedScenario<GeneratedObservedBehavior>("FAN_WILL_NOT_STOP",
+            "ALWAYS_RUNS", "The fan keeps running when it is cool.",
+            GeneratedObservedBehavior.FAN_ALWAYS_RUNS, compatibility, compatibility));
+        candidates.add(new GeneratedScenario<GeneratedObservedBehavior>("FAN_STATUS_LAMP_DARK",
+            "STATUS_DARK", "The fan works but the status lamp stays dark.",
+            GeneratedObservedBehavior.FAN_STATUS_DARK, compatibility, compatibility));
+        return new GeneratedScenarioCatalog<GeneratedObservedBehavior>(candidates);
+    }
+
     static GeneratedScenarioCatalog<GeneratedObservedBehavior> acLamp() {
         SweptScenarioCompatibility compatibility = new SweptScenarioCompatibility();
         Vector<GeneratedScenario<GeneratedObservedBehavior>> candidates =

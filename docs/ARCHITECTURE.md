@@ -8757,3 +8757,13 @@ A family state may implement `GeneratedLiveTemporalSimulation` to have the live 
 forward each frame, and a running generator does the same. `SignalAmpGenerator` uses it so
 its coupling capacitors charge and drain in seconds. An AC volts capture whose only change is
 a non-repeating drift under 2 mV reads zero.
+
+## MCU programmed controller
+
+`ApplianceControllerElm` (dump type 436) is a service chip holding one fixed fan control
+program; the [MCU-1 contract](task-evidence/MCU-1/README.md) states its electrical rules.
+`ServiceChipSpecification.MCU_FAN` and `MCU_BLANK` share its DIP-8 package, so the shop,
+replacement and internal faults use the E12 owners. The program keeps its state inside the
+element and advances it with the solver's accepted step. `FanControllerFamilyState` sets a
+0.2 ms step, implements `GeneratedLiveTemporalSimulation`, and saves and restores the
+program's state around its four-condition functional check.

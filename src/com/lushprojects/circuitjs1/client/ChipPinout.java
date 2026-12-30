@@ -19,6 +19,7 @@ final class ChipPinout {
             physicalPackage == PhysicalPackages.LATCH_DIP_8 ||
             physicalPackage == PhysicalPackages.JK_DIP_8 ||
             physicalPackage == PhysicalPackages.SHIFT_DIP_14 ||
+            physicalPackage == PhysicalPackages.MCU_DIP_8 ||
             physicalPackage == PhysicalPackages.OPTOTRIAC_DIP_6 ||
             physicalPackage == PhysicalPackages.TRIAC_TO220_3 ||
             physicalPackage == PhysicalPackages.OPTOCOUPLER_4 ||

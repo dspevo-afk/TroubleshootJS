@@ -61,6 +61,8 @@ final class StandardPcbFootprintProviders {
             new MultiTerminalProvider(8, 8));
         registry.register(PhysicalPackages.SHIFT_DIP_14,
             new MultiTerminalProvider(14, 14));
+        registry.register(PhysicalPackages.MCU_DIP_8,
+            new MultiTerminalProvider(8, 8));
         registry.register(PhysicalPackages.OPTOTRIAC_DIP_6,
             new MultiTerminalProvider(6, 6));
         registry.register(PhysicalPackages.TRIAC_TO220_3,

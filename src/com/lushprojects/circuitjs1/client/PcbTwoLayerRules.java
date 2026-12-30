@@ -289,6 +289,7 @@ final class PcbTwoLayerRules {
             physical == PhysicalPackages.LATCH_DIP_8 ||
             physical == PhysicalPackages.JK_DIP_8 ||
             physical == PhysicalPackages.SHIFT_DIP_14 ||
+            physical == PhysicalPackages.MCU_DIP_8 ||
             physical == PhysicalPackages.OPTOTRIAC_DIP_6 ||
             physical == PhysicalPackages.TRIAC_TO220_3 ||
             physical == PhysicalPackages.RADIAL_ELECTROLYTIC_CAPACITOR ||

@@ -123,8 +123,9 @@ final class SupportedEnvelope {
         PhysicalPackages.REFERENCE_TO92,PhysicalPackages.SWITCH_DIP_8,
         PhysicalPackages.MOTOR_DIP_8,PhysicalPackages.LATCH_DIP_8,
         PhysicalPackages.JK_DIP_8,PhysicalPackages.SHIFT_DIP_14,
-        PhysicalPackages.OPTOTRIAC_DIP_6,PhysicalPackages.TRIAC_TO220_3};
-    private static final int[] PACKAGE_CAPS={8,1,2,3,2,2,1,2,4,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1};
+        PhysicalPackages.OPTOTRIAC_DIP_6,PhysicalPackages.TRIAC_TO220_3,
+        PhysicalPackages.MCU_DIP_8};
+    private static final int[] PACKAGE_CAPS={8,1,2,3,2,2,1,2,4,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1};
     private static int packageIndex(PhysicalPackage physical) {
         for(int i=0;i<PACKAGES.length;i++) if(PACKAGES[i]==physical) return i;
         return -1; // A forged equal ID does not qualify an untested footprint.

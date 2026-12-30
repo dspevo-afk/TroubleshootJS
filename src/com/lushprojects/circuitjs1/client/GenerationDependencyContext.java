@@ -1118,6 +1118,7 @@ final class GenerationDependencyContext {
         case SrLatchElm.DUMP_TYPE:
         case JkFlipFlopChipElm.DUMP_TYPE:
         case ShiftRegisterChipElm.DUMP_TYPE:
+        case ApplianceControllerElm.DUMP_TYPE:
         case ZeroCrossOptoTriacElm.DUMP_TYPE:
         case TriacChipElm.DUMP_TYPE:
             // Service chips: internal failures are dumped; output states are live.

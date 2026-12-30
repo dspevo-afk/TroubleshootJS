@@ -243,7 +243,7 @@
     if (privateSession()) {
       append(note, 'p', 'This retained private board uses the ordinary ticket, workbench, Shop and customer retest. Normal catalog admission, HARD, new generation and replay remain unavailable.' + (sessionPersistence() ? ' Private session files require this exact qualification board.' : ' Session files remain unavailable.')); return;
     }
-    append(note, 'p', 'Thirty board families, from a 3-part indicator to a 56-part AC-powered control board. The indicator boards are the easiest place to start.');
+    append(note, 'p', 'Thirty-one board families, from a 3-part indicator to a 56-part AC-powered control board. The indicator boards are the easiest place to start.');
     append(note, 'p', 'EASY and MEDIUM boards are checked before play. HARD and PSYCHOTIC are not available yet. These boards are simulations for learning, not a guide to working on real mains equipment. Use Main menu to save or load a session file. Loading restarts dynamic state; retest the board afterward. An update may stop older session files and replay codes from working.');
     append(note, 'p', 'TroubleshootJS is free software under the GNU General Public License, version 2 or later, with no warranty. It is built on CircuitJS1 by Paul Falstad and Iain Sharp.');
   }
@@ -398,7 +398,7 @@
     if (sessionPersistence()) {
       if (privateSession()) append(panel, 'p', 'These private session files can be loaded only in this qualification view. Public advanced sessions and replay remain unavailable.', 'tsj-product-hint');
       append(panel, 'p', 'Download a .tsjsave file to keep this board and its parts. Load a current compatible file from your device (up to 2 MiB).', 'tsj-product-hint');
-      var disclosure = append(panel, 'p', 'Restoring a session restarts capacitor charge, relay motion, sensor hysteresis, latched logic and simulation time. Repairs, parts, permanent damage and supply/input settings are preserved. Retest the board after loading.');
+      var disclosure = append(panel, 'p', 'Restoring a session restarts capacitor charge, relay motion, sensor hysteresis, latched logic, controller programs and simulation time. Repairs, parts, permanent damage and supply/input settings are preserved. Retest the board after loading.');
       disclosure.id = 'tsj-session-disclosure-' + (++serial);
       var actions = append(panel, 'div', undefined, 'tsj-product-actions');
       var save = controls.sessionSave = button(actions, 'Save session', function () { saveSession(token, view, save); });

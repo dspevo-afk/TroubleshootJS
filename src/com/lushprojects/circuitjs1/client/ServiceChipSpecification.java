@@ -44,6 +44,21 @@ final class ServiceChipSpecification implements PhysicalSpecification {
         "TRIAC", "BT136", "BT136", "BT136 triac", "BT136 triac (TO-220)",
         new Factory() { public ServiceChipElm create(int x, int y) { return new TriacChipElm(x, y); } });
 
+    static final ServiceChipSpecification MCU_FAN = controller(true, "MCU2_C8_FAN_V1", "C8-FAN1",
+        "TSJ-C8 controller", "TSJ-C8 controller programmed for fan control (DIP-8)");
+    static final ServiceChipSpecification MCU_BLANK = controller(false, "MCU2_C8_BLANK_V1", "C8-BLANK",
+        "TSJ-C8 controller, blank", "TSJ-C8 controller, blank and unprogrammed (DIP-8)");
+
+    private static ServiceChipSpecification controller(final boolean programmed, String id, String marking,
+            String partName, String catalogLabel) {
+        return new ServiceChipSpecification(id, "MCU", programmed ? "TSJ_C8_FAN1" : "TSJ_C8_BLANK", marking,
+            partName, catalogLabel, new Factory() {
+                public ServiceChipElm create(int x, int y) {
+                    return new ApplianceControllerElm(x, y, programmed);
+                }
+            });
+    }
+
     private static ServiceChipSpecification supervisor(final double threshold, String part, String volts) {
         return new ServiceChipSpecification("E12_" + VoltageSupervisorElm.modelFor(threshold) + "_V1",
             "SUPERVISOR", VoltageSupervisorElm.modelFor(threshold), part, part + " supervisor",
@@ -84,7 +99,7 @@ final class ServiceChipSpecification implements PhysicalSpecification {
         Vector<ServiceChipSpecification> result = new Vector<ServiceChipSpecification>();
         for (ServiceChipSpecification spec : new ServiceChipSpecification[] {
                 ULN2003, SUPERVISOR_450, SUPERVISOR_290, TL431, ANALOG_SPDT, L9110, SR_LATCH, JK_FLIPFLOP, HC164,
-                MOC3063, BT136 })
+                MOC3063, BT136, MCU_FAN, MCU_BLANK })
             if (fitsWith(spec)) result.add(spec);
         return result;
     }
@@ -98,6 +113,7 @@ final class ServiceChipSpecification implements PhysicalSpecification {
         if ("SHIFT".equals(group)) return PhysicalPackages.SHIFT_DIP_14;
         if ("OPTOTRIAC".equals(group)) return PhysicalPackages.OPTOTRIAC_DIP_6;
         if ("TRIAC".equals(group)) return PhysicalPackages.TRIAC_TO220_3;
+        if ("MCU".equals(group)) return PhysicalPackages.MCU_DIP_8;
         return "MOTOR".equals(group) ? PhysicalPackages.MOTOR_DIP_8 : PhysicalPackages.SWITCH_DIP_8;
     }
 

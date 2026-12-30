@@ -373,7 +373,8 @@ final class GenerationRequest {
                 ShiftLightGenerator.FAMILY_ID.equals(leafFamily) ? ShiftLightGenerator.routingBoard() :
                 JkSelectorGenerator.FAMILY_ID.equals(leafFamily) ? JkSelectorGenerator.routingBoard() :
                 AcLampGenerator.FAMILY_ID.equals(leafFamily) ? AcLampGenerator.routingBoard() :
-                SignalAmpGenerator.FAMILY_ID.equals(leafFamily) ? SignalAmpGenerator.routingBoard() : null;
+                SignalAmpGenerator.FAMILY_ID.equals(leafFamily) ? SignalAmpGenerator.routingBoard() :
+                FanControllerGenerator.FAMILY_ID.equals(leafFamily) ? FanControllerGenerator.routingBoard() : null;
             routing = leafBoard != null ? ProceduralPcbLayout.begin(leafBoard,
                     prepared.request.descriptor.getRootSeed(), leafFamily) :
                 stagedConstruction != null || plan == null ? null :
