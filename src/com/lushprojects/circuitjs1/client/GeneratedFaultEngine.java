@@ -85,6 +85,13 @@ class GeneratedFaultEngine {
             componentId, familyId, seed), new SwitchParallelShortFaultEffect(bypassSwitch), compatible);
     }
 
+    /** A shorted two-lead part that keeps a little resistance, so switches cannot loop on it. */
+    static GeneratedFaultCandidate resistiveShort(String id, GeneratedFaultType type, String familyId,
+            long seed, String componentId, ResistorElm bridge) {
+        return candidate(new GeneratedFault(id, type, componentId, familyId, seed),
+            new ResistiveShortFaultEffect(bridge));
+    }
+
     static GeneratedFaultCandidate transistorCollectorOpen(String id, String familyId,
             long seed, String componentId, SwitchElm switchElement) {
         return candidate(new GeneratedFault(id, GeneratedFaultType.TRANSISTOR_CE_OPEN,

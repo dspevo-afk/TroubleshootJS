@@ -8775,8 +8775,12 @@ simulator. It accounts for every line and joins posts into nets by coordinate, w
 ground symbol. `ImportedDesign` adds the author's declarations (which resistors are outside
 loads, what each output does in each switch position) and names the design by a hash of the
 source text and declarations. `ImportedAnalysis` solves the `ImportedBench` elements in a
-private `CirSim`: the healthy circuit must match the declarations, and only a resistor or
-LED whose open failure changes an output is a fault. `ImportedFamilyCapability` registers
+private `CirSim`: the healthy circuit must match the declarations, and only a failure that
+changes an output is a fault (a break, or a short inside a diode or capacitor). With a
+capacitor, every switch position is emptied, switched on and read at 50 ms and 500 ms, so
+"on after a moment" is a checkable behavior; a capacitor that would keep its charge with
+the power off is refused. `ContactSwitchElm` and `ResistiveShortFaultEffect` give closed
+switches and shorts a small resistance, since CircuitJS cannot solve a loop of bare wire. `ImportedFamilyCapability` registers
 the design as the one family `IMPORTED_CIRCUIT` through the staged-family seam, so routing,
 faults, diagnostic proof, repair and retest are the native owners;
 `ImportedBoardGenerator` builds the board on `ServiceBoardKit`. No difficulty is promised

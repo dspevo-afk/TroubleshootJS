@@ -41,10 +41,10 @@ instrument, or a guide to working on real mains equipment.
 HARD and PSYCHOTIC are listed but not available.
 
 **Your own circuit:** the main menu's **Import a circuit** takes CircuitJS
-"Export As Text" made of one DC source, resistors, default LEDs, up to two
-switches and wires. You say what should be on in each switch position, and the
-game turns it into a board with one failed part. Imported boards cannot be saved
-yet.
+"Export As Text" made of one DC source, resistors, default LEDs, silicon diodes,
+NPN transistors, capacitors, up to two switches and wires. You say what should be
+on in each switch position (or come on after a moment), and the game turns it into
+a board with one failed part. Imported boards cannot be saved yet.
 
 On the bench:
 

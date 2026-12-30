@@ -8,6 +8,9 @@
   var menuDraft = { profile: '', family: '', seed: '0', exactOpen: false };
   // The pasted circuit and what its author says about it, kept while the menu is rebuilt.
   var importDraft = { open: false, text: '', loads: [], expect: {} };
+  // What an output can be said to do; the last two need a capacitor.
+  var importBehaviors = [['0', 'is off'], ['1', 'is on'], ['d', 'comes on after a moment'],
+    ['b', 'comes on for a moment, then goes off']];
   var sampleCircuit = [
     '$ 1 0.000005 10.2 50 5 43 5e-11',
     'v 96 256 96 96 0 0 40 9 0 0 0.5',
@@ -265,7 +268,7 @@
     append(details, 'summary', 'Import a circuit');
     var form = append(details, 'div', undefined, 'tsj-product-form');
     append(form, 'h3', 'Turn your circuit into a repair job');
-    append(form, 'p', 'Takes a CircuitJS circuit made of one DC source, resistors, default LEDs, up to two switches and wires. In CircuitJS choose File, then Export As Text, and paste it here.', 'tsj-product-hint');
+    append(form, 'p', 'Takes a CircuitJS circuit made of one DC source, resistors, default LEDs, silicon diodes, NPN transistors, capacitors, up to two switches and wires. In CircuitJS choose File, then Export As Text, and paste it here.', 'tsj-product-hint');
     var text = field(form, 'Circuit text', 'textarea');
     text.rows = 8; text.spellcheck = false; text.value = importDraft.text;
     var actions = append(form, 'div', undefined, 'tsj-product-actions');
@@ -299,7 +302,8 @@
           append(row, 'td', String(item.line));
           append(row, 'td', (item.id ? item.id + ' ' : '') + item.name + (item.value ? ', ' + item.value : ''));
           append(row, 'td', item.treatment);
-          var note = append(row, 'td', item.problem);
+          var note = append(row, 'td', item.problem ||
+            (/capacitor/i.test(item.name) ? 'Starts with no charge' : ''));
           if (item.resistor) {
             var label = append(note, 'label');
             var box = append(label, 'input'); box.type = 'checkbox';
@@ -319,23 +323,35 @@
       }
       if (!result.states) return;
       append(report, 'h4', 'What should it do?');
-      append(report, 'p', 'Tick what is on. The game checks your circuit against this and never guesses it.', 'tsj-product-hint');
-      var boxes = result.states.map(function (state) {
+      append(report, 'p', result.timed ?
+        'Say what each output does after power-on. The game checks your circuit against this and never guesses it.' :
+        'Tick what is on. The game checks your circuit against this and never guesses it.', 'tsj-product-hint');
+      var choices = result.states.map(function (state) {
         var group = append(report, 'fieldset');
         append(group, 'legend', state);
         return result.outputs.map(function (output) {
           var label = append(group, 'label');
-          var box = append(label, 'input'); box.type = 'checkbox';
           var key = state + '|' + output;
-          box.checked = importDraft.expect[key] === true;
+          if (result.timed) {
+            label.appendChild(document.createTextNode(output + ' '));
+            var select = append(label, 'select');
+            importBehaviors.forEach(function (behavior) {
+              var option = append(select, 'option', behavior[1]); option.value = behavior[0];
+            });
+            select.value = importDraft.expect[key] || '0';
+            listen(select, 'change', function () { importDraft.expect[key] = select.value; });
+            return function () { return select.value; };
+          }
+          var box = append(label, 'input'); box.type = 'checkbox';
+          box.checked = importDraft.expect[key] === '1';
           label.appendChild(document.createTextNode(' ' + output + ' is on'));
-          listen(box, 'change', function () { importDraft.expect[key] = box.checked; });
-          return box;
+          listen(box, 'change', function () { importDraft.expect[key] = box.checked ? '1' : '0'; });
+          return function () { return box.checked ? '1' : '0'; };
         });
       });
       button(report, 'Build board', function () {
-        var expect = boxes.map(function (group) {
-          return group.map(function (box) { return box.checked ? '1' : '0'; }).join('');
+        var expect = choices.map(function (group) {
+          return group.map(function (choice) { return choice(); }).join('');
         }).join('/');
         var built = ask(expect, randomSeed());
         if (!built) return;

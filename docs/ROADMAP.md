@@ -28,7 +28,7 @@ customer retest. Sessions can be saved and restored.
 
 ## Milestone status
 
-58 complete · 1 in progress · 1 parked · 13 unstarted.
+59 complete · 1 in progress · 1 parked · 12 unstarted.
 
 | Lane | Complete | In progress / parked | Unstarted |
 |---|---|---|---|
@@ -41,7 +41,7 @@ customer retest. Sessions can be saved and restored.
 | Board-scale qualification (Q) | Q15, Q30, Q60 | Q100 (parked) | |
 | Releases | REL-A, REL-B | | REL-1 |
 | Microcontroller | MCU-1, MCU-2 | | |
-| Circuit import | IMPORT-1 | | IMPORT-2 – IMPORT-5 |
+| Circuit import | IMPORT-1, IMPORT-2 | | IMPORT-3 – IMPORT-5 |
 | Advanced (X) | | X09 (in progress) | X01–X08 |
 
 "Complete" means accepted within the scope written on the milestone card. Those
@@ -114,8 +114,9 @@ Suggested order. Each needs its own authorization.
    E14's discrete H-bridge was compared but not built, because it does not route on one
    copper face ([record](task-evidence/E14/README.md)).
 4. **Later lanes** enter through content that consumes them:
-   IMPORT-2 – IMPORT-5 and the other X milestones. IMPORT-1 takes passive DC circuits
-   ([record](task-evidence/IMPORT-1/README.md)).
+   IMPORT-3 – IMPORT-5 and the other X milestones. Import takes passive DC circuits
+   ([IMPORT-1](task-evidence/IMPORT-1/README.md)) plus diodes, NPN transistors and
+   capacitors ([IMPORT-2](task-evidence/IMPORT-2/README.md)).
 
 Done since the last refresh: E07, E08 (jumpers and trace cuts on every player
 board), E09, U08, U09, E10's D flip-flop and counter boards and E11's single-digit

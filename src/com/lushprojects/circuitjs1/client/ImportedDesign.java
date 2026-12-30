@@ -10,18 +10,34 @@ import java.util.Vector;
  * guessed from a measurement.
  */
 final class ImportedDesign {
-    static final int MAX_RESISTORS = 8, MAX_LEDS = 3, MAX_SWITCHES = 2, MAX_LOADS = 2,
-        MAX_OFF_BOARD = 3, MAX_NETS = 16, MAX_NET_DEGREE = 9;
+    static final int MAX_RESISTORS = 8, MAX_LEDS = 3, MAX_DIODES = 3, MAX_TRANSISTORS = 2,
+        MAX_CAPACITORS = 2, MAX_SWITCHES = 2, MAX_LOADS = 2, MAX_OFF_BOARD = 3, MAX_NETS = 16,
+        MAX_NET_DEGREE = 9;
+
+    /**
+     * What an output does in one switch position, counted from switching the board on. The two
+     * timed ones exist only for circuits with a capacitor.
+     */
+    enum Expect {
+        OFF('0', "off"), ON('1', "on"), DELAYED('d', "on after a moment"),
+        BRIEF('b', "on for a moment, then off");
+
+        final char code;
+        final String words;
+        Expect(char code, String words) { this.code = code; this.words = words; }
+    }
 
     final ImportedCircuit circuit;
     final double volts;
     final Vector<ImportedCircuit.Element> resistors = new Vector<ImportedCircuit.Element>(),
         loads = new Vector<ImportedCircuit.Element>(), leds = new Vector<ImportedCircuit.Element>(),
-        switches = new Vector<ImportedCircuit.Element>();
+        switches = new Vector<ImportedCircuit.Element>(), diodes = new Vector<ImportedCircuit.Element>(),
+        transistors = new Vector<ImportedCircuit.Element>(),
+        capacitors = new Vector<ImportedCircuit.Element>();
     private final ImportedCircuit.Element supply;
     /** VCC, GND, then N1 upward, indexed by the circuit's net numbers. */
     private final String[] netNames;
-    private boolean[][] expected;
+    private Expect[][] expected;
 
     private ImportedDesign(ImportedCircuit circuit, String loadIds) {
         this.circuit = circuit;
@@ -56,23 +72,33 @@ final class ImportedDesign {
             (asLoad.containsKey(element.id) ? loads : resistors).add(element);
         leds.addAll(circuit.ofKind(ImportedCircuit.Kind.LED));
         switches.addAll(circuit.ofKind(ImportedCircuit.Kind.SWITCH));
+        diodes.addAll(circuit.ofKind(ImportedCircuit.Kind.DIODE));
+        transistors.addAll(circuit.ofKind(ImportedCircuit.Kind.TRANSISTOR));
+        capacitors.addAll(circuit.ofKind(ImportedCircuit.Kind.CAPACITOR));
         limit(resistors.size(), MAX_RESISTORS, "resistors on the board");
         limit(leds.size(), MAX_LEDS, "LEDs");
+        limit(diodes.size(), MAX_DIODES, "diodes");
+        limit(transistors.size(), MAX_TRANSISTORS, "transistors");
+        limit(capacitors.size(), MAX_CAPACITORS, "capacitors");
         limit(switches.size(), MAX_SWITCHES, "switches");
         limit(loads.size(), MAX_LOADS, "outside loads");
         limit(switches.size() + loads.size(), MAX_OFF_BOARD, "switches and outside loads together");
         if (leds.isEmpty() && loads.isEmpty())
             throw invalid("The circuit has no output: add an LED, or mark a resistor as an outside load");
-        if (resistors.size() + leds.size() == 0) throw invalid("The board would have no parts to fail");
+        if (boardParts().isEmpty()) throw invalid("The board would have no parts to fail");
 
         netNames = new String[circuit.netCount()];
         int[] degree = new int[circuit.netCount()];
         degree[positive]++; degree[negative]++;
         Vector<ImportedCircuit.Element> parts = new Vector<ImportedCircuit.Element>();
-        parts.addAll(switches); parts.addAll(loads); parts.addAll(resistors); parts.addAll(leds);
+        parts.addAll(switches); parts.addAll(loads); parts.addAll(boardParts());
         for (ImportedCircuit.Element part : parts) {
-            if (part.nets[0] == part.nets[1]) throw invalid(part.id + " is shorted by a wire");
-            degree[part.nets[0]]++; degree[part.nets[1]]++;
+            boolean joined = true;
+            for (int net : part.nets) {
+                joined &= net == part.nets[0];
+                degree[net]++;
+            }
+            if (joined) throw invalid(part.id + " is shorted by a wire");
         }
         netNames[positive] = "VCC";
         netNames[negative] = "GND";
@@ -91,6 +117,16 @@ final class ImportedDesign {
     static ImportedDesign of(ImportedCircuit circuit, String loadIds) {
         return new ImportedDesign(circuit, loadIds);
     }
+
+    /** The serviceable parts, in the order the board numbers them. */
+    Vector<ImportedCircuit.Element> boardParts() {
+        Vector<ImportedCircuit.Element> result = new Vector<ImportedCircuit.Element>(resistors);
+        result.addAll(leds); result.addAll(diodes); result.addAll(transistors); result.addAll(capacitors);
+        return result;
+    }
+
+    /** A circuit with a capacitor is watched from switch-on, not only once it has settled. */
+    boolean timed() { return !capacitors.isEmpty(); }
 
     private static void limit(int count, int most, String what) {
         if (count > most) throw invalid("An imported board takes at most " + most + " " + what);
@@ -150,29 +186,33 @@ final class ImportedDesign {
         return output.kind == ImportedCircuit.Kind.LED ? output.id : "the load on " + connector(output);
     }
 
-    /** One group of 0 and 1 for each state, groups separated by slashes, outputs in order. */
+    /** One group of codes for each state, groups separated by slashes, outputs in order. */
     void expect(String text) {
         String[] states = text == null ? new String[0] : text.split("/", -1);
         int outputs = outputs().size();
         if (states.length != stateCount())
             throw invalid("Say what every output should do in every switch position");
-        boolean[][] result = new boolean[stateCount()][outputs];
+        Expect[][] result = new Expect[stateCount()][outputs];
         boolean anything = false;
         for (int state = 0; state < states.length; state++) {
             if (states[state].length() != outputs)
                 throw invalid("Say what every output should do in every switch position");
             for (int output = 0; output < outputs; output++) {
-                char bit = states[state].charAt(output);
-                if (bit != '0' && bit != '1') throw invalid("An output is either on or off");
-                result[state][output] = bit == '1';
-                anything |= result[state][output];
+                char code = states[state].charAt(output);
+                for (Expect expect : Expect.values())
+                    if (expect.code == code) result[state][output] = expect;
+                if (result[state][output] == null)
+                    throw invalid("Say for each output whether it is on or off");
+                if (!timed() && code != '0' && code != '1')
+                    throw invalid("Only a circuit with a capacitor can switch after a moment");
+                anything |= result[state][output] != Expect.OFF;
             }
         }
         if (!anything) throw invalid("At least one output must come on somewhere");
         expected = result;
     }
 
-    boolean expected(int state, int output) {
+    Expect expected(int state, int output) {
         if (expected == null) throw new IllegalStateException("The expected behavior was not declared");
         return expected[state][output];
     }
@@ -184,7 +224,7 @@ final class ImportedDesign {
         text.append("|expect=");
         for (int state = 0; state < stateCount(); state++)
             for (int output = 0; output < outputs().size(); output++)
-                text.append(expected(state, output) ? '1' : '0');
+                text.append(expected(state, output).code);
         long hash = 0xcbf29ce484222325L;
         for (int i = 0; i < text.length(); i++) hash = (hash ^ text.charAt(i)) * 0x100000001b3L;
         return "imported-circuit@1;chars=" + text.length() + ";fnv1a=" + Long.toHexString(hash);

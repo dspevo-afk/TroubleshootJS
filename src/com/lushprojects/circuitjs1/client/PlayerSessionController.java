@@ -240,8 +240,9 @@ final class PlayerSessionController {
                 put(row, "name", element.name);
                 put(row, "treatment", ImportedCircuit.disposition(element, load).label);
                 put(row, "problem", element.problem);
-                put(row, "value", element.kind == ImportedCircuit.Kind.RESISTOR ?
-                    ohms(element.value) : "");
+                put(row, "value", element.problem.length() > 0 ? "" :
+                    element.kind == ImportedCircuit.Kind.RESISTOR ? ohms(element.value) :
+                    element.kind == ImportedCircuit.Kind.CAPACITOR ? farads(element.value) : "");
                 row.put("resistor", JSONBoolean.getInstance(element.kind == ImportedCircuit.Kind.RESISTOR &&
                     element.problem.length() == 0));
                 rows.set(rows.size(), row);
@@ -256,6 +257,7 @@ final class PlayerSessionController {
                     "With " + design.stateLabel(state)));
             result.put("outputs", outputs);
             result.put("states", states);
+            result.put("timed", JSONBoolean.getInstance(design.timed()));
             if (expect.length() > 0) {
                 if (!sim.isGeneratedRuntimeSettled() || sim.generationCoordinator.isRunning())
                     throw new IllegalArgumentException("The current board is busy. Try again in a moment.");
@@ -277,6 +279,11 @@ final class PlayerSessionController {
 
     private static String ohms(double value) {
         return value >= 1000 ? (value / 1000) + "k" : String.valueOf((int) value);
+    }
+
+    private static String farads(double value) {
+        long nanofarads = Math.round(value * 1e9);
+        return nanofarads >= 1000 ? (nanofarads / 1000) + "uF" : nanofarads + "nF";
     }
 
     private static boolean isImported(PlayerLaunchRequest request) {

@@ -315,6 +315,42 @@ class SwitchParallelShortFaultEffect implements GeneratedFaultEffect {
     public CircuitElm getValueMutationTarget() { return null; }
 }
 
+/** A short inside a two-lead part, as a resistance across it that falls to nearly nothing. */
+class ResistiveShortFaultEffect implements GeneratedFaultEffect {
+    static final double SOUND_OHMS = 1e12;
+    private static final double SHORTED_OHMS = .1;
+    private final ResistorElm bridge;
+    private boolean applied;
+
+    ResistiveShortFaultEffect(ResistorElm bridge) {
+        if (bridge == null)
+            throw new IllegalArgumentException("Missing short bridge");
+        this.bridge = bridge;
+        setApplied(false);
+    }
+
+    public void setApplied(boolean applied) {
+        bridge.setResistance(applied ? SHORTED_OHMS : SOUND_OHMS);
+        this.applied = applied;
+    }
+
+    public boolean isApplied() { return applied; }
+
+    public CircuitMeasurementEndpoint getPublicTerminal(CircuitElm backingElement, int terminal) {
+        if (backingElement == null || terminal < 0 || terminal > 1)
+            throw new IllegalArgumentException("Invalid shorted component terminal");
+        return new CircuitPostMeasurementEndpoint(backingElement, terminal);
+    }
+
+    public Vector<CircuitElm> getPrivateSimulationElements() {
+        Vector<CircuitElm> result = new Vector<CircuitElm>();
+        result.add(bridge);
+        return result;
+    }
+
+    public CircuitElm getValueMutationTarget() { return null; }
+}
+
 /** Collector series-open equivalent owned by the original three-terminal part. */
 class TransistorCollectorOpenFaultEffect implements GeneratedFaultEffect {
     private final SwitchElm switchElement;

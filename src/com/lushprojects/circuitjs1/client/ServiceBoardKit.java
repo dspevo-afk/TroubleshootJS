@@ -71,6 +71,53 @@ final class ServiceBoardKit {
         return result;
     }
 
+    /** A silicon diode the fault engine can open, with its own detachable leads. */
+    static final class Diode {
+        final String id;
+        final DiodeElm element;
+        final SwitchElm openSwitch;
+        /** Anode, then cathode. */
+        final WireElm lead1, lead2;
+
+        private Diode(String id, Point anode, Point cathode, int x, int y) {
+            this.id = id;
+            element = new DiodeElm(x, y); element.drag(x + 80, y);
+            element.modelName = "default"; element.setup();
+            openSwitch = new SwitchElm(x + 80, y); openSwitch.drag(x + 112, y);
+            lead1 = wire(anode.x, anode.y, x, y);
+            lead2 = wire(x + 112, y, cathode.x, cathode.y);
+        }
+    }
+
+    Diode diode(String id, Point anode, Point cathode, int x, int y) {
+        Diode result = new Diode(id, anode, cathode, x, y);
+        add(result.element, result.openSwitch, result.lead1, result.lead2);
+        return result;
+    }
+
+    /** Fit a silicon diode as a serviceable part. */
+    void install(PhysicalBoardRuntime runtime, BoardPhysicalSpecifications specs,
+            GeneratedComponentConnectionBindings connections, BoardSimulationBindings bindings,
+            Diode diode, GeneratedFaultBinding fault) {
+        String id = diode.id;
+        DiodeNameplate spec = StandardPhysicalDefinitionProviders.DIODE.require(specs, id);
+        PhysicalDiodePart original = new PhysicalDiodePart(id + "_ORIGINAL", spec,
+            new DiodeNameplate(id + "_ORIGINAL", spec.getDisplayName(), spec.getModelName()),
+            specs.getNameplate(id), diode.element, fault, false, DiodePartLocation.INSTALLED,
+            new PhysicalPartProvenance(PhysicalPartProvenance.GENERATED_ORIGINAL, id));
+        PhysicalPartInventory<PhysicalDiodePart> inventory = new PhysicalPartInventory<PhysicalDiodePart>(
+            runtime, id + "_REPLACEMENTS", PhysicalDiodePart.class);
+        inventory.add(original);
+        runtime.registerCapability(new ReplaceableDiodeBoardCapability(
+            new DiodeComponentSlot(id, spec, original, diode.lead1, diode.lead2, runtime.createSlot(id)),
+            inventory, new DiodeReplacementCatalog(),
+            runtime.getCapability(ReplaceableDiodeBoardCapability.ID) == null ?
+                ReplaceableDiodeBoardCapability.ID : ReplaceableDiodeBoardCapability.ID + "_" + id));
+        for (String pin : new String[] { "A", "K" })
+            connections.bind(id, id + "." + pin, bindings.getEndpoint(id + "." + pin),
+                original.getTerminalForBoardPad(id + "." + pin), "A".equals(pin) ? diode.lead1 : diode.lead2);
+    }
+
     /** A ceramic capacitor the fault engine can open, with its own detachable leads. */
     static final class Capacitor {
         final String id;
@@ -222,7 +269,7 @@ final class ServiceBoardKit {
             resistor.lead2);
     }
 
-    /** Fit a ceramic capacitor as a serviceable part. */
+    /** Fit a capacitor as a serviceable part; its specification says which kind it is. */
     void install(PhysicalBoardRuntime runtime, BoardPhysicalSpecifications specs,
             GeneratedComponentConnectionBindings connections, BoardSimulationBindings bindings,
             Capacitor capacitor, GeneratedFaultBinding fault) {
@@ -239,13 +286,15 @@ final class ServiceBoardKit {
         runtime.registerCapability(new ReplaceableCapacitorBoardCapability(
             new CapacitorComponentSlot(id, spec, original, capacitor.lead1, capacitor.lead2,
                 runtime.createSlot(id)), inventory,
-            new CapacitorReplacementCatalog(PhysicalPackages.RADIAL_CERAMIC_CAPACITOR),
+            new CapacitorReplacementCatalog(spec.getPhysicalPackage()),
             runtime.getCapability(ReplaceableCapacitorBoardCapability.ID) == null ?
                 ReplaceableCapacitorBoardCapability.ID :
                 ReplaceableCapacitorBoardCapability.ID + "_" + id));
-        for (int pin = 1; pin <= 2; pin++)
-            connections.bind(id, id + "." + pin, bindings.getEndpoint(id + "." + pin),
-                original.getTerminalForBoardPad(id + "." + pin), pin == 1 ? capacitor.lead1 : capacitor.lead2);
+        Vector<String> pins = spec.getPhysicalPackage().getTerminalIds();
+        for (int i = 0; i < 2; i++)
+            connections.bind(id, id + "." + pins.get(i), bindings.getEndpoint(id + "." + pins.get(i)),
+                original.getTerminalForBoardPad(id + "." + pins.get(i)),
+                i == 0 ? capacitor.lead1 : capacitor.lead2);
     }
 
     /** Fit an NPN transistor as a serviceable part. */

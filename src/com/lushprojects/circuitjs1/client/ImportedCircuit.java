@@ -12,7 +12,8 @@ import java.util.Vector;
 final class ImportedCircuit {
     static final int MAX_CHARACTERS = 20000, MAX_LINES = 200;
 
-    enum Kind { RESISTOR, LED, SWITCH, SUPPLY, RAIL, WIRE, GROUND, NOTE, OTHER }
+    enum Kind { RESISTOR, LED, DIODE, TRANSISTOR, CAPACITOR, SWITCH, SUPPLY, RAIL, WIRE, GROUND,
+        NOTE, OTHER }
 
     /** How each source line is treated. */
     enum Disposition {
@@ -32,9 +33,12 @@ final class ImportedCircuit {
         /** Import-local name such as R1 or S2; empty for lines that get none. */
         final String id;
         final String name;
-        /** Ohms for a resistor, volts for a source. */
+        /** Ohms for a resistor, farads for a capacitor, volts for a source. */
         final double value;
+        /** Whether a switch is drawn closed. */
         final boolean closed;
+        /** Whether a capacitor has a marked positive side, its first post. */
+        boolean polarized;
         /** Why the line cannot be used, or empty. */
         final String problem;
         private final String[] posts;
@@ -54,7 +58,7 @@ final class ImportedCircuit {
         if (element.problem.length() > 0) return Disposition.UNSUPPORTED;
         switch (element.kind) {
         case RESISTOR: return load ? Disposition.EXTERNAL : Disposition.PACKAGE_CHOICE;
-        case LED: return Disposition.PACKAGE_CHOICE;
+        case LED: case DIODE: case TRANSISTOR: case CAPACITOR: return Disposition.PACKAGE_CHOICE;
         case SWITCH: case SUPPLY: case RAIL: return Disposition.EXTERNAL;
         case WIRE: case GROUND: return Disposition.NOT_SERVICEABLE;
         default: return Disposition.NOT_CIRCUIT;
@@ -100,7 +104,8 @@ final class ImportedCircuit {
     private void parse() {
         String[] lines = source.split("\n");
         if (lines.length > MAX_LINES) throw new IllegalArgumentException("The circuit has too many lines");
-        int resistors = 0, leds = 0, switches = 0, supplies = 0;
+        int resistors = 0, leds = 0, diodes = 0, transistors = 0, capacitors = 0, switches = 0,
+            supplies = 0;
         for (int number = 1; number <= lines.length; number++) {
             String line = lines[number - 1].trim();
             if (line.length() == 0) continue;
@@ -136,6 +141,28 @@ final class ImportedCircuit {
                 String id = "LED" + ++leds;
                 elements.add(new Element(number, Kind.LED, id, "LED", 0, false,
                     ledProblem(field), first, second));
+            } else if ("d".equals(code)) {
+                String id = "D" + ++diodes;
+                elements.add(new Element(number, Kind.DIODE, id, "Diode", 0, false,
+                    diodeProblem(field), first, second));
+            } else if ("t".equals(code)) {
+                String id = "Q" + ++transistors;
+                String problem = transistorProblem(field);
+                int[][] legs = problem.length() == 0 ? transistorLegs(field) : null;
+                elements.add(new Element(number, Kind.TRANSISTOR, id, "NPN transistor", 0, false,
+                    problem, first, legs == null ? second : legs[0][0] + "," + legs[0][1],
+                    legs == null ? second : legs[1][0] + "," + legs[1][1]));
+            } else if ("c".equals(code) || "209".equals(code)) {
+                String id = "C" + ++capacitors;
+                boolean polarized = "209".equals(code);
+                double farads = number(field, 6);
+                Element element = new Element(number, Kind.CAPACITOR, id,
+                    polarized ? "Electrolytic capacitor" : "Capacitor", farads, false,
+                    stockedCapacitor(farads, polarized) ? "" : polarized ?
+                        "Only 1, 33 and 220 uF electrolytic capacitors can be fitted" :
+                        "Only 10 nF, 100 nF and 1 uF capacitors can be fitted", first, second);
+                element.polarized = polarized;
+                elements.add(element);
             } else if ("s".equals(code)) {
                 String id = "S" + ++switches;
                 String position = field.length > 6 ? field[6] : "";
@@ -177,11 +204,8 @@ final class ImportedCircuit {
     }
 
     private static String nameOf(String code) {
-        if ("c".equals(code) || "209".equals(code)) return "Capacitor";
         if ("l".equals(code)) return "Inductor";
-        if ("d".equals(code)) return "Diode";
         if ("z".equals(code)) return "Zener diode";
-        if ("t".equals(code)) return "Transistor";
         if ("f".equals(code)) return "MOSFET";
         if ("S".equals(code)) return "Changeover switch";
         if ("i".equals(code)) return "Current source";
@@ -199,6 +223,53 @@ final class ImportedCircuit {
         if (named) return field.length > 6 && "default-led".equals(field[6]) ? "" :
             "Only the default LED model can be fitted";
         return (((int) flags) & DiodeElm.FLAG_FWDROP) != 0 ? "Only the default LED model can be fitted" : "";
+    }
+
+    /** The board stocks one silicon diode: the one CircuitJS calls default. */
+    private static String diodeProblem(String[] field) {
+        String only = "Only the default silicon diode model can be fitted";
+        double flags = number(field, 5);
+        if (Double.isNaN(flags)) return "This diode line is not understood";
+        if ((((int) flags) & DiodeElm.FLAG_MODEL) != 0)
+            return field.length > 6 && "default".equals(field[6]) ? "" : only;
+        if ((((int) flags) & DiodeElm.FLAG_FWDROP) != 0)
+            return Math.abs(number(field, 6) - .805904783) < 1e-6 ? "" : only;
+        return "";
+    }
+
+    /** The board stocks one transistor: CircuitJS's default NPN with a gain of 100. */
+    private static String transistorProblem(String[] field) {
+        double type = number(field, 6);
+        if (type == -1) return "PNP transistors are not supported yet";
+        if (type != 1 || Double.isNaN(number(field, 5))) return "This transistor line is not understood";
+        if (field.length > 9 && number(field, 9) != 100)
+            return "Only a transistor with a gain of 100 can be fitted";
+        if (field.length > 10 && !"default".equals(field[10]))
+            return "Only the default transistor model can be fitted";
+        if (field[1].equals(field[3]) && field[2].equals(field[4])) return "This transistor has no length";
+        return "";
+    }
+
+    /** Where CircuitJS puts an NPN's collector and emitter posts, from the line's two ends. */
+    private static int[][] transistorLegs(String[] field) {
+        int x = Integer.parseInt(field[1]), y = Integer.parseInt(field[2]);
+        int x2 = Integer.parseInt(field[3]), y2 = Integer.parseInt(field[4]);
+        int dx = x2 - x, dy = y2 - y;
+        int side = Integer.signum(dy == 0 ? dx : dy);
+        // Flag 1 swaps the collector and emitter.
+        if ((((int) number(field, 5)) & 1) != 0) side = -side;
+        double across = 16 * side / Math.sqrt((double) dx * dx + (double) dy * dy);
+        double gx = dy, gy = -dx;
+        return new int[][] {
+            { (int) Math.floor(x2 + across * gx + .48), (int) Math.floor(y2 + across * gy + .48) },
+            { (int) Math.floor(x2 - across * gx + .48), (int) Math.floor(y2 - across * gy + .48) } };
+    }
+
+    private static boolean stockedCapacitor(double farads, boolean polarized) {
+        for (double value : polarized ? new double[] { 1e-6, 33e-6, 220e-6 } :
+                new double[] { 1e-8, 1e-7, 1e-6 })
+            if (Math.abs(farads - value) < value * 1e-6) return true;
+        return false;
     }
 
     private static boolean stocked(double ohms) {

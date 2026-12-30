@@ -8,11 +8,26 @@ import java.util.Vector;
  * built from these, and the same elements are solved on their own to check the design.
  */
 final class ImportedBench {
+    /**
+     * A circuit with a capacitor is stepped this finely, read this soon after switch-on and again
+     * once it must have settled, and given this long to lose its charge with the power off.
+     */
+    static final double STEP_SECONDS = .0001, EARLY_SECONDS = .05, LATE_SECONDS = .5,
+        DISCHARGE_SECONDS = 1;
+    private static final double DISCHARGE_SLICE_SECONDS = .05, DRAINED_VOLTS = .05;
+
     final ImportedDesign design;
     final ServiceBoardKit kit = new ServiceBoardKit();
     final HashMap<String, ServiceBoardKit.Resistor> resistors =
         new HashMap<String, ServiceBoardKit.Resistor>();
     final HashMap<String, ServiceBoardKit.Lamp> lamps = new HashMap<String, ServiceBoardKit.Lamp>();
+    final HashMap<String, ServiceBoardKit.Diode> diodes = new HashMap<String, ServiceBoardKit.Diode>();
+    final HashMap<String, ServiceBoardKit.Npn> transistors =
+        new HashMap<String, ServiceBoardKit.Npn>();
+    final HashMap<String, ServiceBoardKit.Capacitor> capacitors =
+        new HashMap<String, ServiceBoardKit.Capacitor>();
+    /** The resistance across each diode and capacitor that drops to nearly nothing if it shorts. */
+    final HashMap<String, ResistorElm> bridges = new HashMap<String, ResistorElm>();
     /** Off-board parts, in the design's order. */
     final Vector<SwitchElm> switches = new Vector<SwitchElm>();
     final Vector<ResistorElm> loads = new Vector<ResistorElm>();
@@ -31,8 +46,26 @@ final class ImportedBench {
         for (ImportedCircuit.Element part : design.resistors)
             ServiceBoardKit.resistorSpec(specs, part.id, part.value);
         for (ImportedCircuit.Element part : design.leds) ServiceBoardKit.ledSpec(specs, part.id);
+        for (ImportedCircuit.Element part : design.diodes)
+            StandardPhysicalDefinitionProviders.DIODE.add(specs,
+                new DiodeNameplate(part.id, "Generic silicon diode", "default"));
+        for (ImportedCircuit.Element part : design.transistors)
+            StandardPhysicalDefinitionProviders.NPN.add(specs, new NpnSpecification(part.id, 100));
+        for (ImportedCircuit.Element part : design.capacitors)
+            StandardPhysicalDefinitionProviders.CAPACITOR.add(specs, new CapacitorSpecification(part.id,
+                part.value, 20, part.polarized ? 16 : 25, part.polarized ?
+                    PhysicalPackages.RADIAL_ELECTROLYTIC_CAPACITOR :
+                    PhysicalPackages.RADIAL_CERAMIC_CAPACITOR,
+                new CapacitorNameplate(part.polarized ? "Electrolytic capacitor" : "Ceramic capacitor",
+                    marking(part))));
         specs.addPowerInputNameplate(new PowerInputNameplate("VIN_INPUT", design.volts));
         return specs;
+    }
+
+    private static String marking(ImportedCircuit.Element part) {
+        long nanofarads = Math.round(part.value * 1e9);
+        String size = nanofarads >= 1000 ? (nanofarads / 1000) + " uF" : nanofarads + " nF";
+        return size + (part.polarized ? " 16 V" : " 25 V");
     }
 
     ImportedBench(ImportedDesign design, BoardPhysicalSpecifications specs) {
@@ -57,9 +90,38 @@ final class ImportedBench {
             lamps.put(part.id, kit.lamp(specs, part.id, anchor(part, 0), anchor(part, 1), 1200,
                 224 + 128 * i));
         }
+        for (int i = 0; i < design.diodes.size(); i++) {
+            ImportedCircuit.Element part = design.diodes.get(i);
+            ServiceBoardKit.Diode diode = kit.diode(part.id, anchor(part, 0), anchor(part, 1),
+                640, 400 + 80 * i);
+            diodes.put(part.id, diode);
+            across(part.id, diode.element);
+        }
+        for (int i = 0; i < design.capacitors.size(); i++) {
+            ImportedCircuit.Element part = design.capacitors.get(i);
+            ServiceBoardKit.Capacitor capacitor = kit.capacitor(part.id, anchor(part, 0),
+                anchor(part, 1), part.value, 800, 400 + 80 * i);
+            // The board starts with no charge, whatever was saved in the pasted text.
+            capacitor.element.initialVoltage = 0;
+            capacitor.element.reset();
+            capacitors.put(part.id, capacitor);
+            across(part.id, capacitor.element);
+        }
+        for (int i = 0; i < design.transistors.size(); i++) {
+            ImportedCircuit.Element part = design.transistors.get(i);
+            ServiceBoardKit.Npn npn = kit.npn(part.id, anchor(part, 0), anchor(part, 1),
+                anchor(part, 2), 100, 976, 448 + 96 * i);
+            transistors.put(part.id, npn);
+            // The collector's break sits in series from the start, so the checker can open it.
+            Point beyond = npn.collectorSwitch.getPost(1);
+            npn.leads[1].x2 = beyond.x;
+            npn.leads[1].y2 = beyond.y;
+            npn.leads[1].setPoints();
+            kit.add(npn.collectorSwitch);
+        }
         int column = 480;
         for (ImportedCircuit.Element part : design.switches) {
-            SwitchElm element = new SwitchElm(column, 304); element.drag(column, 368);
+            SwitchElm element = new ContactSwitchElm(column, 304); element.drag(column, 368);
             element.position = part.closed ? 0 : 1;
             switches.add(element);
             connect(part, element, column);
@@ -72,6 +134,15 @@ final class ImportedBench {
             connect(part, element, column);
             column += 96;
         }
+    }
+
+    private void across(String id, CircuitElm element) {
+        Point first = element.getPost(0), second = element.getPost(1);
+        ResistorElm bridge = new ResistorElm(first.x, first.y);
+        bridge.drag(second.x, second.y);
+        bridge.setResistance(ResistiveShortFaultEffect.SOUND_OHMS);
+        bridges.put(id, bridge);
+        kit.add(bridge);
     }
 
     private void connect(ImportedCircuit.Element part, CircuitElm element, int column) {
@@ -94,5 +165,57 @@ final class ImportedBench {
     double loadVolts(int index) {
         ResistorElm load = loads.get(index);
         return Math.abs(load.volts[0] - load.volts[1]);
+    }
+
+    /** Re-reads the graph after a switch has moved. */
+    static void analyze(CirSim sim) {
+        if (sim.cv == null) {
+            // A simulator without a canvas has nothing to schedule a repaint on.
+            sim.solverExecutor.invalidate();
+            sim.analyzeFlag = true;
+        } else sim.needAnalyze();
+        sim.analyzeCircuit();
+    }
+
+    /** Runs with the board's supply switched off until every capacitor is empty, or time is up. */
+    static void discharge(CirSim sim, SwitchElm power, Vector<CircuitElm> elements) {
+        power.position = 1;
+        analyze(sim);
+        for (int i = 0; i < Math.round(DISCHARGE_SECONDS / DISCHARGE_SLICE_SECONDS); i++) {
+            sim.solverExecutor.advanceFor(DISCHARGE_SLICE_SECONDS);
+            boolean drained = true;
+            for (CircuitElm element : elements)
+                if (element instanceof CapacitorElm)
+                    drained &= Math.abs(element.getVoltageDiff()) <= DRAINED_VOLTS;
+            if (drained) return;
+        }
+    }
+
+    static void useFineSteps(CirSim sim) { sim.timeStep = sim.maxTimeStep = STEP_SECONDS; }
+
+    /** One value for each output, read from the solved circuit as it stands. */
+    interface Reading { double[] outputs(); }
+
+    /**
+     * The outputs with the switches where they are: just after switch-on, then settled. Without a
+     * capacitor the two are the same. With one, the board is emptied and switched on again, and is
+     * left powered; the caller puts the supply switch back.
+     */
+    static double[][] observe(CirSim sim, boolean timed, SwitchElm power, Vector<CircuitElm> elements,
+            Reading reading) {
+        if (!timed) {
+            analyze(sim);
+            sim.solverExecutor.advanceSteps(20);
+            double[] settled = reading.outputs();
+            return new double[][] { settled, settled };
+        }
+        useFineSteps(sim);
+        discharge(sim, power, elements);
+        power.position = 0;
+        analyze(sim);
+        sim.solverExecutor.advanceFor(EARLY_SECONDS);
+        double[] early = reading.outputs();
+        sim.solverExecutor.advanceFor(LATE_SECONDS - EARLY_SECONDS);
+        return new double[][] { early, reading.outputs() };
     }
 }
