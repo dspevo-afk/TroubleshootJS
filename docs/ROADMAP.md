@@ -123,6 +123,16 @@ display board. Records are in
 small boards stay one-sided and bottom-side parts wait for SMD packages
 ([record](task-evidence/board-realism/README.md)).
 
+## Later: graphics overhaul and 3D
+
+The owner wants these at a later date. Neither is scheduled or started, and neither
+is part of REL-1.
+
+- **Graphics overhaul:** a full pass on the UI and graphics, more realistic parts,
+  and a meter that looks like a real one, with its buttons around the dial.
+- **3D option:** the board floating in space, rotatable by the player, as a second
+  view of the same electrical board.
+
 ## What REL-1 still needs
 
 The [REL-1 card](archive/2026-10-27-roadmap.md#m-rel-1) requires all of this.
