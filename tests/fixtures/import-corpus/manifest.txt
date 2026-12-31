@@ -1,0 +1,26 @@
+# file | loads | expected behavior | outcome | reason
+switched-lamp|R2|11/00|QUALIFIED|
+two-switches||10/00/11/01|QUALIFIED|
+steering-diodes||00/11/01/11|QUALIFIED|
+transistor-switch||0/1|QUALIFIED|
+delayed-turn-on||0/d|QUALIFIED|
+nand-gates||10/10/10/01|QUALIFIED|
+comparator-pair||10/01|QUALIFIED|
+timed-comparator||0/d|QUALIFIED|
+relay-changeover||01/10|QUALIFIED|
+isolated-relay||0/1|QUALIFIED|
+start-stop||0/1/1/0/0/1/1|QUALIFIED|
+reverse-protected-lamp||1|PLAY|
+two-stage-driver||1/0|PLAY|
+annotated-export|R2|11/00|PLAY|
+blinker-555|||UNSUPPORTED_CAPABILITY|555 timer is not supported yet
+opamp-amplifier|||UNSUPPORTED_CAPABILITY|Op-amp is not supported yet
+mains-rectifier|||UNSUPPORTED_CAPABILITY|steady DC source
+inductive-kick|||UNSUPPORTED_CAPABILITY|Inductor is not supported yet
+mosfet-dimmer|||UNSUPPORTED_CAPABILITY|is not supported yet
+labelled-nodes|||UNSUPPORTED_CAPABILITY|Labelled node is not supported yet
+unstocked-value|||UNSUPPORTED_CAPABILITY|E12
+shared-link|||UNSUPPORTED_CAPABILITY|a link, not circuit text
+plain-divider|||NEEDS_AUTHOR_INPUT|no output
+wrong-intent|R2|10/00|HEALTHY_VERIFICATION_FAILED|should be off
+bare-led||1|HEALTHY_VERIFICATION_FAILED|too hot

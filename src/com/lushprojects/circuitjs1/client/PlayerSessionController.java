@@ -244,6 +244,7 @@ final class PlayerSessionController {
                 put(row, "name", element.name);
                 put(row, "treatment", ImportedCircuit.disposition(element, load).label);
                 put(row, "problem", element.problem);
+                put(row, "note", element.note);
                 put(row, "value", element.problem.length() > 0 ? "" :
                     element.kind == ImportedCircuit.Kind.RESISTOR ? ohms(element.value) :
                     element.kind == ImportedCircuit.Kind.CAPACITOR ? farads(element.value) :
@@ -309,6 +310,12 @@ final class PlayerSessionController {
             if ("launch".equals(action)) launch(new PlayerLaunchRequest(first, second, third));
             else if ("random".equals(action)) launch(PlayerLaunchRequest.random(first, second, third));
             else if ("replay".equals(action)) launch(PlayerLaunchRequest.parse(first));
+            else if ("load-session".equals(action) && ImportedShare.looksLike(first)) {
+                if (view != viewToken) return "This file selection belongs to a closed view.";
+                if (session.isQualification())
+                    return "This qualification board cannot be saved, shared or replaced.";
+                openCircuitFile(first);
+            }
             else if ("load-session".equals(action)) {
                 if (view != viewToken) return "This file selection belongs to a closed view.";
                 PlayerSessionSave saved;
@@ -346,10 +353,51 @@ final class PlayerSessionController {
     }
 
     private boolean canSaveSession() {
-        // A session file names a board by its replay code, which cannot carry an imported circuit.
         return (!session.isQualification() || qualificationPersistence) && ownsCurrentBoard() && sim.isGeneratedRuntimeSettled() && !sim.activeMeasurementOverlay &&
-            !isImported(session.request()) &&
             session.screen() != PlayerSession.Screen.PREPARING && session.screen() != PlayerSession.Screen.RETEST;
+    }
+
+    /** The current imported board with the work given, as a file that carries its circuit. */
+    private String circuitFile(String replay, String saved) {
+        return ((ImportedFamilyState) sim.getGeneratedBoardInstance().getFamilyState())
+            .share(replay, saved).encode();
+    }
+
+    /** Check a circuit file's text again from nothing, then build its board. */
+    private void openCircuitFile(String text) {
+        if (!sim.isGeneratedRuntimeSettled() || sim.generationCoordinator.isRunning())
+            throw new IllegalArgumentException("The current board is busy. Try again in a moment.");
+        ImportedShare share = ImportedShare.decode(text);
+        ImportedDesign design = ImportedDesign.of(ImportedCircuit.read(share.source), share.loads);
+        design.expect(share.expect);
+        PlayerFamilyCatalog.importFamily(new ImportedFamilyCapability(ImportedAnalysis.run(design)));
+        PlayerLaunchRequest request = PlayerLaunchRequest.parse(share.replay);
+        if (!isImported(request))
+            throw new IllegalArgumentException("This circuit file has been changed or damaged");
+        if (share.session.length() == 0) { launch(request); return; }
+        PlayerSessionSave saved;
+        try { saved = PlayerSessionSave.parse(share.session); }
+        catch (RuntimeException invalid) {
+            throw new IllegalArgumentException("The saved work in this file cannot be read. " +
+                "The current board is unchanged.");
+        }
+        if (!saved.replay.equals(share.replay))
+            throw new IllegalArgumentException("This circuit file has been changed or damaged");
+        launch(request, saved);
+    }
+
+    /** The current imported board as it was first built, for someone else to repair. */
+    String saveChallenge(int expected, int view) {
+        JSONObject result = new JSONObject();
+        result.put("ok", JSONBoolean.getInstance(false));
+        if (!session.accepts(expected) || view != viewToken || session.isQualification() ||
+                !canSaveSession() || !isImported(session.request()))
+            put(result, "error", "The current session is busy or this view has closed.");
+        else {
+            put(result, "contents", circuitFile(session.request().replay(), ""));
+            result.put("ok", JSONBoolean.getInstance(true));
+        }
+        return result.toString();
     }
 
     String saveSession(int expected, int view) {
@@ -362,7 +410,8 @@ final class PlayerSessionController {
                 PlayerSessionState.capture(sim, session.request(),
                     sim.getGeneratedBoardInstance().getPhysicalBoardRuntime().getSessionHistory().operations(),
                     GWT.getPermutationStrongName());
-            put(result, "contents", saved.encode());
+            put(result, "contents", isImported(session.request()) ?
+                circuitFile(saved.replay, saved.encode()) : saved.encode());
             result.put("ok", JSONBoolean.getInstance(true));
         } catch (RuntimeException failure) {
             result.put("ok", JSONBoolean.getInstance(false));
@@ -591,6 +640,9 @@ final class PlayerSessionController {
                 if (typeof offset !== 'number' || offset % 1 !== 0 || offset < -1 || offset > 2147483647)
                     return { ok: false, error: 'This history page is unavailable.' };
                 return JSON.parse(owner.@com.lushprojects.circuitjs1.client.PlayerSessionController::historyPageJson(III)(token, view, offset));
+            }),
+            saveChallenge: $entry(function(token, view) {
+                return JSON.parse(owner.@com.lushprojects.circuitjs1.client.PlayerSessionController::saveChallenge(II)(token, view));
             }),
             saveSession: $entry(function(token, view) {
                 return JSON.parse(owner.@com.lushprojects.circuitjs1.client.PlayerSessionController::saveSession(II)(token, view));

@@ -46,6 +46,8 @@ final class ImportedCircuit {
         boolean momentary;
         /** Why the line cannot be used, or empty. */
         final String problem;
+        /** What the board does differently from the drawing, or empty. */
+        String note = "";
         private final String[] posts;
         /** Net index of each post, filled in once every line has been read. */
         final int[] nets;
@@ -109,6 +111,16 @@ final class ImportedCircuit {
     }
 
     private void parse() {
+        String text = source.trim();
+        if (text.startsWith("http") || text.indexOf("ctz=") >= 0 || text.indexOf("cct=") >= 0) {
+            problems.add("This is a link, not circuit text. Open it, choose File, then Export As " +
+                "Text, and paste that");
+            return;
+        }
+        if (text.startsWith("<")) {
+            problems.add("Only CircuitJS's text export can be read, not this format");
+            return;
+        }
         String[] lines = source.split("\n");
         if (lines.length > MAX_LINES) throw new IllegalArgumentException("The circuit has too many lines");
         int resistors = 0, leds = 0, diodes = 0, transistors = 0, capacitors = 0, switches = 0,
@@ -120,13 +132,20 @@ final class ImportedCircuit {
             String[] field = line.split("[ \t]+");
             String code = field[0];
             if ("$".equals(code) || "o".equals(code) || "h".equals(code) || "38".equals(code) ||
-                    "%".equals(code) || "?".equals(code) || "&".equals(code)) {
+                    "%".equals(code) || "?".equals(code) || "&".equals(code) || "B".equals(code)) {
                 note(number, "Simulator view setting");
                 continue;
             }
-            if ("x".equals(code) || "b".equals(code)) { note(number, "Text or box on the schematic"); continue; }
             if ("34".equals(code) || "32".equals(code) || ".".equals(code) || "!".equals(code)) {
-                note(number, "Model definition"); continue;
+                if (changesStockModel(field))
+                    unsupported(number, "Model definition",
+                        "This file changes a stock diode, LED or transistor model");
+                else note(number, "Model definition");
+                continue;
+            }
+            ImportSupport.Entry entry = ImportSupport.of(code);
+            if (entry != null && entry.use == ImportSupport.Use.LEFT_OFF) {
+                note(number, entry.name + " (not fitted)"); continue;
             }
             if (field.length < 6 || !integers(field, 1, 5)) {
                 unsupported(number, "Line " + number, "This line is not a circuit element");
@@ -134,8 +153,11 @@ final class ImportedCircuit {
             }
             String first = Integer.parseInt(field[1]) + "," + Integer.parseInt(field[2]);
             String second = Integer.parseInt(field[3]) + "," + Integer.parseInt(field[4]);
-            if ("w".equals(code)) {
-                elements.add(new Element(number, Kind.WIRE, "", "Wire", 0, false, "", first, second));
+            if ("w".equals(code) || "370".equals(code)) {
+                // An ammeter has no resistance, so electrically it is a piece of wire.
+                elements.add(new Element(number, Kind.WIRE, "",
+                    "w".equals(code) ? "Wire" : "Ammeter (read as a wire)", 0, false, "", first,
+                    second));
             } else if ("g".equals(code)) {
                 elements.add(new Element(number, Kind.GROUND, "", "Ground", 0, false, "", first));
             } else if ("r".equals(code)) {
@@ -146,8 +168,14 @@ final class ImportedCircuit {
                     first, second));
             } else if ("162".equals(code)) {
                 String id = "LED" + ++leds;
-                elements.add(new Element(number, Kind.LED, id, "LED", 0, false,
-                    ledProblem(field), first, second));
+                Element element = new Element(number, Kind.LED, id, "LED", 0, false,
+                    ledProblem(field), first, second);
+                int color = (((int) number(field, 5)) & (DiodeElm.FLAG_MODEL | DiodeElm.FLAG_FWDROP))
+                    != 0 ? 7 : 6;
+                if (number(field, color + 1) > 0 || number(field, color + 2) > 0 ||
+                        number(field, color) == 0)
+                    element.note = "The drawn color is not kept: the board fits a red LED";
+                elements.add(element);
             } else if ("d".equals(code)) {
                 String id = "D" + ++diodes;
                 elements.add(new Element(number, Kind.DIODE, id, "Diode", 0, false,
@@ -163,12 +191,18 @@ final class ImportedCircuit {
                 String id = "C" + ++capacitors;
                 boolean polarized = "209".equals(code);
                 double farads = number(field, 6);
+                // CircuitJS gives a new capacitor a millivolt to start oscillators.
+                double initial = number(field, 8);
                 Element element = new Element(number, Kind.CAPACITOR, id,
                     polarized ? "Electrolytic capacitor" : "Capacitor", farads, false,
-                    stockedCapacitor(farads, polarized) ? "" : polarized ?
+                    !stockedCapacitor(farads, polarized) ? polarized ?
                         "Only 1, 33 and 220 uF electrolytic capacitors can be fitted" :
-                        "Only 10 nF, 100 nF and 1 uF capacitors can be fitted", first, second);
+                        "Only 10 nF, 100 nF and 1 uF capacitors can be fitted" :
+                    Math.abs(initial) > .01 ?
+                        "A capacitor cannot be given a starting voltage; the board starts it empty" :
+                        "", first, second);
                 element.polarized = polarized;
+                element.note = "Starts with no charge";
                 elements.add(element);
             } else if ("151".equals(code)) {
                 // Two gates share one package; whichever kind of chip comes first is U1.
@@ -177,18 +211,22 @@ final class ImportedCircuit {
                 double high = field.length > 8 ? number(field, 8) : 5;
                 String problem = gateProblem(field, high);
                 int[][] inputs = problem.length() == 0 ? gateInputs(field) : null;
-                elements.add(new Element(number, Kind.NAND, id, "NAND gate", high, false, problem,
-                    inputs == null ? first : at(inputs[0]), inputs == null ? first : at(inputs[1]),
-                    second));
+                Element element = new Element(number, Kind.NAND, id, "NAND gate", high, false,
+                    problem, inputs == null ? first : at(inputs[0]),
+                    inputs == null ? first : at(inputs[1]), second);
+                element.note = "One gate of a two-gate chip powered from your supply";
+                elements.add(element);
             } else if ("401".equals(code)) {
                 if (comparatorPackage == null) comparatorPackage = gatePackage == null ? "U1" : "U2";
                 String id = comparatorPackage + (char) ('A' + comparators++);
                 String problem = comparatorProblem(field);
                 int[][] inputs = problem.length() == 0 ? comparatorInputs(field) : null;
                 // The minus input first, then the plus input, then the output.
-                elements.add(new Element(number, Kind.COMPARATOR, id, "Comparator", 0, false, problem,
-                    inputs == null ? first : at(inputs[0]), inputs == null ? first : at(inputs[1]),
-                    second));
+                Element element = new Element(number, Kind.COMPARATOR, id, "Comparator", 0, false,
+                    problem, inputs == null ? first : at(inputs[0]),
+                    inputs == null ? first : at(inputs[1]), second);
+                element.note = "One half of an open-collector chip powered from your supply";
+                elements.add(element);
             } else if ("178".equals(code)) {
                 String id = "K" + ++relays;
                 String problem = relayProblem(field);
@@ -200,8 +238,11 @@ final class ImportedCircuit {
                     coil = number(field, 12) == 125 ? 5 : 12;
                 }
                 // Common, normally closed, normally open, then the two ends of the coil.
-                elements.add(new Element(number, Kind.RELAY, id, "Relay", coil, false, problem,
-                    terminals));
+                Element element = new Element(number, Kind.RELAY, id, "Relay", coil, false, problem,
+                    terminals);
+                element.note = "Fitted as the stock relay: its pull-in current and contacts " +
+                    "replace the drawn ones";
+                elements.add(element);
             } else if ("s".equals(code)) {
                 String id = "S" + ++switches;
                 String position = field.length > 6 ? field[6] : "";
@@ -227,7 +268,11 @@ final class ImportedCircuit {
                     false, problem, first));
                 else elements.add(new Element(number, Kind.SUPPLY, "V" + supplies, "Voltage source", size,
                     false, problem, volts < 0 ? second : first, volts < 0 ? first : second));
-            } else unsupported(number, nameOf(code), nameOf(code) + " is not supported yet");
+            } else {
+                String name = entry != null ? entry.name :
+                    "Element " + (code.length() > 8 ? code.substring(0, 8) : code);
+                unsupported(number, name, name + " is not supported yet");
+            }
         }
         if (elements.isEmpty()) problems.add("No circuit elements were found");
         for (Element element : elements)
@@ -244,25 +289,23 @@ final class ImportedCircuit {
         elements.add(new Element(line, Kind.OTHER, "", name, 0, false, problem));
     }
 
-    private static String nameOf(String code) {
-        if ("l".equals(code)) return "Inductor";
-        if ("z".equals(code)) return "Zener diode";
-        if ("f".equals(code)) return "MOSFET";
-        if ("S".equals(code)) return "Changeover switch";
-        if ("i".equals(code)) return "Current source";
-        if ("181".equals(code)) return "Lamp";
-        if ("174".equals(code)) return "Potentiometer";
-        if ("a".equals(code)) return "Op-amp";
-        if ("150".equals(code)) return "AND gate";
-        if ("152".equals(code)) return "OR gate";
-        if ("153".equals(code)) return "NOR gate";
-        if ("154".equals(code)) return "XOR gate";
-        if ("I".equals(code)) return "Inverter";
-        if ("155".equals(code)) return "D flip-flop";
-        if ("156".equals(code)) return "JK flip-flop";
-        if ("164".equals(code)) return "Counter";
-        if ("165".equals(code)) return "555 timer";
-        return "Element " + (code.length() > 8 ? code.substring(0, 8) : code);
+    /** A file that redefines a model the board stocks would not behave as its board would. */
+    private static boolean changesStockModel(String[] field) {
+        if (field.length < 4) return false;
+        if ("32".equals(field[0]))
+            return "default".equals(field[1]) && !close(number(field, 3), 1e-13);
+        if (!"34".equals(field[0]) || field.length < 7) return false;
+        double[] stock = "default".equals(field[1]) ?
+            new double[] { 1.7143528192808883e-7, 0, 2, 0 } :
+            "default-led".equals(field[1]) ? new double[] { 93.2e-12, .042, 3.73, 0 } : null;
+        if (stock == null) return false;
+        for (int i = 0; i < stock.length; i++)
+            if (!close(number(field, 3 + i), stock[i])) return true;
+        return false;
+    }
+
+    private static boolean close(double value, double stock) {
+        return Math.abs(value - stock) <= Math.abs(stock) * 1e-6;
     }
 
     /** The board stocks one LED: the red one CircuitJS calls default-led. */

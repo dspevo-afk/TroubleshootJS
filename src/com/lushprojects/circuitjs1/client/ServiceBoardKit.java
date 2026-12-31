@@ -312,7 +312,9 @@ final class ServiceBoardKit {
         inventory.add(original);
         runtime.registerCapability(new ReplaceableNpnBoardCapability(
             new NpnComponentSlot(id, spec, original, npn.leads[0], npn.leads[1], npn.leads[2],
-                runtime.createSlot(id)), inventory, new NpnReplacementCatalog()));
+                runtime.createSlot(id)), inventory, new NpnReplacementCatalog(),
+            runtime.getCapability(ReplaceableNpnBoardCapability.ID) == null ?
+                ReplaceableNpnBoardCapability.ID : ReplaceableNpnBoardCapability.ID + "_" + id));
         String[] pins = { "B", "C", "E" };
         for (int pin = 0; pin < pins.length; pin++)
             connections.bind(id, id + "." + pins[pin], bindings.getEndpoint(id + "." + pins[pin]),

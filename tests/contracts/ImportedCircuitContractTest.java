@@ -325,6 +325,11 @@ public final class ImportedCircuitContractTest {
             if (seed == 0) System.out.println("IMPORT_PROOF faults=" + parts.length + " units=" + steps);
         }
         System.out.println("IMPORT_PREPARE faults=" + parts.length + " seeds=8 longestMillis=" + longest);
+        playEveryFault(result, parts);
+    }
+
+    /** Each listed failure shows on the built board and goes away when the part is replaced. */
+    static void playEveryFault(ImportedAnalysis result, String[] parts) {
         ImportedBoardGenerator generator = new ImportedBoardGenerator(result);
         for (String part : parts) {
             String key = null;
@@ -412,7 +417,7 @@ public final class ImportedCircuitContractTest {
         setPower(f, BoardPowerState.POWERED);
     }
 
-    private static GeneratedBoardInstance prepare(long seed) {
+    static GeneratedBoardInstance prepare(long seed) {
         GenerationRequest request = PlayerLaunchRequest.random(FAMILY, Long.toString(seed), "EASY")
             .generation().candidate(0);
         check(request.canonical().indexOf("fnv1a=") > 0, "the request names the design");

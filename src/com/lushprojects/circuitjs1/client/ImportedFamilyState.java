@@ -70,6 +70,12 @@ class ImportedFamilyState implements SweptFamilyState {
         }));
     }
 
+    /** This board as a file: the circuit it came from, its declarations and any saved work. */
+    ImportedShare share(String replay, String session) {
+        return new ImportedShare(replay, design.loadList(), design.expectation(), design.source(),
+            session);
+    }
+
     /** The operation that puts one switch where a position wants it. */
     String operation(int index, boolean closed) { return SWITCH_OPERATIONS[index][closed ? 0 : 1]; }
 

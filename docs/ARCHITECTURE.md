@@ -8784,7 +8784,16 @@ switches and shorts a small resistance, since CircuitJS cannot solve a loop of b
 the design as the one family `IMPORTED_CIRCUIT` through the staged-family seam, so routing,
 faults, diagnostic proof, repair and retest are the native owners;
 `ImportedBoardGenerator` builds the board on `ServiceBoardKit`. No difficulty is promised
-for an import, and it has no replay code or session file.
+for an import. Its replay code alone cannot rebuild it, so it is never shown.
+
+`ImportSupport` lists every element CircuitJS can write with what becomes of it; refusals are
+named from it and `docs/IMPORT-SUPPORT.md` is generated from it by a contract. Anything the
+board will not reproduce is refused (starting voltages, redefined stock models) or stated on
+the check table (stock relay, chip package, LED color). `ImportedShare` is the portable file:
+the circuit text, declarations, accepted replay and, for a saved game, the ordinary
+`PlayerSessionSave`. Opening one reads, checks and builds from the text again through
+`openCircuitFile`; a different reader version, missing text or altered contents are rejected.
+The file names no fault. `tests/fixtures/import-corpus` is the qualification set.
 
 CircuitJS draws NAND gates and comparators without supply pins and as ideal sources. An import
 maps up to two of one kind onto one real package (74HC2G00 or LM393, `PoweredDualChipElm`)

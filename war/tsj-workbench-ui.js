@@ -249,7 +249,9 @@
     var details = append(parent, 'details', undefined, 'tsj-product-identity');
     if (snapshot.imported === true) {
       append(details, 'summary', 'About this imported board');
-      append(details, 'p', 'This board comes from your own circuit text, so it has no replay code. Keep the text to make it again.');
+      append(details, 'p', 'This board comes from your own circuit. To let someone else repair it, save a challenge file. The file holds your circuit text and what you said it should do, so whoever has it can read your circuit. It does not say which part failed.');
+      var view = lease, token = snapshot.token;
+      var share = button(details, 'Save challenge file', function () { saveChallenge(token, view, share); });
       readOnly(details, 'Interpretation / build', snapshot.epoch + ' / ' + snapshot.build);
       problemReport(details);
       return;
@@ -268,7 +270,7 @@
     append(details, 'summary', 'Import a circuit');
     var form = append(details, 'div', undefined, 'tsj-product-form');
     append(form, 'h3', 'Turn your circuit into a repair job');
-    append(form, 'p', 'Takes a CircuitJS circuit made of one or two DC sources, resistors, default LEDs, silicon diodes, NPN transistors, capacitors, one single-pole relay (125 or 720 ohm coil, with a diode across it), up to two NAND gates or two comparators, up to two switches or push buttons and wires. A chip is powered from your source. In CircuitJS choose File, then Export As Text, and paste it here.', 'tsj-product-hint');
+    append(form, 'p', 'Takes a CircuitJS circuit made of one or two DC sources, resistors, default LEDs, silicon diodes, NPN transistors, capacitors, one single-pole relay (125 or 720 ohm coil, with a diode across it), up to two NAND gates or two comparators, up to two switches or push buttons and wires. A chip is powered from your source. Boards of up to 12 parts have been tested. In CircuitJS choose File, then Export As Text, and paste it here.', 'tsj-product-hint');
     var text = field(form, 'Circuit text', 'textarea');
     text.rows = 8; text.spellcheck = false; text.value = importDraft.text;
     var actions = append(form, 'div', undefined, 'tsj-product-actions');
@@ -302,8 +304,7 @@
           append(row, 'td', String(item.line));
           append(row, 'td', (item.id ? item.id + ' ' : '') + item.name + (item.value ? ', ' + item.value : ''));
           append(row, 'td', item.treatment);
-          var note = append(row, 'td', item.problem ||
-            (/capacitor/i.test(item.name) ? 'Starts with no charge' : ''));
+          var note = append(row, 'td', item.problem || item.note || '');
           if (item.resistor) {
             var label = append(note, 'label');
             var box = append(label, 'input'); box.type = 'checkbox';
@@ -403,9 +404,7 @@
     controls.sessionLoad.disabled = busy;
     controls.sessionPicker.disabled = busy;
     controls.sessionSaveHint.hidden = !snapshot.hasBoard || snapshot.sessionSaveAvailable === true;
-    setText(controls.sessionSaveHint, snapshot.imported === true ?
-      'Imported circuit boards cannot be saved yet. Keep your circuit text to make the board again.' :
-      'Save session becomes available when the current board is ready.');
+    setText(controls.sessionSaveHint, 'Save session becomes available when the current board is ready.');
     updateSessionHistory();
   }
   function ownsHistoryView(history) {
@@ -473,6 +472,39 @@
       sessionSaving = false; updateSessionControls();
     }
   }
+  function saveChallenge(token, view, node) {
+    if (!ownsSessionControl(token, view, node)) return;
+    var result;
+    try { result = bridge.saveChallenge(token, view); }
+    catch (error) { result = null; }
+    if (!result || result.ok !== true || typeof result.contents !== 'string') {
+      status(result && result.error || 'The challenge file could not be saved. Wait for the board to settle and try again.');
+      return;
+    }
+    downloadFile(result.contents, 'troubleshootjs-challenge.tsjcircuit',
+      'Challenge download started. It opens with Load session.');
+  }
+  function downloadFile(contents, name, done) {
+    var link = null;
+    try {
+      var file = new window.Blob([contents], { type: 'text/plain;charset=utf-8' });
+      if (!file.size || file.size > sessionFileLimit) {
+        status('The file must be between 1 byte and 2 MiB. It was not downloaded.'); return;
+      }
+      releaseSessionDownload();
+      var download = { url: window.URL.createObjectURL(file), timer: null };
+      sessionDownload = download;
+      link = append(content, 'a'); link.hidden = true;
+      link.href = download.url; link.download = name; link.click();
+      download.timer = window.setTimeout(function () {
+        if (sessionDownload === download) releaseSessionDownload();
+      }, 1000);
+      status(done);
+    } catch (error) {
+      releaseSessionDownload();
+      status('The download could not start. Check that this browser permits file downloads and try again.');
+    } finally { if (link) link.remove(); }
+  }
   function finishSessionRead(read) {
     if (sessionRead !== read || !ownsBridge(read.owner)) { detachSessionReader(read); return false; }
     var current = ownsSessionControl(read.token, read.view, read.picker);
@@ -483,7 +515,7 @@
     if (!sessionPersistence() || !ownsSessionControl(token, view, picker) || sessionRead || sessionSaving) return;
     var file = picker.files && picker.files[0]; picker.value = '';
     if (!file) return;
-    if (!/\.tsjsave$/i.test(file.name)) { status('Choose a .tsjsave session file.'); return; }
+    if (!/\.(tsjsave|tsjcircuit)$/i.test(file.name)) { status('Choose a .tsjsave session file or a .tsjcircuit challenge file.'); return; }
     if (!file.size || file.size > sessionFileLimit) {
       status('Choose a session file between 1 byte and 2 MiB. The current board has not changed.'); return;
     }
@@ -524,7 +556,7 @@
     var token = snapshot.token, view = lease;
     if (sessionPersistence()) {
       if (privateSession()) append(panel, 'p', 'These private session files can be loaded only in this qualification view. Public advanced sessions and replay remain unavailable.', 'tsj-product-hint');
-      append(panel, 'p', 'Download a .tsjsave file to keep this board and its parts. Load a current compatible file from your device (up to 2 MiB).', 'tsj-product-hint');
+      append(panel, 'p', 'Download a .tsjsave file to keep this board and its parts. Load a current compatible file, or a .tsjcircuit challenge file, from your device (up to 2 MiB). A saved imported board includes its circuit text.', 'tsj-product-hint');
       var disclosure = append(panel, 'p', 'Restoring a session restarts capacitor charge, relay motion, sensor hysteresis, latched logic, controller programs and simulation time. Repairs, parts, permanent damage and supply/input settings are preserved. Retest the board after loading.');
       disclosure.id = 'tsj-session-disclosure-' + (++serial);
       var actions = append(panel, 'div', undefined, 'tsj-product-actions');
@@ -532,7 +564,7 @@
       save.hidden = !snapshot.hasBoard; save.disabled = snapshot.sessionSaveAvailable !== true;
       save.setAttribute('aria-describedby', disclosure.id);
       var picker = controls.sessionPicker = append(panel, 'input');
-      picker.type = 'file'; picker.accept = '.tsjsave'; picker.hidden = true;
+      picker.type = 'file'; picker.accept = '.tsjsave,.tsjcircuit'; picker.hidden = true;
       picker.setAttribute('aria-label', 'Load session file');
       listen(picker, 'change', function () { loadSessionFile(token, view, picker); });
       var load = controls.sessionLoad = button(actions, 'Load session', function () {

@@ -13,6 +13,8 @@ final class ImportedDesign {
     static final int MAX_RESISTORS = 8, MAX_LEDS = 3, MAX_DIODES = 3, MAX_TRANSISTORS = 2,
         MAX_CAPACITORS = 2, MAX_CHIP_UNITS = 2, MAX_SWITCHES = 2, MAX_LOADS = 2, MAX_OFF_BOARD = 3, MAX_NETS = 16,
         MAX_NET_DEGREE = 9, MAX_RELAYS = 1, MAX_SUPPLIES = 2;
+    /** The most board parts an imported circuit has been built and checked with. */
+    static final int TESTED_PARTS = 12;
 
     /**
      * What an output does in one switch position, counted from switching the board on. The two
@@ -442,6 +444,27 @@ final class ImportedDesign {
     Expect expected(int state, int output) {
         if (expected == null) throw new IllegalStateException("The expected behavior was not declared");
         return expected[state][output];
+    }
+
+    String source() { return circuit.source(); }
+
+    /** The resistors marked as outside loads, as of() reads them. */
+    String loadList() {
+        StringBuilder text = new StringBuilder();
+        for (ImportedCircuit.Element load : loads)
+            text.append(text.length() > 0 ? "," : "").append(load.id);
+        return text.toString();
+    }
+
+    /** The declared behavior, as expect() reads it. */
+    String expectation() {
+        StringBuilder text = new StringBuilder();
+        for (int state = 0; state < stateCount(); state++) {
+            if (state > 0) text.append('/');
+            for (int output = 0; output < outputs().size(); output++)
+                text.append(expected(state, output).code);
+        }
+        return text.toString();
     }
 
     /** Names this source text and these declarations, so nothing is reused across designs. */

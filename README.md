@@ -47,8 +47,10 @@ comparators, up to two switches or push buttons and wires. You say what should b
 on in each switch position, or at each step of holding and releasing the buttons,
 and the game turns it into a board with one failed part. A relay needs a 125 ohm
 (5 V) or 720 ohm (12 V) coil with a diode across it, and cannot share a board with
-a capacitor. A chip is powered from your source. Imported boards cannot be saved
-yet.
+a capacitor. A chip is powered from your source. Boards of up to 12 parts have been
+tested. **Save challenge file** shares an imported board; the file holds your circuit
+text and can also be saved partway through a repair. See the
+[full support list](docs/IMPORT-SUPPORT.md).
 
 On the bench:
 

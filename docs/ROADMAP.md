@@ -20,15 +20,16 @@ customer retest. Sessions can be saved and restored.
   indicator, dual indicator, RC timing, 555 timer, level warning, guard interlock, digit display, lamp driver, supply warning, battery check, signal selector, motor driver, relay reversing, alarm latch, shift light, JK control, AC lamp switch, programmed fan controller, BJT driver,
   MOSFET driver, relay output, sensor control, 15-part procedural control). MEDIUM has six (signal preamp, push-button
   light, button counter, two-channel controller, 30-part multi-rail control, 56-part isolated AC control).
-- **Not available:** HARD and PSYCHOTIC difficulty, 100-part boards, circuit
-  import.
+- **Circuit import:** a bounded subset of CircuitJS circuits, up to 12 tested parts
+  ([support list](IMPORT-SUPPORT.md)).
+- **Not available:** HARD and PSYCHOTIC difficulty, 100-part boards.
 - **Release state:** REL-A (limited alpha) accepted. REL-B (advanced beta)
   accepted by the owner on 2026-11-15; the Player save/replay/restore gate it
   skipped passed on 2026-12-26 ([record](task-evidence/REL-B/save-check-2026-12-26/README.md)).
 
 ## Milestone status
 
-61 complete · 1 in progress · 1 parked · 10 unstarted.
+62 complete · 1 in progress · 1 parked · 9 unstarted.
 
 | Lane | Complete | In progress / parked | Unstarted |
 |---|---|---|---|
@@ -41,7 +42,7 @@ customer retest. Sessions can be saved and restored.
 | Board-scale qualification (Q) | Q15, Q30, Q60 | Q100 (parked) | |
 | Releases | REL-A, REL-B | | REL-1 |
 | Microcontroller | MCU-1, MCU-2 | | |
-| Circuit import | IMPORT-1 – IMPORT-4 | | IMPORT-5 |
+| Circuit import | IMPORT-1 – IMPORT-5 | | |
 | Advanced (X) | | X09 (in progress) | X01–X08 |
 
 "Complete" means accepted within the scope written on the milestone card. Those
@@ -113,12 +114,13 @@ Suggested order. Each needs its own authorization.
 3. **New content:** E11's scanning, driver and array parts wait for a board that uses them.
    E14's discrete H-bridge was compared but not built, because it does not route on one
    copper face ([record](task-evidence/E14/README.md)).
-4. **Later lanes** enter through content that consumes them:
-   IMPORT-5 and the other X milestones. Import takes passive DC circuits
+4. **Later lanes** enter through content that consumes them: the other X milestones.
+   Import takes passive DC circuits
    ([IMPORT-1](task-evidence/IMPORT-1/README.md)), diodes, NPN transistors and
    capacitors ([IMPORT-2](task-evidence/IMPORT-2/README.md)) and NAND gates or comparators
    ([IMPORT-3](task-evidence/IMPORT-3/README.md)), and one relay, a second source and push
-   buttons ([IMPORT-4](task-evidence/IMPORT-4/README.md); clocked parts were not built).
+   buttons ([IMPORT-4](task-evidence/IMPORT-4/README.md); clocked parts were not built). Its
+   support list, size limits and challenge files are [IMPORT-5](task-evidence/IMPORT-5/README.md).
 
 Done since the last refresh: E07, E08 (jumpers and trace cuts on every player
 board), E09, U08, U09, E10's D flip-flop and counter boards and E11's single-digit
