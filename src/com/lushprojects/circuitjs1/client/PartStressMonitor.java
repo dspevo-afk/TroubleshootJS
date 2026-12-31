@@ -145,6 +145,28 @@ final class PartStressMonitor {
      */
     boolean isStraining() { return straining; }
 
+    /** Damage so far to each mechanism, taken before a sample of running time. */
+    double[] damageNow() {
+        Vector<Wear> items = wear();
+        double[] result = new double[items.size()];
+        for (int i = 0; i < result.length; i++) result[i] = items.get(i).damage;
+        return result;
+    }
+
+    /** Stretches the damage done during a sample over a longer time in service. */
+    void serve(double[] before, double times) {
+        for (int i = 0; i < before.length; i++) {
+            Wear item = wear.get(i);
+            double done = item.damage - before[i];
+            if (item.failed || !(done > 0)) continue;
+            item.damage = before[i] + done * times;
+            if (item.damage >= FAILURE_DAMAGE) {
+                item.failed = true;
+                pending = true;
+            }
+        }
+    }
+
     /** Makes new failures part of the graph. Called only between solver operations. */
     void commit(CirSim sim) {
         if (!pending) return;

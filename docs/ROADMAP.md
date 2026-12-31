@@ -16,8 +16,8 @@ family, receives a customer complaint, probes a procedurally placed and routed P
 with a solver-backed multimeter or scope, replaces parts from the shop, and runs a
 customer retest. Sessions can be saved and restored.
 
-- **Playable today:** thirty-three board families. EASY has twenty-six (indicator, indicator B, protected
-  indicator, dual indicator, RC timing, 555 timer, level warning, guard interlock, digit display, lamp driver, supply warning, battery check, signal selector, motor driver, relay reversing, alarm latch, shift light, JK control, AC lamp switch, programmed fan controller, BJT driver,
+- **Playable today:** thirty-four board families. EASY has twenty-seven (indicator, indicator B, protected
+  indicator, dual indicator, twin lamp panel, RC timing, 555 timer, level warning, guard interlock, digit display, lamp driver, supply warning, battery check, signal selector, motor driver, relay reversing, alarm latch, shift light, JK control, AC lamp switch, programmed fan controller, BJT driver,
   MOSFET driver, relay output, intermittent faults, sensor control, 15-part procedural control). MEDIUM has seven (signal preamp, shared rail, push-button
   light, button counter, two-channel controller, 30-part multi-rail control, 56-part isolated AC control).
 - **Circuit import:** a bounded subset of CircuitJS circuits, up to 12 tested parts
@@ -29,7 +29,7 @@ customer retest. Sessions can be saved and restored.
 
 ## Milestone status
 
-65 complete · 1 in progress · 1 parked · 6 unstarted.
+66 complete · 1 in progress · 1 parked · 5 unstarted.
 
 | Lane | Complete | In progress / parked | Unstarted |
 |---|---|---|---|
@@ -43,7 +43,7 @@ customer retest. Sessions can be saved and restored.
 | Releases | REL-A, REL-B | | REL-1 |
 | Microcontroller | MCU-1, MCU-2 | | |
 | Circuit import | IMPORT-1 – IMPORT-5 | | |
-| Advanced (X) | X01, X02, X03 | X09 (in progress) | X04–X08 |
+| Advanced (X) | X01, X02, X03, X04 | X09 (in progress) | X05–X08 |
 
 "Complete" means accepted within the scope written on the milestone card. Those
 scopes are bounded: fixed seed corpora, the reference PC, and EASY/MEDIUM only.
@@ -121,7 +121,8 @@ Suggested order. Each needs its own authorization.
    ([record](task-evidence/X01/README.md)). X02 lets LEDs, transistors, MOSFETs, diodes,
    capacitors and relay coils be damaged by abuse ([record](task-evidence/X02/README.md)).
    X03 reads part temperature and has one board that needs it
-   ([record](task-evidence/X03/README.md)).
+   ([record](task-evidence/X03/README.md)). X04 lets a passed job be handed back; one
+   board can come back after a repair that passed ([record](task-evidence/X04/README.md)).
    Import takes passive DC circuits
    ([IMPORT-1](task-evidence/IMPORT-1/README.md)), diodes, NPN transistors and
    capacitors ([IMPORT-2](task-evidence/IMPORT-2/README.md)) and NAND gates or comparators

@@ -726,6 +726,7 @@ final class Task41DeveloperVerifier {
                     QuickPlayFamilyRegistry.RELAY_OUTPUT.equals(familyId) ||
                     QuickPlayFamilyRegistry.INTERMITTENT_RELAY.equals(familyId) ||
                     QuickPlayFamilyRegistry.WARM_RAIL.equals(familyId) ||
+                    QuickPlayFamilyRegistry.TWIN_LAMP.equals(familyId) ||
                     QuickPlayFamilyRegistry.SENSOR_CONTROL.equals(familyId) ||
                     Rb15Plan.FAMILY_ID.equals(familyId))
                 require(actual == GeneratedDiagnosticOwnerDiversity.MULTI_OWNER_DIAGNOSTIC,

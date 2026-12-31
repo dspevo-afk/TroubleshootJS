@@ -13,6 +13,13 @@ class GeneratedFaultEngine {
             componentId, familyId, seed), new SwitchOpenFaultEffect(switchElement));
     }
 
+    /** A resistor burned open by a leak that is still there behind it. */
+    static GeneratedFaultCandidate resistorBurnedByLeak(String id, String familyId, long seed,
+            String componentId, SwitchElm switchElement, GeneratedFaultBinding leak) {
+        return candidate(new GeneratedFault(id, GeneratedFaultType.RESISTOR_OPEN,
+            componentId, familyId, seed), new CascadeFaultEffect(switchElement, leak));
+    }
+
     static GeneratedFaultCandidate resistorIncorrectValue(String id, String familyId,
             long seed, String componentId, ResistorElm resistor, double healthyValue,
             double effectiveValue) {

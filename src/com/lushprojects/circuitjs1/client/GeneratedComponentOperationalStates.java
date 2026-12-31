@@ -48,6 +48,14 @@ class GeneratedComponentOperationalStates {
         return led == null ? 0 : Math.max(0, led.getCurrent());
     }
 
+    /** The LEDs that are lit now, in component order. */
+    java.util.Vector<String> illuminated() {
+        java.util.Vector<String> result = new java.util.Vector<String>();
+        for (String id : new java.util.TreeSet<String>(leds.keySet()))
+            if (isIlluminated(id)) result.add(id);
+        return result;
+    }
+
     boolean isIlluminated(String componentId) {
         LEDElm led = leds.get(componentId);
         return led != null && led.getCurrent() >= LED_ILLUMINATED_CURRENT;

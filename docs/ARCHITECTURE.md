@@ -8851,3 +8851,14 @@ circuit. Players read it with the `TEMPERATURE` meter mode on the selected part.
 diagnostic program's `TEMPERATURE` step samples the settled value from the solved state, so a
 board whose faults read alike in volts and ohms can still be proved solvable; only the
 `WARM_RAIL` family declares it. Chips, connectors and transformers have no temperature.
+
+## Return visits
+
+X04 hand-back is owned by `ServiceInterval`. From the results screen the live board is settled,
+sampled in ten pieces and the wear of each piece is stretched over its share of 40 hours,
+through `PartStressMonitor` and the per-slot `ResistorStressDamageSystem`; failures happen in
+the real graph. The job then reopens (`GeneratedChallengeController.reopen`) and runs its
+ordinary customer retest. The outcome is one `HANDBACK` session-history operation, which also
+supplies the return complaint; a reset ends the visit. A `CascadeFaultEffect` gives the
+`TWIN_LAMP` family a casualty and its cause: the challenge fault is the open feed resistor,
+and the leak that burned it stays on its own capacitor until that capacitor is replaced.

@@ -285,6 +285,8 @@ final class PlayerSessionState {
             return;
         }
         if ("RESET".equals(kind)) { restart(sim, owner); return; }
+        // A record of a visit; the wear it caused is restored with the parts.
+        if ("HANDBACK".equals(kind)) return;
         if (!sim.getBoardPowerController().isElectricallyUnpowered())
             throw invalid("Session physical reconstruction lost source isolation");
         if ("LEAD".equals(kind)) {

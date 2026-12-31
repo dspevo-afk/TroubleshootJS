@@ -70,5 +70,6 @@ enum GeneratedObservedBehavior {
     IMPORTED_OUTPUT_WRONG,
     RELAY_LOAD_UNRELIABLE,
     /** X03: something across the supply is drawing it down. */
-    SUPPLY_RAIL_LOADED
+    SUPPLY_RAIL_LOADED,
+    ONE_LAMP_DARK
 }

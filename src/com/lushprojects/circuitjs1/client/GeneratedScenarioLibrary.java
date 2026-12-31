@@ -262,6 +262,16 @@ final class GeneratedScenarioLibrary {
         return new GeneratedScenarioCatalog<GeneratedObservedBehavior>(candidates);
     }
 
+    static GeneratedScenarioCatalog<GeneratedObservedBehavior> twinLamp() {
+        SweptScenarioCompatibility compatibility = new SweptScenarioCompatibility();
+        Vector<GeneratedScenario<GeneratedObservedBehavior>> candidates =
+            new Vector<GeneratedScenario<GeneratedObservedBehavior>>();
+        candidates.add(new GeneratedScenario<GeneratedObservedBehavior>("ONE_LAMP_OUT",
+            "ONE_DARK", "One of the two panel lamps has gone out.",
+            GeneratedObservedBehavior.ONE_LAMP_DARK, compatibility, compatibility));
+        return new GeneratedScenarioCatalog<GeneratedObservedBehavior>(candidates);
+    }
+
     static GeneratedScenarioCatalog<GeneratedObservedBehavior> batteryCheck() {
         SweptScenarioCompatibility compatibility = new SweptScenarioCompatibility();
         Vector<GeneratedScenario<GeneratedObservedBehavior>> candidates =

@@ -226,6 +226,10 @@ public final class A02CandidateContractTest {
             "INTERMITTENT_RELAY/4/RELAY_CONTACT_INTERMITTENT/K1",
             "WARM_RAIL/0/CAPACITOR_LEAK/C1", "WARM_RAIL/0/DIODE_LEAK/D1",
             "WARM_RAIL/0/DIODE_LEAK/D2",
+            "TWIN_LAMP/0/RESISTOR_OPEN/R1/FEED_A_BURNED",
+            "TWIN_LAMP/0/RESISTOR_OPEN/R1/FEED_A_OPEN",
+            "TWIN_LAMP/0/RESISTOR_OPEN/R2/FEED_B_BURNED",
+            "TWIN_LAMP/0/RESISTOR_OPEN/R2/FEED_B_OPEN",
             "SENSOR_CONTROL/0/RESISTOR_OPEN/RBIAS",
             "SENSOR_CONTROL/0/RESISTOR_OPEN/RREF",
             "SENSOR_CONTROL/0/RESISTOR_OPEN/RFB",
@@ -378,8 +382,10 @@ public final class A02CandidateContractTest {
                     String fixture = family.get(route) + "/" + seed.get(route) + "/" + type.get(route) + "/" +
                         fault.getTargetComponentId();
                     // A two-unit chip has one dead-output fault per unit on the same part,
-                    // and a display one open bond per segment.
-                    if (fault.getType() == GeneratedFaultType.IC_OUTPUT_OPEN ||
+                    // a display one open bond per segment, and a twin lamp feed resistor can
+                    // be burned by the leak behind it or simply have failed open.
+                    if (QuickPlayFamilyRegistry.TWIN_LAMP.equals(family.get(route)) ||
+                            fault.getType() == GeneratedFaultType.IC_OUTPUT_OPEN ||
                             fault.getType() == GeneratedFaultType.DISPLAY_BOND_OPEN ||
                             fault.getType() == GeneratedFaultType.IC_INTERNAL_FAILURE) fixture += "/" + fault.getId();
                     require(!actual.contains(fixture), "duplicate corpus fixture: " + fixture);

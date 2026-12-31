@@ -8,6 +8,7 @@ import com.google.gwt.json.client.JSONNumber;
 import com.google.gwt.json.client.JSONObject;
 import com.google.gwt.json.client.JSONString;
 import com.google.gwt.user.client.Timer;
+import java.util.Vector;
 
 /** Product orchestration only. Public JSON contains no graph, proof, fault or original-part metadata. */
 final class PlayerSessionController {
@@ -26,6 +27,8 @@ final class PlayerSessionController {
         final Object owner;
         final GeneratedChallengeController challenge;
         final GeneratedCustomerRetestResult result;
+        /** For a hand-back, the lamps the customer lost; null for an ordinary retest. */
+        String lostInService;
         int periods;
         final Timer watchdog = new Timer() {
             public void run() {
@@ -331,6 +334,7 @@ final class PlayerSessionController {
                 else session.enter(expected, PlayerSession.Screen.WORKBENCH);
             }
             else if ("retest".equals(action)) retest(expected);
+            else if ("handback".equals(action)) handBack(expected);
             else if ("end-qualification".equals(action) && session.isQualification()) {
                 if (session.screen() != PlayerSession.Screen.RESULTS || !ownsCurrentBoard() ||
                         !sim.getGeneratedChallengeController().isCompleted())
@@ -467,6 +471,9 @@ final class PlayerSessionController {
         if ("INPUT".equals(kind)) return "Changed a board input.";
         if ("SOURCE".equals(kind)) return "Changed a supply setting.";
         if ("RESET".equals(kind)) return "Reset simulation and service wear.";
+        if ("HANDBACK".equals(kind)) return "HELD".equals(operation.result) ?
+            "Handed back to the customer; the repair held." :
+            "Handed back to the customer; the board came back.";
         throw new IllegalArgumentException("Unsupported history operation");
     }
 
@@ -527,6 +534,40 @@ final class PlayerSessionController {
         }
     }
 
+    /** X04: the customer uses the board for a while; they come back only if it fails. */
+    private void handBack(int expected) {
+        if (!ownsCurrentBoard() || session.isQualification() ||
+                session.screen() != PlayerSession.Screen.RESULTS ||
+                !sim.isGeneratedRuntimeSettled() ||
+                !sim.getGeneratedChallengeController().isCompleted()) return;
+        GeneratedBoardInstance board = sim.getGeneratedBoardInstance();
+        GeneratedChallengeController challenge = sim.getGeneratedChallengeController();
+        final Object owner = session.owner();
+        int token = session.handBack(expected, owner);
+        notice = ""; refresh();
+        try {
+            if (sim.getBoardPowerController().getState() != BoardPowerState.POWERED)
+                sim.setBoardPowerStateForGeneratedTemporalProfile(BoardPowerState.POWERED);
+            sim.analyzeCircuit();
+            Vector<String> lit = board.getOperationalStates().illuminated();
+            ServiceInterval.run(sim, board);
+            lit.removeAll(board.getOperationalStates().illuminated());
+            String lost = "";
+            for (String id : lit) lost += (lost.length() == 0 ? "" : "+") + id;
+            if (!challenge.reopen()) throw new IllegalStateException("The job cannot be reopened");
+            GeneratedCustomerRetestResult result = sim.performCustomerRetest();
+            pendingRetest = new PendingRetest(token, owner, challenge, result);
+            pendingRetest.lostInService = lost.length() == 0 ? "NONE" : lost;
+            pendingRetest.watchdog.schedule(RETEST_PERIOD_MILLIS);
+            finishRetest(false);
+        } catch (RuntimeException failure) {
+            if (sim.troubleshootDebug) CirSim.console("Hand-back failed: " + failure);
+            clearRetest();
+            session.retested(token, owner, false,
+                "The hand-back could not be checked. Retest the board before returning it.");
+        }
+    }
+
     private void clearRetest() {
         if (pendingRetest != null) pendingRetest.watchdog.cancel();
         pendingRetest = null;
@@ -554,6 +595,12 @@ final class PlayerSessionController {
             }
         } catch (RuntimeException failure) {
             message = "The retest could not finish. Check board power and try again.";
+        }
+        if (pending.lostInService != null && !expired && sameResult) {
+            sim.getGeneratedBoardInstance().getPhysicalBoardRuntime().getSessionHistory().record(sim,
+                "HANDBACK", "CUSTOMER", pending.lostInService, completed ? "HELD" : "RETURNED");
+            if (!completed) { session.returned(pending.token, pending.owner); return; }
+            message = "A few weeks later there has been no call from the customer. The repair held.";
         }
         session.retested(pending.token, pending.owner, completed, message);
     }
@@ -606,6 +653,10 @@ final class PlayerSessionController {
             put(out, "retestInstruction", challenge.getCustomerRetestProfile().getPlayerInstruction());
             out.put("ready", JSONBoolean.getInstance(sim.isGeneratedSemanticInteractionEnabled()));
             out.put("completed", JSONBoolean.getInstance(challenge.isCompleted()));
+            PlayerSessionHistory visits = sim.getGeneratedBoardInstance()
+                .getPhysicalBoardRuntime().getSessionHistory();
+            out.put("returnVisit", JSONBoolean.getInstance(visits.returnComplaint() != null));
+            out.put("heldInService", JSONBoolean.getInstance(visits.heldInService()));
             out.put("isolated", JSONBoolean.getInstance(sim.getBoardPowerController().isElectricallyUnpowered()));
             if (includeCatalog) {
             JSONArray catalogs = new JSONArray();

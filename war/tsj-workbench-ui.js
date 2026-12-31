@@ -751,7 +751,7 @@
   }
   function ticket(parent) {
     var sheet = append(parent, 'article', undefined, 'tsj-product-ticket');
-    append(sheet, 'p', 'SERVICE JOB', 'tsj-product-eyebrow');
+    append(sheet, 'p', snapshot.returnVisit ? 'RETURN VISIT' : 'SERVICE JOB', 'tsj-product-eyebrow');
     append(sheet, 'h3', 'Customer complaint'); append(sheet, 'p', snapshot.complaint, 'tsj-product-complaint');
     var retest = append(sheet, 'section', undefined, 'tsj-product-retest');
     append(retest, 'h3', 'Functional retest'); append(retest, 'p', snapshot.retestInstruction);
@@ -773,7 +773,10 @@
     var actions = append(parent, 'div', undefined, 'tsj-product-actions');
     if (privateSession()) actionButton(actions, 'Close session', 'end-qualification').classList.add('tsj-product-primary');
     else {
-      actionButton(actions, 'New board / Main menu', 'menu').classList.add('tsj-product-primary');
+      if (!snapshot.heldInService) actionButton(actions, 'Hand it back to the customer', 'handback')
+        .classList.add('tsj-product-primary');
+      var again = actionButton(actions, 'New board / Main menu', 'menu');
+      if (snapshot.heldInService) again.classList.add('tsj-product-primary');
       if (snapshot.imported !== true) actionButton(actions, 'Replay this challenge', 'replay', snapshot.replay);
     }
     actionButton(actions, 'Return to board', 'resume'); identity(parent);

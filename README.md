@@ -35,7 +35,7 @@ instrument, or a guide to working on real mains equipment.
 
 | Difficulty | Boards |
 | --- | --- |
-| EASY (26) | Indicator, protected indicator, dual indicator, timing, 555 timer, level warning, guard interlock, digit display, lamp driver, supply warning, battery check, signal selector, motor driver, relay reversing, alarm latch, shift light, JK control, AC lamp switch, fan controller, BJT output driver, MOSFET output driver, relay output, intermittent faults, sensor control, procedural control, indicator B |
+| EASY (27) | Indicator, protected indicator, dual indicator, twin lamp panel, timing, 555 timer, level warning, guard interlock, digit display, lamp driver, supply warning, battery check, signal selector, motor driver, relay reversing, alarm latch, shift light, JK control, AC lamp switch, fan controller, BJT output driver, MOSFET output driver, relay output, intermittent faults, sensor control, procedural control, indicator B |
 | MEDIUM (7) | Push-button light, button counter, signal preamp, shared rail, two-channel controller, multi-rail control (about 30 parts), isolated AC control (about 56 parts) |
 
 HARD and PSYCHOTIC are listed but not available.
@@ -60,6 +60,7 @@ On the bench:
 - bench supplies with current limits;
 - lift a lead, remove a part, buy a replacement and install it;
 - jumper wires and trace cuts, viewed from either side of the board;
+- after a passed job, hand the board back: if the repair leaves something failing, it returns;
 - save and load sessions, replay codes, and a problem report that does not give
   the fault away.
 

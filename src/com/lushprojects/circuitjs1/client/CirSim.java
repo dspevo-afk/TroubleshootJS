@@ -1213,6 +1213,8 @@ MouseOutHandler, MouseWheelHandler {
             startGeneration(GenerationRequest.leaf(QuickPlayFamilyRegistry.RELAY_OUTPUT, troubleshootFixtureSeed, false));
 	else if ("warm-rail".equals(troubleshootChallenge))
             startGeneration(GenerationRequest.leaf(QuickPlayFamilyRegistry.WARM_RAIL, troubleshootFixtureSeed, false));
+	else if ("twin-lamp".equals(troubleshootChallenge))
+            startGeneration(GenerationRequest.leaf(QuickPlayFamilyRegistry.TWIN_LAMP, troubleshootFixtureSeed, false));
 	else if ("intermittent".equals(troubleshootChallenge))
             startGeneration(GenerationRequest.leaf(QuickPlayFamilyRegistry.INTERMITTENT_RELAY, troubleshootFixtureSeed, false));
 	else if ("control-board".equals(troubleshootChallenge))
@@ -6563,7 +6565,7 @@ MouseOutHandler, MouseWheelHandler {
 	    runCircuit(true);
 	    runCircuit(true);
 	    getResistorStressDamageSystem().refreshSolvedMeasurements();
-	    getResistorStressDamageSystem().advanceServiceTimeForDeveloperVerification(seconds);
+	    getResistorStressDamageSystem().advanceServiceTime(seconds);
 	    analyzeCircuit();
 	    runCircuit(true);
 	    runCircuit(true);

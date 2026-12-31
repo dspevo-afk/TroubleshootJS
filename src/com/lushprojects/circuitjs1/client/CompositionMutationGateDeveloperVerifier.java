@@ -55,7 +55,7 @@ final class CompositionMutationGateDeveloperVerifier {
             stress.refreshSolvedMeasurements();
             require(stress.getState(damaged.getId()).getStressRatio() > 1.5,
                 "damage fixture requires real solved overload");
-            stress.advanceServiceTimeForDeveloperVerification(4);
+            stress.advanceServiceTime(4);
             settle(sim);
             require(damaged.getSecondaryOpenPath().isOpen() &&
                 stress.getState(damaged.getId()).isFailed(), "real secondary failure");

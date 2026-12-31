@@ -30,6 +30,29 @@ final class PlayerSessionHistory {
     }
     int size() { return operations.size(); }
 
+    /** The complaint of the latest return visit, or null if the customer has not come back. */
+    String returnComplaint() {
+        for (int i = operations.size() - 1; i >= 0; i--) {
+            PlayerSessionSave.Operation operation = operations.get(i);
+            if ("RESET".equals(operation.kind)) break;
+            if (!"HANDBACK".equals(operation.kind)) continue;
+            if ("HELD".equals(operation.result)) break;
+            String lamps = "NONE".equals(operation.argument) ? "" :
+                operation.argument.replace("+", " and ");
+            return "The board is back. It worked for a while after your repair, then " +
+                (lamps.length() == 0 ? "stopped working properly again." :
+                    lamps + " went out again.");
+        }
+        return null;
+    }
+
+    /** Whether the last thing that happened was a hand-back the repair survived. */
+    boolean heldInService() {
+        if (operations.isEmpty()) return false;
+        PlayerSessionSave.Operation last = operations.get(operations.size() - 1);
+        return "HANDBACK".equals(last.kind) && "HELD".equals(last.result);
+    }
+
     /** -1 selects the latest page. Other offsets name fixed chronological pages. */
     Page page(int offset) {
         int total = operations.size();

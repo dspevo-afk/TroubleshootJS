@@ -115,6 +115,11 @@ final class PlayerSessionSave {
                 if (!"CUT".equals(result) && !"RESTORED".equals(result)) throw invalid("Invalid cut result");
             } else if ("SOURCE".equals(kind)) {
                 requireId(owner); connection(argument); requireLimitText(result);
+            } else if ("HANDBACK".equals(kind)) {
+                // X04: argument names the lamps the customer lost, or NONE.
+                requireId(owner); requireId(argument);
+                if (!"HELD".equals(result) && !"RETURNED".equals(result))
+                    throw invalid("Invalid hand-back result");
             } else if ("RESET".equals(kind)) {
                 requireEmpty(owner); requireEmpty(argument); requireEmpty(result);
             } else throw invalid("Unsupported session operation");

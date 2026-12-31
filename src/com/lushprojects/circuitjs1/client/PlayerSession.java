@@ -94,6 +94,19 @@ final class PlayerSession {
         message = publicMessage; token++; return true;
     }
 
+    /** X04: a passed job goes back to the customer, and the outcome is checked like a retest. */
+    int handBack(int expected, Object currentOwner) {
+        if (!accepts(expected) || currentOwner != owner || screen != Screen.RESULTS)
+            throw new IllegalStateException("Hand-back belongs to a different session");
+        screen = Screen.RETEST; return ++token;
+    }
+
+    /** The customer is back with the same board, on a new ticket. */
+    boolean returned(int expected, Object currentOwner) {
+        if (!accepts(expected) || screen != Screen.RETEST || owner != currentOwner) return false;
+        screen = Screen.TICKET; message = ""; token++; return true;
+    }
+
     void adopt(Object currentOwner, PlayerLaunchRequest launch) {
         if (currentOwner == null || launch == null) throw new IllegalArgumentException("Missing public session owner");
         if (qualification) throw new IllegalStateException("Qualification owns this session");

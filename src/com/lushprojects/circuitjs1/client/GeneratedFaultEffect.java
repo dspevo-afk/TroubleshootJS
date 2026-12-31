@@ -356,6 +356,39 @@ class ResistiveShortFaultEffect implements GeneratedFaultEffect {
     public CircuitElm getValueMutationTarget() { return null; }
 }
 
+/**
+ * X04: one part burned open because another leaks. The burned part is the fault the job is
+ * about; the leak that caused it rides along on its own part and leaves with that part, so
+ * replacing only the casualty restores the board for a while.
+ */
+class CascadeFaultEffect implements GeneratedFaultEffect {
+    private final GeneratedFaultEffect casualty;
+    private final GeneratedFaultBinding cause;
+
+    CascadeFaultEffect(SwitchElm casualtySwitch, GeneratedFaultBinding cause) {
+        if (cause == null) throw new IllegalArgumentException("Missing underlying fault");
+        this.casualty = new SwitchOpenFaultEffect(casualtySwitch);
+        this.cause = cause;
+    }
+
+    public void setApplied(boolean applied) {
+        casualty.setApplied(applied);
+        cause.setApplied(applied);
+    }
+
+    public boolean isApplied() { return casualty.isApplied(); }
+
+    public CircuitMeasurementEndpoint getPublicTerminal(CircuitElm backingElement, int terminal) {
+        return casualty.getPublicTerminal(backingElement, terminal);
+    }
+
+    public Vector<CircuitElm> getPrivateSimulationElements() {
+        return casualty.getPrivateSimulationElements();
+    }
+
+    public CircuitElm getValueMutationTarget() { return null; }
+}
+
 /** Collector series-open equivalent owned by the original three-terminal part. */
 class TransistorCollectorOpenFaultEffect implements GeneratedFaultEffect {
     private final SwitchElm switchElement;

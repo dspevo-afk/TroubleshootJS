@@ -76,7 +76,7 @@ class ResistorStressDamageSystem {
             lastSimulationTime = simulationTime;
     }
 
-    void advanceServiceTimeForDeveloperVerification(double seconds) {
+    void advanceServiceTime(double seconds) {
         if (seconds <= 0 || Double.isNaN(seconds) || Double.isInfinite(seconds))
             throw new IllegalArgumentException("Service time must be finite and positive");
         if (sim.activeMeasurementOverlay)

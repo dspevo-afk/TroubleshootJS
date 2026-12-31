@@ -265,11 +265,23 @@ class GeneratedChallengeController {
         if (state == GeneratedChallengeState.READY)
             customerRetestResult = null;
     }
+    /** X04: the same board comes back, so the job is open again with its history kept. */
+    boolean reopen() {
+        if (!isCurrentOwner() || !isCompleted()) return false;
+        state = GeneratedChallengeState.READY;
+        currentRetestRequest = new Object();
+        customerRetestResult = null;
+        sim.refreshChallengeInteractionState();
+        return true;
+    }
+
     String getComplaintText() {
         if (scenario == null)
             return "Preparing challenge...";
-        if (!isCompleted())
-            return scenario.getComplaintText();
+        if (!isCompleted()) {
+            String back = instance.getPhysicalBoardRuntime().getSessionHistory().returnComplaint();
+            return back != null ? back : scenario.getComplaintText();
+        }
         return definition.getCompletionText();
     }
 

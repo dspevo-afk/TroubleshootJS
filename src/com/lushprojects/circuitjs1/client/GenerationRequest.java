@@ -365,6 +365,7 @@ final class GenerationRequest {
                 LampDriverGenerator.FAMILY_ID.equals(leafFamily) ? LampDriverGenerator.routingBoard() :
                 SupplyWarningGenerator.FAMILY_ID.equals(leafFamily) ? SupplyWarningGenerator.routingBoard() :
                 WarmRailGenerator.FAMILY_ID.equals(leafFamily) ? WarmRailGenerator.routingBoard() :
+                TwinLampGenerator.FAMILY_ID.equals(leafFamily) ? TwinLampGenerator.routingBoard() :
                 BatteryCheckGenerator.FAMILY_ID.equals(leafFamily) ? BatteryCheckGenerator.routingBoard() :
                 SignalSelectorGenerator.FAMILY_ID.equals(leafFamily) ?
                 SignalSelectorGenerator.routingBoard() :

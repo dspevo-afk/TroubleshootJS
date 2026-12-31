@@ -799,7 +799,7 @@ final class U04CatalogMutationVerifier {
             // One bounded service interval is enough for a positive overload
             // to produce damage; it also proves service time is attached to
             // the same physical part after the cross-slot mount.
-            stress.advanceServiceTimeForDeveloperVerification(.5);
+            stress.advanceServiceTime(.5);
             double serviceAfter = state.getServiceTime();
             double damageAfter = state.getAccumulatedDamage();
             require(serviceAfter > serviceBefore && damageAfter > damageBefore &&
