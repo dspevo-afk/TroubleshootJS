@@ -16,9 +16,9 @@ family, receives a customer complaint, probes a procedurally placed and routed P
 with a solver-backed multimeter or scope, replaces parts from the shop, and runs a
 customer retest. Sessions can be saved and restored.
 
-- **Playable today:** thirty-four board families. EASY has twenty-seven (indicator, indicator B, protected
+- **Playable today:** thirty-five board families. EASY has twenty-seven (indicator, indicator B, protected
   indicator, dual indicator, twin lamp panel, RC timing, 555 timer, level warning, guard interlock, digit display, lamp driver, supply warning, battery check, signal selector, motor driver, relay reversing, alarm latch, shift light, JK control, AC lamp switch, programmed fan controller, BJT driver,
-  MOSFET driver, relay output, intermittent faults, sensor control, 15-part procedural control). MEDIUM has seven (signal preamp, shared rail, push-button
+  MOSFET driver, relay output, intermittent faults, sensor control, 15-part procedural control). MEDIUM has eight (signal preamp, shared rail, delayed lamp, push-button
   light, button counter, two-channel controller, 30-part multi-rail control, 56-part isolated AC control).
 - **Circuit import:** a bounded subset of CircuitJS circuits, up to 12 tested parts
   ([support list](IMPORT-SUPPORT.md)).
@@ -29,7 +29,7 @@ customer retest. Sessions can be saved and restored.
 
 ## Milestone status
 
-67 complete · 1 in progress · 1 parked · 4 unstarted.
+68 complete · 1 in progress · 1 parked · 3 unstarted.
 
 | Lane | Complete | In progress / parked | Unstarted |
 |---|---|---|---|
@@ -43,7 +43,7 @@ customer retest. Sessions can be saved and restored.
 | Releases | REL-A, REL-B | | REL-1 |
 | Microcontroller | MCU-1, MCU-2 | | |
 | Circuit import | IMPORT-1 – IMPORT-5 | | |
-| Advanced (X) | X01, X02, X03, X04, X07 | X09 (in progress) | X05, X06, X08 |
+| Advanced (X) | X01, X02, X03, X04, X07, X08 | X09 (in progress) | X05, X06 |
 
 "Complete" means accepted within the scope written on the milestone card. Those
 scopes are bounded: fixed seed corpora, the reference PC, and EASY/MEDIUM only.
@@ -96,7 +96,7 @@ Found or confirmed by the 2026-12-28 audit, most important first.
    fitted reversed and reverse breakdown of diodes is not modelled.
    Resistor overheating runs at the slow board clock, so on a steady board it takes far
    longer than damage to other parts ([X02](task-evidence/X02/README.md)).
-4. **Unused meter buttons** (HOLD, RANGE, MIN/MAX, capacitance and duty) are drawn
+4. **Unused meter buttons** (HOLD, RANGE, MIN/MAX and duty) are drawn
    greyed and not implemented. Milliamps and part temperature work.
 5. **Testing gaps:** `U04SessionContractTest` fails when run alone; the GitHub
    check has never passed because its self-hosted runner is not set up; the
@@ -124,6 +124,8 @@ Suggested order. Each needs its own authorization.
    ([record](task-evidence/X03/README.md)). X04 lets a passed job be handed back; one
    board can come back after a repair that passed ([record](task-evidence/X04/README.md)).
    X07 adds an optional score to a passed job ([record](task-evidence/X07/README.md)).
+   X08 adds capacitance mode and one board that needs it
+   ([record](task-evidence/X08/README.md)).
    Import takes passive DC circuits
    ([IMPORT-1](task-evidence/IMPORT-1/README.md)), diodes, NPN transistors and
    capacitors ([IMPORT-2](task-evidence/IMPORT-2/README.md)) and NAND gates or comparators

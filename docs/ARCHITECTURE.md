@@ -8869,3 +8869,20 @@ X07 scoring is owned by `JobReview`, a read-only observer of the physical parts,
 stress records and the session history. `PlayerSessionController` adds it to the snapshot
 only on the results screen; nothing is stored, and no challenge state depends on it. A part
 that owns the board's generated fault is never counted as a good part.
+
+## Capacitance mode
+
+X08 adds `CapacitanceInstrumentMode` (`CAP`), power off and discharged like the ohm ranges.
+`CapacitanceMeasurementStimulus` is a 40 mV source behind 1 kohm, installed through the
+ordinary `TemporaryMeasurementTransaction`. `CirSim.measureCapacitance` samples the solved
+voltage across the probes for 400 steps and `CapacitanceReading.fit` solves the charge
+balance for a capacitance and a parallel conductance. No part value is read. A path below
+1 Mohm reads `PATH` or `SHORT` instead of a number, so a capacitor in circuit usually needs a
+lead lifted. The range is 1 nF to 10 mF. 40 mV stays under the strictest discharge limit
+(0.05 V on relay boards), so a test never locks the meter.
+
+`CAPACITOR_INCORRECT_VALUE` shrinks the value of the physical part's own `CapacitorElm`. The
+diagnostic program's `CAPACITANCE` step lifts the lead on its first pad, measures from the
+lead to the second pad and reconnects it. Only `TIMED_LAMP` declares it: two parallel timing
+capacitors, one through a 100 ohm series resistor so that CircuitJS has no ideal capacitor
+loop. `SupportedEnvelope` admits two radial electrolytics since this board.

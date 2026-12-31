@@ -19,6 +19,8 @@ interface CircuitMeasurementBoundary {
         InstrumentMode mode);
     double measureResistance(ProbeTarget redProbe, ProbeTarget blackProbe);
     double measureResistance(ProbeTarget redProbe, ProbeTarget blackProbe, InstrumentMode mode);
+    CapacitanceReading measureCapacitance(ProbeTarget redProbe, ProbeTarget blackProbe,
+            InstrumentMode mode);
     DiodeMeasurementResult measureDiode(ProbeTarget redProbe, ProbeTarget blackProbe);
     DiodeMeasurementResult measureDiode(ProbeTarget redProbe, ProbeTarget blackProbe,
         InstrumentMode mode);

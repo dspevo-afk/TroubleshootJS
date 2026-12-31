@@ -125,7 +125,8 @@ final class SupportedEnvelope {
         PhysicalPackages.JK_DIP_8,PhysicalPackages.SHIFT_DIP_14,
         PhysicalPackages.OPTOTRIAC_DIP_6,PhysicalPackages.TRIAC_TO220_3,
         PhysicalPackages.MCU_DIP_8};
-    private static final int[] PACKAGE_CAPS={8,1,2,3,2,2,1,2,4,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1};
+    // Two electrolytics since X08: the delayed lamp board has two in parallel.
+    private static final int[] PACKAGE_CAPS={8,1,2,3,2,2,2,2,4,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1};
     private static int packageIndex(PhysicalPackage physical) {
         for(int i=0;i<PACKAGES.length;i++) if(PACKAGES[i]==physical) return i;
         return -1; // A forged equal ID does not qualify an untested footprint.

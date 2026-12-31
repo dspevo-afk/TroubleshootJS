@@ -4,9 +4,9 @@
   var panel, grip, dial, note, observer, latest, scene = null, state = null;
   // A board owns its placement; menu/retest/flip refreshes do not reset it.
   var placements = new WeakMap();
-  var modes = ['NONE', 'DC_VOLTAGE', 'AC_VOLTAGE', 'RESISTANCE', 'CONTINUITY', 'DIODE', 'DC_CURRENT', 'LOGIC', 'SCOPE', 'GENERATOR', 'TEMPERATURE'];
-  var names = ['Off', 'DC voltage', 'AC voltage RMS', 'Resistance', 'Continuity', 'Diode test', 'DC current', 'Logic probe', 'Oscilloscope', 'Signal generator', 'Temperature'];
-  var angles = [-150, -55, 0, 55, -120, 120, 90, -90, 180, 150, -30];
+  var modes = ['NONE', 'DC_VOLTAGE', 'AC_VOLTAGE', 'RESISTANCE', 'CONTINUITY', 'DIODE', 'DC_CURRENT', 'LOGIC', 'SCOPE', 'GENERATOR', 'TEMPERATURE', 'CAPACITANCE'];
+  var names = ['Off', 'DC voltage', 'AC voltage RMS', 'Resistance', 'Continuity', 'Diode test', 'DC current', 'Logic probe', 'Oscilloscope', 'Signal generator', 'Temperature', 'Capacitance'];
+  var angles = [-150, -55, 0, 55, -120, 120, 90, -90, 180, 150, -30, 30];
   function add(parent, tag, text, cls) {
     var node = document.createElement(tag); node.textContent = text || '';
     if (cls) node.className = cls; parent.appendChild(node); return node;
@@ -180,7 +180,7 @@
     control(cell, 'OFF', 'Turn multimeter off', function () { select(0); }, 'tsj-meter-off');
     var future = add(cell, 'div', '', 'tsj-meter-future');
     [['V~','AC voltage RMS', 'AC_VOLTAGE'], ['\u00b0C','Temperature of the selected part', 'TEMPERATURE'], ['mA','DC current in milliamps', 'DC_CURRENT'], ['GEN','Signal generator', 'GENERATOR'],
-      ['CAP','Capacitance'], ['Hz','Oscilloscope / frequency', 'SCOPE'], ['%','Duty cycle'], ['LOGIC','Logic probe: black on ground, red on a logic point', 'LOGIC']].forEach(function (item) {
+      ['CAP','Capacitance', 'CAPACITANCE'], ['Hz','Oscilloscope / frequency', 'SCOPE'], ['%','Duty cycle'], ['LOGIC','Logic probe: black on ground, red on a logic point', 'LOGIC']].forEach(function (item) {
       var b = control(future, item[0], item[1] + (item[2] ? '' : ' / not implemented'),
         item[2] ? function () { selectMode(item[2]); } : null, 'tsj-meter-placeholder');
       b.disabled = !item[2];

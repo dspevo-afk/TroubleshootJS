@@ -1045,7 +1045,31 @@ class InstrumentController {
     }
 
     private static boolean isCompletedMeasurementMode(String modeId) {
-        return "RESISTANCE".equals(modeId) || "CONTINUITY".equals(modeId) || "DIODE".equals(modeId);
+        return "RESISTANCE".equals(modeId) || "CONTINUITY".equals(modeId) || "DIODE".equals(modeId) ||
+            CapacitanceInstrumentMode.ID.equals(modeId);
+    }
+
+    CapacitanceReading measureCapacitanceForStrategy(InstrumentModeStrategy strategy,
+            ProbeTarget red, ProbeTarget black) {
+        if (strategy == null || activeStrategy != strategy || redProbe != red || blackProbe != black ||
+                strategy.getState().isRefreshPending() || !isMeasurementAllowedForStrategy(strategy, red, black))
+            return null;
+        CapacitanceReading reading = measurementAdapter.measureCapacitance(red, black,
+            strategy.getMode());
+        return activeStrategy == strategy && redProbe == red && blackProbe == black &&
+            !strategy.getState().isRefreshPending() && sim.isChallengeInteractionEnabled() &&
+            sim.getBoardPowerController().isElectricallyUnpowered() ? reading : null;
+    }
+
+    /** Places the probes in the CAP mode and returns the reading it captures. */
+    CapacitanceReading setCapacitanceProbesForDeveloperVerification(ProbeTarget red,
+            ProbeTarget black) {
+        setActiveMode(CapacitanceInstrumentMode.ID, true);
+        redProbe = red;
+        blackProbe = black;
+        activeStrategy.refresh(this);
+        updateReading();
+        return ((CapacitanceInstrumentMode) activeStrategy).getLatest();
     }
 
     DiodeMeasurementResult measureDiodeForStrategy(InstrumentModeStrategy strategy,

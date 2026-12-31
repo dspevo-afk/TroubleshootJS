@@ -285,6 +285,9 @@ final class GeneratedDiagnosticObservationExecutor {
             sim.instrumentController.exitInstrumentModeIfActiveForDeveloperVerification();
             addTemperatureSample(step.id, step.red);
             break;
+        case CAPACITANCE:
+            addCapacitanceSample(step);
+            break;
         default:
             ProbeTarget red = boardProbe(step.red);
             ProbeTarget black = boardProbe(step.black);
@@ -328,6 +331,39 @@ final class GeneratedDiagnosticObservationExecutor {
             require(!Double.isNaN(celsius), "Diagnostic part has no temperature: " + padId);
             trace.recordMeterMode(TemperatureInstrumentMode.ID);
             samples.add(new GeneratedDiagnosticSample(sampleId, celsius, 5));
+        }
+
+        /**
+         * X08: one part's own capacitance, the way a player gets it: lift the lead on the
+         * first pad, measure from that lead to the second pad, and put the lead back.
+         */
+        private void addCapacitanceSample(GeneratedDiagnosticProgram.Step step) {
+            sim.instrumentController.exitInstrumentModeIfActiveForDeveloperVerification();
+            String componentId = instance.getBoard().getPad(step.red).getComponentId();
+            BoardModificationController modifications = sim.getBoardModificationController();
+            require(modifications.liftLead(componentId, step.red),
+                "Diagnostic could not lift a lead: " + step.id);
+            GeneratedRuntimeDeveloperSettlement.settle(sim, instance, "diagnostic-lift-" + step.id);
+            CapacitanceReading reading;
+            try {
+                ProbeTarget lead = new ComponentLeadProbeTarget(sim, instance, componentId,
+                    step.red, renderer);
+                reading = sim.instrumentController.setCapacitanceProbesForDeveloperVerification(
+                    lead, boardProbe(step.black));
+            } finally {
+                closeInstrumentMode();
+                require(modifications.reconnectLead(componentId, step.red),
+                    "Diagnostic could not reconnect a lead: " + step.id);
+                GeneratedRuntimeDeveloperSettlement.settle(sim, instance,
+                    "diagnostic-reconnect-" + step.id);
+            }
+            require(reading != null, "Diagnostic capacitance did not execute: " + step.id);
+            trace.recordMeterMode(CapacitanceInstrumentMode.ID);
+            // Microfarads, or a negative code for a reading that is not a number.
+            double value = reading.status == CapacitanceReading.Status.VALUE ?
+                reading.farads * 1e6 : -10 * (1 + reading.status.ordinal());
+            samples.add(new GeneratedDiagnosticSample(step.id, value,
+                Math.max(.5, Math.abs(value) * .1)));
         }
 
         private double measureDc(String redId, String blackId) {

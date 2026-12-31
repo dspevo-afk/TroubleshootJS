@@ -282,6 +282,43 @@ class ResistorIncorrectValueFaultEffect implements GeneratedFaultEffect {
     public CircuitElm getValueMutationTarget() { return resistor; }
 }
 
+/** X08: the value moves with the physical part, so replacing it is the repair. */
+class CapacitorValueFaultEffect implements GeneratedFaultEffect {
+    private final CapacitorElm capacitor;
+    private final double healthyFarads, faultFarads;
+    private boolean applied;
+
+    CapacitorValueFaultEffect(CapacitorElm capacitor, double healthyFarads, double faultFarads) {
+        if (capacitor == null || !(healthyFarads > 0) || !(faultFarads > 0) ||
+                !(faultFarads < healthyFarads))
+            throw new IllegalArgumentException("Invalid capacitor fault value");
+        this.capacitor = capacitor;
+        this.healthyFarads = healthyFarads;
+        this.faultFarads = faultFarads;
+    }
+
+    public void setApplied(boolean applied) {
+        if (this.applied == applied)
+            return;
+        capacitor.setCapacitance(applied ? faultFarads : healthyFarads);
+        this.applied = applied;
+    }
+
+    public boolean isApplied() { return applied; }
+
+    public CircuitMeasurementEndpoint getPublicTerminal(CircuitElm backingElement, int terminal) {
+        if (backingElement != capacitor || terminal < 0 || terminal > 1)
+            throw new IllegalArgumentException("Capacitor fault backing mismatch");
+        return new CircuitPostMeasurementEndpoint(capacitor, terminal);
+    }
+
+    public Vector<CircuitElm> getPrivateSimulationElements() {
+        return new Vector<CircuitElm>();
+    }
+
+    public CircuitElm getValueMutationTarget() { return capacitor; }
+}
+
 class SwitchParallelShortFaultEffect implements GeneratedFaultEffect {
     private final SwitchElm bypassSwitch;
 

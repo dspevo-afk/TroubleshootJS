@@ -71,5 +71,7 @@ enum GeneratedObservedBehavior {
     RELAY_LOAD_UNRELIABLE,
     /** X03: something across the supply is drawing it down. */
     SUPPLY_RAIL_LOADED,
-    ONE_LAMP_DARK
+    ONE_LAMP_DARK,
+    /** X08: a lamp meant to wait comes on too soon. */
+    LAMP_DELAY_TOO_SHORT
 }

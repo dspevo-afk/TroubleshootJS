@@ -699,6 +699,8 @@ final class PhysicalSpecificationDeveloperVerifier {
         $Suite -contains 'ThermalContractTest' -or
         $Suite -contains 'ServiceReturnContractTest' -or
         $Suite -contains 'JobReviewContractTest' -or
+        $Suite -contains 'CapacitanceContractTest' -or
+        $Suite -contains 'TimedLampContractTest' -or
         $Suite -contains 'ImportedCircuitContractTest' -or
         $Suite -contains 'ImportedChipContractTest' -or
         $Suite -contains 'ImportedRelayContractTest' -or
@@ -765,6 +767,8 @@ final class PhysicalSpecificationDeveloperVerifier {
         $Suite -contains 'ThermalContractTest' -or
         $Suite -contains 'ServiceReturnContractTest' -or
         $Suite -contains 'JobReviewContractTest' -or
+        $Suite -contains 'CapacitanceContractTest' -or
+        $Suite -contains 'TimedLampContractTest' -or
         $Suite -contains 'ImportedCircuitContractTest' -or
         $Suite -contains 'ImportedChipContractTest' -or
         $Suite -contains 'ImportedRelayContractTest' -or
@@ -1106,6 +1110,8 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
         @{ Name = 'ThermalContractTest'; Marker = 'thermal contracts ' },
         @{ Name = 'ServiceReturnContractTest'; Marker = 'service return contracts ' },
         @{ Name = 'JobReviewContractTest'; Marker = 'job review contracts ' },
+        @{ Name = 'CapacitanceContractTest'; Marker = 'capacitance contracts ' },
+        @{ Name = 'TimedLampContractTest'; Marker = 'timed lamp contracts ' },
         @{ Name = 'ImportedCircuitContractTest'; Marker = 'imported circuit contracts ' },
         @{ Name = 'ImportedChipContractTest'; Marker = 'imported chip contracts ' },
         @{ Name = 'ImportedRelayContractTest'; Marker = 'imported relay contracts ' },
@@ -1373,6 +1379,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
                 @{ Args = @('--family', 'SUPPLY_WARNING'); Families = @('SUPPLY_WARNING'); Budget = 180000 },
                 @{ Args = @('--family', 'WARM_RAIL'); Families = @('WARM_RAIL'); Budget = 180000 },
                 @{ Args = @('--family', 'TWIN_LAMP'); Families = @('TWIN_LAMP'); Budget = 180000 },
+                @{ Args = @('--family', 'TIMED_LAMP'); Families = @('TIMED_LAMP'); Budget = 180000 },
                 @{ Args = @('--family', 'BATTERY_CHECK'); Families = @('BATTERY_CHECK'); Budget = 180000 },
                 @{ Args = @('--family', 'SIGNAL_SELECTOR'); Families = @('SIGNAL_SELECTOR'); Budget = 180000 },
                 @{ Args = @('--family', 'FAN_CONTROLLER'); Families = @('FAN_CONTROLLER'); Budget = 180000 },
@@ -1410,7 +1417,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
                 for ($rowIndex = 0; $rowIndex -lt $matrixRows.Count; $rowIndex++) {
                     $fields = $matrixRows[$rowIndex] -split '\|'
                     $family = $group.Families[$rowIndex]
-                    $profile = if ($family -in @('PUSH_TOGGLE','PUSH_COUNTER','SIGNAL_AMP','WARM_RAIL','COMPOSED_CONTROLLED_INDICATOR','RB30_CONTROL','RB56_CONTROL')) { 'MEDIUM' } else { 'EASY' }
+                    $profile = if ($family -in @('PUSH_TOGGLE','PUSH_COUNTER','SIGNAL_AMP','WARM_RAIL','TIMED_LAMP','COMPOSED_CONTROLLED_INDICATOR','RB30_CONTROL','RB56_CONTROL')) { 'MEDIUM' } else { 'EASY' }
                     if ($fields.Count -ne 13 -or $fields[1] -ne $family -or $fields[2] -ne $profile -or
                             $fields[3] -ne '20' -or $fields[4] -ne '20' -or
                             [int]$fields[11] -gt 48 -or [int]$fields[11] -lt 20) {
@@ -1419,7 +1426,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
                 }
             }
             $outputs[$testClass] = [String]::Join([Environment]::NewLine, $physicalOutputs)
-            $coverage = 'PASS: physical matrix partition coverage families=34 accepted=680 exactReplays=680 smallChildBudgetMs=180000 levelMonitorChildBudgetMs=180000 doorInterlockChildBudgetMs=180000 pushToggleChildBudgetMs=180000 pushCounterChildBudgetMs=180000 segmentDisplayChildBudgetMs=180000 lampDriverChildBudgetMs=180000 e12BoardChildBudgetMs=180000 mediumChildBudgetMs=600000'
+            $coverage = 'PASS: physical matrix partition coverage families=35 accepted=700 exactReplays=700 smallChildBudgetMs=180000 levelMonitorChildBudgetMs=180000 doorInterlockChildBudgetMs=180000 pushToggleChildBudgetMs=180000 pushCounterChildBudgetMs=180000 segmentDisplayChildBudgetMs=180000 lampDriverChildBudgetMs=180000 e12BoardChildBudgetMs=180000 mediumChildBudgetMs=600000'
             Write-Host $coverage
             $receipts.Add($coverage)
             continue
@@ -1442,7 +1449,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
             $families = @($familyFrames[0].Groups[1].Value -split ',')
             $expectedFamilies = @('LED_INDICATOR', 'DIODE_PROTECTED_INDICATOR',
                 'PARALLEL_DUAL_INDICATOR', 'RC_DELAY', 'TIMER_555', 'LEVEL_MONITOR', 'DOOR_INTERLOCK', 'PUSH_TOGGLE', 'PUSH_COUNTER', 'SEGMENT_DISPLAY', 'LAMP_DRIVER', 'SUPPLY_WARNING', 'BATTERY_CHECK', 'SIGNAL_SELECTOR', 'MOTOR_DRIVER', 'MOTOR_REVERSING', 'ALARM_LATCH', 'SHIFT_LIGHT', 'JK_CONTROL', 'AC_LAMP', 'SIGNAL_AMP', 'FAN_CONTROLLER', 'NPN_LOW_SIDE_SWITCH',
-                'NMOS_LOW_SIDE_SWITCH', 'RELAY_OUTPUT', 'INTERMITTENT_RELAY', 'WARM_RAIL', 'TWIN_LAMP', 'SENSOR_CONTROL',
+                'NMOS_LOW_SIDE_SWITCH', 'RELAY_OUTPUT', 'INTERMITTENT_RELAY', 'WARM_RAIL', 'TWIN_LAMP', 'TIMED_LAMP', 'SENSOR_CONTROL',
                 'RB15_CONTROL', 'LED_INDICATOR_B', 'COMPOSED_CONTROLLED_INDICATOR',
                 'RB30_CONTROL', 'RB56_CONTROL')
             if ($families.Count -ne $expectedFamilies.Count -or

@@ -64,7 +64,7 @@ final class DifficultyAssessment {
         Vector<int[]> measurements = new Vector<int[]>();
         for (GeneratedDiagnosticProgram.Step step : program.getSteps()) {
             switch (step.kind) {
-            case DC_VOLTAGE: case AC_VOLTAGE: case RESISTANCE: case CONTINUITY: case TEMPERATURE:
+            case DC_VOLTAGE: case AC_VOLTAGE: case RESISTANCE: case CONTINUITY: case TEMPERATURE: case CAPACITANCE:
                 measurements.add(new int[] {sampleIndex(first, step.id)}); break;
             case DIODE:
                 measurements.add(new int[] {sampleIndex(first, step.id + "_VOLTAGE"), sampleIndex(first, step.id + "_CURRENT")}); break;

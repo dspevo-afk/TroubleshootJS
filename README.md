@@ -36,7 +36,7 @@ instrument, or a guide to working on real mains equipment.
 | Difficulty | Boards |
 | --- | --- |
 | EASY (27) | Indicator, protected indicator, dual indicator, twin lamp panel, timing, 555 timer, level warning, guard interlock, digit display, lamp driver, supply warning, battery check, signal selector, motor driver, relay reversing, alarm latch, shift light, JK control, AC lamp switch, fan controller, BJT output driver, MOSFET output driver, relay output, intermittent faults, sensor control, procedural control, indicator B |
-| MEDIUM (7) | Push-button light, button counter, signal preamp, shared rail, two-channel controller, multi-rail control (about 30 parts), isolated AC control (about 56 parts) |
+| MEDIUM (8) | Delayed lamp, push-button light, button counter, signal preamp, shared rail, two-channel controller, multi-rail control (about 30 parts), isolated AC control (about 56 parts) |
 
 HARD and PSYCHOTIC are listed but not available.
 
@@ -54,7 +54,7 @@ text and can also be saved partway through a repair. See the
 
 On the bench:
 
-- multimeter: DC and AC volts, DC milliamps in series, resistance, continuity, diode test, a logic probe and part surface temperature;
+- multimeter: DC and AC volts, DC milliamps in series, resistance, continuity, diode test, a logic probe, capacitance and part surface temperature;
 - two-channel oscilloscope;
 - signal generator: sine or square at 100 Hz or 1 kHz, clipped to any two points;
 - bench supplies with current limits;

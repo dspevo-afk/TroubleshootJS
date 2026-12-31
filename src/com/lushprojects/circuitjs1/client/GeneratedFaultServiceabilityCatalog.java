@@ -77,6 +77,7 @@ final class GeneratedFaultServiceabilityCatalog {
         case RELAY_CONTACT_INTERMITTENT:
         case DIODE_LEAK:
         case CAPACITOR_LEAK:
+        case CAPACITOR_INCORRECT_VALUE:
             return serviceable(GeneratedFaultLocus.componentInternal(componentId),
                 fault.getType() == GeneratedFaultType.TRANSISTOR_CE_OPEN ||
                 fault.getType() == GeneratedFaultType.TRANSISTOR_CE_SHORT ||

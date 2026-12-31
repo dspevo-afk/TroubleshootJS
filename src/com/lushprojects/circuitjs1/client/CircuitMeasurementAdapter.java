@@ -100,6 +100,26 @@ class CircuitMeasurementAdapter implements CircuitMeasurementBoundary {
         }
     }
 
+    public CapacitanceReading measureCapacitance(ProbeTarget redProbe, ProbeTarget blackProbe,
+            InstrumentMode mode) {
+        if (!isActiveMeasurementAllowed(redProbe, blackProbe, mode))
+            return null;
+        ActiveMeasurementSession session = new ActiveMeasurementSession(sim, redProbe, blackProbe);
+        try {
+            if (!session.hasValidTargets() ||
+                    !(session.getRedEndpoint() instanceof CircuitPostMeasurementEndpoint) ||
+                    !(session.getBlackEndpoint() instanceof CircuitPostMeasurementEndpoint))
+                return null;
+            CapacitanceReading reading = sim.measureCapacitance(
+                (CircuitPostMeasurementEndpoint) session.getRedEndpoint(),
+                (CircuitPostMeasurementEndpoint) session.getBlackEndpoint(), mode);
+            return session.hasValidTargets() && !sim.activeMeasurementOverlay &&
+                sim.stopMessage == null && sim.isGeneratedRuntimeSettled() ? reading : null;
+        } finally {
+            session.close();
+        }
+    }
+
     public DiodeMeasurementResult measureDiode(ProbeTarget redProbe, ProbeTarget blackProbe) {
         return measureDiode(redProbe, blackProbe, new InstrumentMode("DIODE"));
     }

@@ -262,6 +262,17 @@ final class GeneratedScenarioLibrary {
         return new GeneratedScenarioCatalog<GeneratedObservedBehavior>(candidates);
     }
 
+    static GeneratedScenarioCatalog<GeneratedObservedBehavior> timedLamp() {
+        SweptScenarioCompatibility compatibility = new SweptScenarioCompatibility();
+        Vector<GeneratedScenario<GeneratedObservedBehavior>> candidates =
+            new Vector<GeneratedScenario<GeneratedObservedBehavior>>();
+        candidates.add(new GeneratedScenario<GeneratedObservedBehavior>("DELAY_LAMP_EARLY",
+            "TOO_SOON",
+            "The lamp should wait about two seconds after power on. Now it comes on almost at once.",
+            GeneratedObservedBehavior.LAMP_DELAY_TOO_SHORT, compatibility, compatibility));
+        return new GeneratedScenarioCatalog<GeneratedObservedBehavior>(candidates);
+    }
+
     static GeneratedScenarioCatalog<GeneratedObservedBehavior> twinLamp() {
         SweptScenarioCompatibility compatibility = new SweptScenarioCompatibility();
         Vector<GeneratedScenario<GeneratedObservedBehavior>> candidates =

@@ -8,7 +8,7 @@ import java.util.Vector;
 final class PlayerFamilyCatalog {
     static final String EXECUTION_DECLARATION_VERSION = "PLAYER_FAMILY_EXECUTION@1";
     private static final String[] BUILT_IN_ROUTES = {
-        "led", "diode", "parallel", "rc", "timer", "level", "interlock", "toggle", "counter", "digit", "driver", "warning", "battery", "selector", "motor", "reversing", "alarm", "shift", "jk", "aclamp", "amp", "mcu", "npn", "nmos", "relay", "intermittent", "warm-rail", "twin-lamp",
+        "led", "diode", "parallel", "rc", "timer", "level", "interlock", "toggle", "counter", "digit", "driver", "warning", "battery", "selector", "motor", "reversing", "alarm", "shift", "jk", "aclamp", "amp", "mcu", "npn", "nmos", "relay", "intermittent", "warm-rail", "twin-lamp", "timed-lamp",
         "sensor-control", "control-board", "led-trace", "controlled-indicator"
     };
     private static final RegistrationBoundary CURRENT = currentRegistration();
@@ -141,7 +141,8 @@ final class PlayerFamilyCatalog {
                     QuickPlayFamilyRegistry.PUSH_TOGGLE.equals(id) ||
                     QuickPlayFamilyRegistry.PUSH_COUNTER.equals(id) ||
                     QuickPlayFamilyRegistry.SIGNAL_AMP.equals(id) ||
-                    QuickPlayFamilyRegistry.WARM_RAIL.equals(id) ?
+                    QuickPlayFamilyRegistry.WARM_RAIL.equals(id) ||
+                    QuickPlayFamilyRegistry.TIMED_LAMP.equals(id) ?
                     DifficultyProfile.MEDIUM : DifficultyProfile.EASY;
             GenerationExecutionPolicy policy = capability != null ? capability.executionPolicy() :
                 GenerationExecutionPolicy.SMALL_BOARD;
@@ -184,6 +185,7 @@ final class PlayerFamilyCatalog {
             if (QuickPlayFamilyRegistry.INTERMITTENT_RELAY.equals(id)) return "Intermittent fault board";
             if (QuickPlayFamilyRegistry.WARM_RAIL.equals(id)) return "Shared rail board";
             if (QuickPlayFamilyRegistry.TWIN_LAMP.equals(id)) return "Twin lamp panel";
+            if (QuickPlayFamilyRegistry.TIMED_LAMP.equals(id)) return "Delayed lamp board";
             if (QuickPlayFamilyRegistry.SENSOR_CONTROL.equals(id)) return "Sensor control board";
             if (Rb15Plan.FAMILY_ID.equals(id)) return "Procedural control board";
             if (ControlledIndicatorBlockContributions.FAMILY_ID.equals(id)) return "Two-channel controller";

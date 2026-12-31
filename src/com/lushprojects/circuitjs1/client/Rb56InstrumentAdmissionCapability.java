@@ -63,7 +63,7 @@ final class Rb56InstrumentAdmissionCapability implements ActiveInstrumentAdmissi
         if (mode == null) return false;
         String id = mode.getId();
         return RESISTANCE_MODE_ID.equals(id) || CONTINUITY_MODE_ID.equals(id) ||
-            DIODE_MODE_ID.equals(id);
+            DIODE_MODE_ID.equals(id) || CapacitanceInstrumentMode.ID.equals(id);
     }
 
     private boolean touchesInstalledConverterPad(CircuitPostMeasurementEndpoint endpoint) {

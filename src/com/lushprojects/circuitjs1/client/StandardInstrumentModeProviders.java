@@ -16,6 +16,7 @@ final class StandardInstrumentModeProviders {
             new ResistanceInstrumentMode("RESISTANCE", "OHM", 2, false),
             new ResistanceInstrumentMode("CONTINUITY", "CONT", 3, true),
             new DiodeTestInstrumentMode(),
-            new TemperatureInstrumentMode());
+            new TemperatureInstrumentMode(),
+            new CapacitanceInstrumentMode());
     }
 }

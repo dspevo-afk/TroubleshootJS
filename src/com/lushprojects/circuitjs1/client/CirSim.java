@@ -1213,6 +1213,8 @@ MouseOutHandler, MouseWheelHandler {
             startGeneration(GenerationRequest.leaf(QuickPlayFamilyRegistry.RELAY_OUTPUT, troubleshootFixtureSeed, false));
 	else if ("warm-rail".equals(troubleshootChallenge))
             startGeneration(GenerationRequest.leaf(QuickPlayFamilyRegistry.WARM_RAIL, troubleshootFixtureSeed, false));
+	else if ("timed-lamp".equals(troubleshootChallenge))
+            startGeneration(GenerationRequest.leaf(QuickPlayFamilyRegistry.TIMED_LAMP, troubleshootFixtureSeed, false));
 	else if ("twin-lamp".equals(troubleshootChallenge))
             startGeneration(GenerationRequest.leaf(QuickPlayFamilyRegistry.TWIN_LAMP, troubleshootFixtureSeed, false));
 	else if ("intermittent".equals(troubleshootChallenge))
@@ -6430,6 +6432,37 @@ MouseOutHandler, MouseWheelHandler {
 	});
 	lastDiodeMeasurementVoltage = result[0] == null ? Double.NaN : result[0].voltage;
 	lastDiodeMeasurementCurrent = result[0] == null ? Double.NaN : result[0].current;
+	return result[0];
+    }
+
+    /** X08: samples taken while the test source charges whatever is across the probes. */
+    private static final int CAPACITANCE_SAMPLES = 400;
+
+    CapacitanceReading measureCapacitance(final CircuitPostMeasurementEndpoint red,
+	    final CircuitPostMeasurementEndpoint black, InstrumentMode mode) {
+	if (red == null || black == null || !boardPowerController.isElectricallyUnpowered() ||
+		!getActiveMeasurementReadiness(red, black, mode).isReady() ||
+		!containsElement(red.getElement()) || !containsElement(black.getElement()))
+	    return null;
+	final CapacitanceMeasurementStimulus stimulus =
+	    new CapacitanceMeasurementStimulus(this, red, black);
+	final CapacitanceReading result[] = new CapacitanceReading[1];
+	// Not the settling acquisition: that would charge a small capacitor before the first sample.
+	TemporaryMeasurementTransaction.run(this, stimulus, new ActiveMeasurementResultReader() {
+	    public double readResult() {
+		double[] time = new double[CAPACITANCE_SAMPLES + 1];
+		double[] volts = new double[CAPACITANCE_SAMPLES + 1];
+		for (int k = 0; k <= CAPACITANCE_SAMPLES; k++) {
+		    if (k > 0) solverExecutor.advanceSteps(1);
+		    time[k] = t;
+		    volts[k] = red.getElement().getPostVoltage(red.getPostIndex()) -
+			black.getElement().getPostVoltage(black.getPostIndex());
+		}
+		result[0] = CapacitanceReading.fit(time, volts, stimulus.getTestVolts(),
+		    CapacitanceMeasurementStimulus.INTERNAL_RESISTANCE);
+		return result[0].farads;
+	    }
+	}, false);
 	return result[0];
     }
 

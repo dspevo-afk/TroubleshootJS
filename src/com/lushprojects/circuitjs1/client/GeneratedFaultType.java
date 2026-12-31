@@ -35,5 +35,7 @@ enum GeneratedFaultType {
     /** X03: a diode that leaks across itself; it drops some volts and runs warm. */
     DIODE_LEAK,
     /** X03: the same leak inside a capacitor. */
-    CAPACITOR_LEAK
+    CAPACITOR_LEAK,
+    /** X08: a dried-out capacitor that has lost most of its value. */
+    CAPACITOR_INCORRECT_VALUE
 }

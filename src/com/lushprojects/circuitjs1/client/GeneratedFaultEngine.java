@@ -106,6 +106,14 @@ class GeneratedFaultEngine {
             new ResistiveShortFaultEffect(bridge, ohms));
     }
 
+    /** X08: a capacitor that keeps only a fraction of its rated value. */
+    static GeneratedFaultCandidate capacitorValue(String id, String familyId, long seed,
+            String componentId, CapacitorElm capacitor, double healthyFarads, double faultFarads) {
+        return candidate(new GeneratedFault(id, GeneratedFaultType.CAPACITOR_INCORRECT_VALUE,
+            componentId, familyId, seed),
+            new CapacitorValueFaultEffect(capacitor, healthyFarads, faultFarads));
+    }
+
     static GeneratedFaultCandidate transistorCollectorOpen(String id, String familyId,
             long seed, String componentId, SwitchElm switchElement) {
         return candidate(new GeneratedFault(id, GeneratedFaultType.TRANSISTOR_CE_OPEN,
