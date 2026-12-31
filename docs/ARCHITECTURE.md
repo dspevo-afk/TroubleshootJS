@@ -8862,3 +8862,10 @@ ordinary customer retest. The outcome is one `HANDBACK` session-history operatio
 supplies the return complaint; a reset ends the visit. A `CascadeFaultEffect` gives the
 `TWIN_LAMP` family a casualty and its cause: the challenge fault is the open feed resistor,
 and the leak that burned it stays on its own capacitor until that capacitor is replaced.
+
+## Job review
+
+X07 scoring is owned by `JobReview`, a read-only observer of the physical parts, the part
+stress records and the session history. `PlayerSessionController` adds it to the snapshot
+only on the results screen; nothing is stored, and no challenge state depends on it. A part
+that owns the board's generated fault is never counted as a good part.

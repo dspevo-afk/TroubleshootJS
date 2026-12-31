@@ -29,7 +29,7 @@ customer retest. Sessions can be saved and restored.
 
 ## Milestone status
 
-66 complete · 1 in progress · 1 parked · 5 unstarted.
+67 complete · 1 in progress · 1 parked · 4 unstarted.
 
 | Lane | Complete | In progress / parked | Unstarted |
 |---|---|---|---|
@@ -43,7 +43,7 @@ customer retest. Sessions can be saved and restored.
 | Releases | REL-A, REL-B | | REL-1 |
 | Microcontroller | MCU-1, MCU-2 | | |
 | Circuit import | IMPORT-1 – IMPORT-5 | | |
-| Advanced (X) | X01, X02, X03, X04 | X09 (in progress) | X05–X08 |
+| Advanced (X) | X01, X02, X03, X04, X07 | X09 (in progress) | X05, X06, X08 |
 
 "Complete" means accepted within the scope written on the milestone card. Those
 scopes are bounded: fixed seed corpora, the reference PC, and EASY/MEDIUM only.
@@ -123,6 +123,7 @@ Suggested order. Each needs its own authorization.
    X03 reads part temperature and has one board that needs it
    ([record](task-evidence/X03/README.md)). X04 lets a passed job be handed back; one
    board can come back after a repair that passed ([record](task-evidence/X04/README.md)).
+   X07 adds an optional score to a passed job ([record](task-evidence/X07/README.md)).
    Import takes passive DC circuits
    ([IMPORT-1](task-evidence/IMPORT-1/README.md)), diodes, NPN transistors and
    capacitors ([IMPORT-2](task-evidence/IMPORT-2/README.md)) and NAND gates or comparators

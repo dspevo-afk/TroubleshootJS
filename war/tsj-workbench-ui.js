@@ -770,6 +770,15 @@
     append(result, 'p', 'The live board passed the customer’s functional checks.');
     append(result, 'p', 'You can keep using this board. Later changes do not alter the recorded retest result.');
     append(result, 'p', snapshot.message);
+    if (snapshot.review) {
+      var review = append(result, 'details', undefined, 'tsj-product-about');
+      append(review, 'summary', 'Job review (optional)');
+      append(review, 'p', 'Score ' + snapshot.review.score + ' of 100');
+      var deductions = append(review, 'ul');
+      snapshot.review.lines.forEach(function (line) { append(deductions, 'li', line); });
+      append(review, 'p', 'Measuring, lifting leads, copper repairs, retests and time cost nothing.',
+        'tsj-product-hint');
+    }
     var actions = append(parent, 'div', undefined, 'tsj-product-actions');
     if (privateSession()) actionButton(actions, 'Close session', 'end-qualification').classList.add('tsj-product-primary');
     else {

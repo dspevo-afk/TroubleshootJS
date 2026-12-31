@@ -1,16 +1,15 @@
 # Task report — current checkpoint
 
 **Date:** 2026-12-31 · **Branch:** `master` · **Task:** the rest of the roadmap in order.
-Now: X04, customer returns.
+Now: X07, optional job review.
 The previous checkpoint is in
-[archive/2026-12-31-x03-checkpoint.md](archive/2026-12-31-x03-checkpoint.md).
+[archive/2026-12-31-x04-checkpoint.md](archive/2026-12-31-x04-checkpoint.md).
 
 ## Outcome
 
-A passed job can be handed back to the customer. The existing damage model is run forward and
-the same board comes back only if a part fails. One new EASY board, the twin lamp panel, has
-a repair that passes the retest and then fails; see the [X04 record](task-evidence/X04/README.md).
-Full gate: PASS, 249 Java suites, on the third run.
+The results screen of a passed job has a collapsed, optional job review with a score out of
+100; see the [X07 record](task-evidence/X07/README.md).
+Full gate: PASS, 250 Java suites and the independent checks.
 
 ## Known weak spot
 
@@ -25,6 +24,6 @@ two full runs on a busy PC (X03 and X04).
 
 ## Next action
 
-X07, a small optional score after the job. X05 and REL-1 need real technicians and X06
-(two faults) is skipped, as its card allows. The owner saved X09's clean-PC and
+X08, capacitance measurement, only if a board needs it. X05 and REL-1 need real technicians
+and X06 (two faults) is skipped, as its card allows. The owner saved X09's clean-PC and
 screen-reader trials for last.

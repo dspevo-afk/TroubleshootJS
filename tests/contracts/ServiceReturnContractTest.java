@@ -147,11 +147,11 @@ public final class ServiceReturnContractTest {
         } catch (IllegalArgumentException expected) { check(true, "refused"); }
     }
 
-    private static String catalog(GeneratedBoardInstance owner, String id) {
+    static String catalog(GeneratedBoardInstance owner, String id) {
         return owner.getDiagnosticProvider().getCorrectCatalogId(owner, id);
     }
 
-    private static Board open(BoardSim sim, GeneratedBoardInstance owner) {
+    static Board open(BoardSim sim, GeneratedBoardInstance owner) {
         sim.generatedBoardInstance = owner;
         sim.elmList = new Vector<CircuitElm>(owner.getSimulationElements());
         sim.t = 0;
@@ -168,7 +168,7 @@ public final class ServiceReturnContractTest {
         return board;
     }
 
-    private static final class Board {
+    static final class Board {
         final BoardSim sim;
         final GeneratedBoardInstance owner;
         final BoardModificationController modifications;
@@ -305,7 +305,7 @@ public final class ServiceReturnContractTest {
         if (!condition) throw new AssertionError(description);
     }
 
-    private static final class BoardSim extends CirSim {
+    static final class BoardSim extends CirSim {
         BoardSim() {
             gridSize = 16; gridMask = ~15; gridRound = 7; elmList = new Vector<CircuitElm>();
             adjustables = new Vector<Adjustable>(); undoStack = new Vector<String>(); redoStack = new Vector<String>();

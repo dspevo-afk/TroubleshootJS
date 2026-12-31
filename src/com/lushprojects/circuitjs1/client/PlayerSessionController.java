@@ -607,6 +607,15 @@ final class PlayerSessionController {
 
     void refresh() { if (released) return; finishRetest(false); if (bridgeReady) notifyView(bridge); }
 
+    private static JSONObject reviewJson(JobReview review) {
+        JSONObject out = new JSONObject();
+        out.put("score", new JSONNumber(review.score()));
+        JSONArray lines = new JSONArray();
+        for (String line : review.lines()) lines.set(lines.size(), new JSONString(line));
+        out.put("lines", lines);
+        return out;
+    }
+
     String snapshot(boolean includeCatalog) {
         JSONObject out = new JSONObject();
         out.put("token", new JSONNumber(session.token()));
@@ -658,6 +667,8 @@ final class PlayerSessionController {
             out.put("returnVisit", JSONBoolean.getInstance(visits.returnComplaint() != null));
             out.put("heldInService", JSONBoolean.getInstance(visits.heldInService()));
             out.put("isolated", JSONBoolean.getInstance(sim.getBoardPowerController().isElectricallyUnpowered()));
+            if (session.screen() == PlayerSession.Screen.RESULTS && !session.isQualification())
+                out.put("review", reviewJson(JobReview.of(sim.getGeneratedBoardInstance())));
             if (includeCatalog) {
             JSONArray catalogs = new JSONArray();
             for (PlayerShopCatalog.Category category : new PlayerShopCatalog(sim.getGeneratedBoardInstance()).categories()) {

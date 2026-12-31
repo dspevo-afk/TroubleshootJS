@@ -61,6 +61,7 @@ On the bench:
 - lift a lead, remove a part, buy a replacement and install it;
 - jumper wires and trace cuts, viewed from either side of the board;
 - after a passed job, hand the board back: if the repair leaves something failing, it returns;
+- open an optional job review that scores wasted and damaged parts, not measurements or time;
 - save and load sessions, replay codes, and a problem report that does not give
   the fault away.
 

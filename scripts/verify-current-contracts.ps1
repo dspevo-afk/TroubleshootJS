@@ -698,6 +698,7 @@ final class PhysicalSpecificationDeveloperVerifier {
         $Suite -contains 'PartStressContractTest' -or
         $Suite -contains 'ThermalContractTest' -or
         $Suite -contains 'ServiceReturnContractTest' -or
+        $Suite -contains 'JobReviewContractTest' -or
         $Suite -contains 'ImportedCircuitContractTest' -or
         $Suite -contains 'ImportedChipContractTest' -or
         $Suite -contains 'ImportedRelayContractTest' -or
@@ -763,6 +764,7 @@ final class PhysicalSpecificationDeveloperVerifier {
         $Suite -contains 'PartStressContractTest' -or
         $Suite -contains 'ThermalContractTest' -or
         $Suite -contains 'ServiceReturnContractTest' -or
+        $Suite -contains 'JobReviewContractTest' -or
         $Suite -contains 'ImportedCircuitContractTest' -or
         $Suite -contains 'ImportedChipContractTest' -or
         $Suite -contains 'ImportedRelayContractTest' -or
@@ -1103,6 +1105,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
         @{ Name = 'PartStressContractTest'; Marker = 'part stress contracts ' },
         @{ Name = 'ThermalContractTest'; Marker = 'thermal contracts ' },
         @{ Name = 'ServiceReturnContractTest'; Marker = 'service return contracts ' },
+        @{ Name = 'JobReviewContractTest'; Marker = 'job review contracts ' },
         @{ Name = 'ImportedCircuitContractTest'; Marker = 'imported circuit contracts ' },
         @{ Name = 'ImportedChipContractTest'; Marker = 'imported chip contracts ' },
         @{ Name = 'ImportedRelayContractTest'; Marker = 'imported relay contracts ' },
