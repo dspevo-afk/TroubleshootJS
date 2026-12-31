@@ -163,6 +163,10 @@ final class PlayerSessionController {
                         (request.candidateSearch ? "" : " Replay: " + request.replay()) :
                         saved != null ?
                         "This session file could not be restored. The current board is unchanged." :
+                        isImported(request) && job.getFailure() != null &&
+                        String.valueOf(job.getFailure().getMessage()).indexOf("work budget") >= 0 ?
+                        "This circuit has too much to check for one board. Use fewer parts or switches. " +
+                        "The previous board is retained." :
                         isImported(request) ?
                         "A board could not be laid out for this circuit on one copper side. " +
                         "The previous board is retained." :

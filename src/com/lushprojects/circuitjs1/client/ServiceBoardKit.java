@@ -389,6 +389,12 @@ final class ServiceBoardKit {
      */
     static TroubleshootBoard board(String family, String title, String[] nets, Object[][] parts,
             String[] pads) {
+        return board(family, title, nets, parts, pads, null);
+    }
+
+    /** As above, with the placement group of any part that should not take the usual one. */
+    static TroubleshootBoard board(String family, String title, String[] nets, Object[][] parts,
+            String[] pads, java.util.Map<String, String> groups) {
         TroubleshootBoard board = new TroubleshootBoard(family);
         board.setSilkscreenTitle(title);
         for (String net : nets) board.addNet(new BoardNet(net));
@@ -415,6 +421,7 @@ final class ServiceBoardKit {
                 id.startsWith("K") ? "Relays" : id.startsWith("D") ? "Diodes" :
                 "NPN".equals(board.getComponent(id).getType()) ? "Transistors" :
                 id.startsWith("Q") ? "Switches" : "Passives";
+            if (groups != null && groups.containsKey(id)) group = groups.get(id);
             placed.add(new PcbPlacementConstraints.Part(id, group.toLowerCase(), group, "board",
                 connector ? PcbPlacementConstraints.Anchor.EDGE : PcbPlacementConstraints.Anchor.NONE, 20));
         }

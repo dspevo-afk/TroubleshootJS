@@ -42,9 +42,10 @@ HARD and PSYCHOTIC are listed but not available.
 
 **Your own circuit:** the main menu's **Import a circuit** takes CircuitJS
 "Export As Text" made of one DC source, resistors, default LEDs, silicon diodes,
-NPN transistors, capacitors, up to two switches and wires. You say what should be
-on in each switch position (or come on after a moment), and the game turns it into
-a board with one failed part. Imported boards cannot be saved yet.
+NPN transistors, capacitors, up to two NAND gates or two comparators, up to two
+switches and wires. You say what should be on in each switch position (or come on
+after a moment), and the game turns it into a board with one failed part. A chip is
+powered from your source. Imported boards cannot be saved yet.
 
 On the bench:
 

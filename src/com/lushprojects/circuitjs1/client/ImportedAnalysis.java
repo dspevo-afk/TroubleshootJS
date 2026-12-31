@@ -36,8 +36,10 @@ final class ImportedAnalysis {
     static final class Failure {
         final String componentId;
         final boolean shorted;
-        Failure(String componentId, boolean shorted) {
-            this.componentId = componentId; this.shorted = shorted;
+        /** Which half of a chip, or -1 for any other part. */
+        final int unit;
+        Failure(String componentId, boolean shorted, int unit) {
+            this.componentId = componentId; this.shorted = shorted; this.unit = unit;
         }
     }
 
@@ -122,10 +124,12 @@ final class ImportedAnalysis {
         ImportedDesign design = bench.design;
         Vector<ImportedCircuit.Element> outputs = design.outputs();
         ImportedAnalysis result = new ImportedAnalysis(design);
+        ChipCheck chip = design.hasChip() ? new ChipCheck(sim, bench) : null;
         for (int state = 0; state < design.stateCount(); state++) {
             String when = design.switches.isEmpty() ? "" : "With " + design.stateLabel(state) + ", ";
             result.healthy[state] = solve(sim, bench, state);
             checkRatings(bench, when);
+            if (chip != null) chip.require(when);
             if (design.timed()) {
                 sim.solverExecutor.advanceFor(STILL_SECONDS);
                 double[] later = read(bench);
@@ -156,27 +160,31 @@ final class ImportedAnalysis {
                         expected.words + ", but in this circuit it is " +
                         result.behavior(output, early, late));
             }
+        if (chip != null) requireNoHistory(sim, bench, result);
         for (ImportedCircuit.Element part : design.resistors)
-            result.tryFault(sim, bench, part.id, false,
+            result.tryFault(sim, bench, chip, part.id, false,
                 new SwitchOpenFaultEffect(bench.resistors.get(part.id).openSwitch));
         for (ImportedCircuit.Element part : design.leds)
-            result.tryFault(sim, bench, part.id, false,
+            result.tryFault(sim, bench, chip, part.id, false,
                 new LedOpenFaultEffect(bench.lamps.get(part.id).isolation));
         for (ImportedCircuit.Element part : design.diodes) {
-            result.tryFault(sim, bench, part.id, false,
+            result.tryFault(sim, bench, chip, part.id, false,
                 new SwitchOpenFaultEffect(bench.diodes.get(part.id).openSwitch));
-            result.tryFault(sim, bench, part.id, true,
+            result.tryFault(sim, bench, chip, part.id, true,
                 new ResistiveShortFaultEffect(bench.bridges.get(part.id)));
         }
         for (ImportedCircuit.Element part : design.transistors)
-            result.tryFault(sim, bench, part.id, false, new TransistorCollectorOpenFaultEffect(
+            result.tryFault(sim, bench, chip, part.id, false, new TransistorCollectorOpenFaultEffect(
                 bench.transistors.get(part.id).collectorSwitch));
         for (ImportedCircuit.Element part : design.capacitors) {
-            result.tryFault(sim, bench, part.id, false, new CapacitorPositiveLeadOpenFaultEffect(
+            result.tryFault(sim, bench, chip, part.id, false, new CapacitorPositiveLeadOpenFaultEffect(
                 bench.capacitors.get(part.id).openSwitch));
-            result.tryFault(sim, bench, part.id, true,
+            result.tryFault(sim, bench, chip, part.id, true,
                 new ResistiveShortFaultEffect(bench.bridges.get(part.id)));
         }
+        for (int unit = 0; unit < design.chipUnits().size(); unit++)
+            result.tryFault(sim, bench, chip, "U1", false, unit,
+                new ChipOutputOpenFaultEffect(bench.chip, unit));
         if (result.faults.isEmpty())
             throw new IllegalArgumentException("No single failed part would change what this circuit does");
         return result;
@@ -217,20 +225,46 @@ final class ImportedAnalysis {
         return result;
     }
 
-    private void tryFault(PrivateSim sim, ImportedBench bench, String id, boolean shorted,
-            GeneratedFaultEffect effect) {
+    /**
+     * A chip with feedback can stay where it was last put. The expected behaviour is declared per
+     * switch position, so every position must read the same whichever one came before it.
+     */
+    private static void requireNoHistory(PrivateSim sim, ImportedBench bench, ImportedAnalysis result) {
+        ImportedDesign design = result.design;
+        for (int before = 0; before < design.stateCount(); before++)
+            for (int state = 0; state < design.stateCount(); state++) {
+                if (before == state) continue;
+                solve(sim, bench, before);
+                double[][] values = solve(sim, bench, state);
+                for (int output = 0; output < values[0].length; output++)
+                    if (!result.matches(state, output, values[0][output], values[1][output]))
+                        throw new IllegalArgumentException("What the chip does with " +
+                            design.stateLabel(state) + " depends on what happened before it; " +
+                            "feedback that remembers is not supported yet");
+            }
+    }
+
+    private void tryFault(PrivateSim sim, ImportedBench bench, ChipCheck chip, String id,
+            boolean shorted, GeneratedFaultEffect effect) {
+        tryFault(sim, bench, chip, id, shorted, -1, effect);
+    }
+
+    private void tryFault(PrivateSim sim, ImportedBench bench, ChipCheck chip, String id,
+            boolean shorted, int unit, GeneratedFaultEffect effect) {
         effect.setApplied(true);
         Vector<Complaint> seen = new Vector<Complaint>();
         boolean workable = true;
         try {
             for (int state = 0; state < design.stateCount() && workable; state++) {
                 double[][] values = solve(sim, bench, state);
+                // A real chip could do anything with a floating or in-between input.
+                if (chip != null && chip.problem() != null) workable = false;
                 for (int output = 0; output < values[0].length; output++)
                     if (!matches(state, output, values[0][output], values[1][output]))
                         seen.add(new Complaint(output, state,
                             wrong(state, output, values[0][output], values[1][output])));
                 // A broken-off capacitor holds nothing the meter can reach.
-                if (design.timed()) workable = charged(sim, bench, shorted ? null : id) == null;
+                if (design.timed() && workable) workable = charged(sim, bench, shorted ? null : id) == null;
             }
         } catch (IllegalArgumentException unsolvable) {
             workable = false;
@@ -238,9 +272,9 @@ final class ImportedAnalysis {
             effect.setApplied(false);
         }
         if (workable && !seen.isEmpty()) {
-            faults.add(new Failure(id, shorted));
+            faults.add(new Failure(id, shorted, unit));
             for (Complaint complaint : seen) remember(complaint);
-        } else harmless.add(new Failure(id, shorted));
+        } else harmless.add(new Failure(id, shorted, unit));
     }
 
     private void remember(Complaint next) {
@@ -274,6 +308,110 @@ final class ImportedAnalysis {
         if (sim.stopMessage != null)
             throw new IllegalArgumentException("The simulator cannot solve this circuit");
         return result;
+    }
+
+    /**
+     * Whether the solved circuit is one the real chip could be trusted in. CircuitJS's gates and
+     * comparators forgive things the parts do not, and draw no supply current.
+     */
+    private static final class ChipCheck {
+        /** A test pull far weaker than any resistor that is meant to hold an input. */
+        private static final double PULL_OHMS = 1e8, OPEN_OHMS = 1e14;
+        private static final double MAX_OUTPUT_AMPS = .02, MIN_DIFFERENCE_VOLTS = .05,
+            HEADROOM_VOLTS = 1.5;
+
+        private final PrivateSim sim;
+        private final ImportedBench bench;
+        /** For each signal net on a chip input: a pull up and a pull down, open until tested. */
+        private final Vector<String> nets = new Vector<String>();
+        private final Vector<ResistorElm[]> pulls = new Vector<ResistorElm[]>();
+
+        ChipCheck(PrivateSim sim, ImportedBench bench) {
+            this.sim = sim;
+            this.bench = bench;
+            for (ImportedCircuit.Element unit : bench.design.chipUnits())
+                for (int post = 0; post < 2; post++) {
+                    String net = bench.design.net(unit, post);
+                    if (net.equals("VCC") || net.equals("GND") || nets.contains(net)) continue;
+                    nets.add(net);
+                    Point from = bench.anchor(net);
+                    ResistorElm[] pair = new ResistorElm[2];
+                    for (int side = 0; side < 2; side++) {
+                        Point to = bench.anchor(side == 0 ? "VCC" : "GND");
+                        pair[side] = new ResistorElm(from.x, from.y);
+                        pair[side].drag(to.x, to.y);
+                        pair[side].setResistance(OPEN_OHMS);
+                        sim.elmList.add(pair[side]);
+                    }
+                    pulls.add(pair);
+                }
+        }
+
+        void require(String when) {
+            String problem = problem();
+            if (problem != null) throw new IllegalArgumentException(when + problem);
+        }
+
+        /** What is wrong with the chip as the circuit now stands, or null. */
+        String problem() {
+            ImportedDesign design = bench.design;
+            double supply = design.volts;
+            PoweredDualChipElm chip = bench.chip;
+            double[] outputs = outputVolts();
+            sim.solverExecutor.advanceSteps(7);
+            double[] later = outputVolts();
+            for (int unit = 0; unit < design.chipUnits().size(); unit++) {
+                ImportedCircuit.Element element = design.chipUnits().get(unit);
+                if (Math.abs(outputs[unit] - later[unit]) > .05 * supply)
+                    return element.id + " keeps switching; oscillators and latches are not supported yet";
+                double first = bench.netVolts(design.net(element, 0)),
+                    second = bench.netVolts(design.net(element, 1));
+                if (chip.getKind() == PoweredDualChipElm.Kind.HC2G00_NAND) {
+                    for (double input : new double[] { first, second })
+                        if (input > .28 * supply && input < .72 * supply)
+                            return element.id + " has an input that is neither high nor low";
+                } else {
+                    if (Math.abs(first - second) < MIN_DIFFERENCE_VOLTS)
+                        return element.id + " compares two voltages that are nearly equal";
+                    if (Math.min(first, second) > supply - HEADROOM_VOLTS)
+                        return element.id + " has both inputs too close to the supply for the " +
+                            "comparator chip to read them";
+                }
+                if (Math.abs(chip.getCurrentIntoNode(chip.getKind().outputPin(unit))) > MAX_OUTPUT_AMPS)
+                    return element.id + " would have to drive more than 20 mA";
+            }
+            String floating = floating();
+            return floating == null ? null : floating +
+                " has an input that nothing holds high or low; add a resistor to ground or the supply";
+        }
+
+        private double[] outputVolts() {
+            double[] result = new double[bench.design.chipUnits().size()];
+            for (int unit = 0; unit < result.length; unit++)
+                result[unit] = bench.netVolts(bench.design.net(bench.design.chipUnits().get(unit), 2));
+            return result;
+        }
+
+        /** The first unit with an input that follows a very weak pull, or null. */
+        private String floating() {
+            for (int i = 0; i < nets.size(); i++) {
+                double[] read = new double[2];
+                for (int side = 0; side < 2; side++) {
+                    pulls.get(i)[side].setResistance(PULL_OHMS);
+                    ImportedBench.analyze(sim);
+                    sim.solverExecutor.advanceSteps(3);
+                    read[side] = bench.netVolts(nets.get(i));
+                    pulls.get(i)[side].setResistance(OPEN_OHMS);
+                }
+                ImportedBench.analyze(sim);
+                sim.solverExecutor.advanceSteps(3);
+                if (Math.abs(read[0] - read[1]) > .25 * bench.design.volts)
+                    for (ImportedCircuit.Element unit : bench.design.chipUnits())
+                        for (int post = 0; post < 2; post++)
+                            if (bench.design.net(unit, post).equals(nets.get(i))) return unit.id;
+            }
+            return null;
+        }
     }
 
     /** A simulator with no window: it solves the bench and nothing else. */

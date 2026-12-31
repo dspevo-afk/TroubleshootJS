@@ -695,6 +695,7 @@ final class PhysicalSpecificationDeveloperVerifier {
         $Suite -contains 'E14MotorDriveContractTest' -or
         $Suite -contains 'McuFanControllerContractTest' -or
         $Suite -contains 'ImportedCircuitContractTest' -or
+        $Suite -contains 'ImportedChipContractTest' -or
         $Suite -contains 'E13AcLampContractTest' -or
         $Suite -contains 'U11SignalGeneratorContractTest' -or
         $Suite -contains 'U11PreampContractTest' -or
@@ -751,6 +752,7 @@ final class PhysicalSpecificationDeveloperVerifier {
         $Suite -contains 'E14MotorDriveContractTest' -or
         $Suite -contains 'McuFanControllerContractTest' -or
         $Suite -contains 'ImportedCircuitContractTest' -or
+        $Suite -contains 'ImportedChipContractTest' -or
         $Suite -contains 'E13AcLampContractTest' -or
         $Suite -contains 'U11SignalGeneratorContractTest' -or
         $Suite -contains 'U11PreampContractTest' -or
@@ -1082,6 +1084,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
         @{ Name = 'E14MotorDriveContractTest'; Marker = 'E14 motor drive contracts ' },
         @{ Name = 'McuFanControllerContractTest'; Marker = 'MCU fan controller contracts ' },
         @{ Name = 'ImportedCircuitContractTest'; Marker = 'imported circuit contracts ' },
+        @{ Name = 'ImportedChipContractTest'; Marker = 'imported chip contracts ' },
         @{ Name = 'E13AcLampContractTest'; Marker = 'E13 AC lamp contracts ' },
         @{ Name = 'U11SignalGeneratorContractTest'; Marker = 'U11 signal generator contracts ' },
         @{ Name = 'U11PreampContractTest'; Marker = 'U11 preamp board contracts ' },

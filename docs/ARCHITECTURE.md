@@ -8785,3 +8785,13 @@ the design as the one family `IMPORTED_CIRCUIT` through the staged-family seam, 
 faults, diagnostic proof, repair and retest are the native owners;
 `ImportedBoardGenerator` builds the board on `ServiceBoardKit`. No difficulty is promised
 for an import, and it has no replay code or session file.
+
+CircuitJS draws NAND gates and comparators without supply pins and as ideal sources. An import
+maps up to two of one kind onto one real package (74HC2G00 or LM393, `PoweredDualChipElm`)
+fed from the board's source, with an unused half tied off. Because the drawing is more
+forgiving than the part, `ImportedAnalysis` refuses an input that floats (a very weak test
+pull moves it) or sits between levels, comparator inputs that are nearly equal or too close to
+the supply, more than 20 mA from an output, an output that keeps switching, and behavior that
+depends on the previous switch position. A fault that causes any of these is not admitted.
+A chip board groups the parts that feed the chip so it routes on one face. The diagnostic
+proof reads each net once, which keeps several switch positions inside the generation budget.

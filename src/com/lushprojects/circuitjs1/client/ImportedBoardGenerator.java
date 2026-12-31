@@ -1,5 +1,6 @@
 package com.lushprojects.circuitjs1.client;
 
+import java.util.HashMap;
 import java.util.Vector;
 
 /**
@@ -19,8 +20,10 @@ final class ImportedBoardGenerator {
         design = analysis.design;
     }
 
-    static String faultId(String componentId, boolean shorted) {
-        return "IMPORT_" + componentId + (shorted ? "_SHORT" : "_OPEN");
+    /** A chip's two halves fail separately, so a chip fault also names its half. */
+    static String faultId(String componentId, boolean shorted, int unit) {
+        return "IMPORT_" + componentId + (unit < 0 ? "" : "_UNIT" + (unit + 1)) +
+            (shorted ? "_SHORT" : "_OPEN");
     }
 
     GeneratedBoardInstance generate(long seed) { return generate(seed, null); }
@@ -45,6 +48,7 @@ final class ImportedBoardGenerator {
             components.bindComponent(part.id, bench.transistors.get(part.id).element);
         for (ImportedCircuit.Element part : design.capacitors)
             components.bindComponent(part.id, bench.capacitors.get(part.id).element);
+        if (design.hasChip()) components.bindComponent("U1", bench.chip);
 
         Vector<GeneratedFaultCandidate> faults = new Vector<GeneratedFaultCandidate>();
         for (ImportedAnalysis.Failure failure : analysis.faults)
@@ -87,6 +91,9 @@ final class ImportedBoardGenerator {
                 bindings.bindPad(part.id + "." + pins.get(post), netEndpoint(bench, design.net(part, post)));
         }
 
+        for (int i = 0; design.hasChip() && i < bench.chip.getPostCount(); i++)
+            bindings.bindPad("U1." + chipPin(i), ServiceBoardKit.post(bench.chipCopper[i], 1));
+
         PhysicalBoardRuntime runtime = new PhysicalBoardRuntime(board);
         PhysicalBoardSlot inputSlot = runtime.createSlot("J1");
         Vector<PhysicalBoardSlot> connectorSlots = new Vector<PhysicalBoardSlot>();
@@ -114,6 +121,9 @@ final class ImportedBoardGenerator {
         for (ImportedCircuit.Element part : design.capacitors)
             kit.install(runtime, specs, connections, bindings, bench.capacitors.get(part.id),
                 part.id.equals(fault.getTargetComponentId()) ? faultBinding : null);
+        if (design.hasChip())
+            installChip(runtime, specs, connections, bindings, bench,
+                "U1".equals(fault.getTargetComponentId()) ? faultBinding : null);
         inputSlot.install(ServiceBoardKit.connector("J1", specs, bindings, kit.vinInput));
         for (int i = 0; i < offBoard.size(); i++)
             connectorSlots.get(i).install(ServiceBoardKit.connector(design.connector(offBoard.get(i)),
@@ -148,9 +158,31 @@ final class ImportedBoardGenerator {
 
     private static final String[] LEGS = { "B", "C", "E" };
 
+    private String chipPin(int pin) {
+        return design.chipSpecification().physicalPackage().getTerminalIds().get(pin);
+    }
+
+    /** The chip is one package that owns any fault inside it. */
+    private void installChip(PhysicalBoardRuntime runtime, BoardPhysicalSpecifications specs,
+            GeneratedComponentConnectionBindings connections, BoardSimulationBindings bindings,
+            ImportedBench bench, GeneratedFaultBinding fault) {
+        PoweredChipSpecification spec = design.chipSpecification();
+        for (int i = 0; i < bench.chip.getPostCount(); i++)
+            connections.bind("U1", "U1." + chipPin(i), bindings.getEndpoint("U1." + chipPin(i)),
+                ServiceBoardKit.post(bench.chip, i), bench.chipLeads[i]);
+        Vector<CircuitElm> backing = new Vector<CircuitElm>();
+        backing.add(bench.chip);
+        runtime.createSlot("U1").install(new PhysicalServicePart("U1_ORIGINAL", spec,
+            specs.getNameplate("U1"), spec.physicalPackage(), backing,
+            new PhysicalPartProvenance(PhysicalPartProvenance.GENERATED_ORIGINAL, "U1"), fault));
+    }
+
     private static GeneratedFaultCandidate candidate(ImportedBench bench, long seed,
             ImportedAnalysis.Failure failure) {
-        String id = failure.componentId, fault = faultId(id, failure.shorted);
+        String id = failure.componentId, fault = faultId(id, failure.shorted, failure.unit);
+        if (failure.unit >= 0)
+            return GeneratedFaultEngine.chipOutputOpen(fault, FAMILY_ID, seed, id, bench.chip,
+                failure.unit);
         if (failure.shorted)
             return GeneratedFaultEngine.resistiveShort(fault, bench.diodes.containsKey(id) ?
                 GeneratedFaultType.DIODE_SHORT : GeneratedFaultType.CAPACITOR_SHORT, FAMILY_ID, seed, id,
@@ -272,6 +304,8 @@ final class ImportedBoardGenerator {
             for (int post = 0; post < 2; post++)
                 result.add(new String[] { part.id + "." + pins.get(post), design.net(part, post) });
         }
+        for (int i = 0; design.hasChip() && i < design.chipKind().pinCount; i++)
+            result.add(new String[] { "U1." + chipPin(i), design.chipNets()[i] });
         return result;
     }
 
@@ -280,6 +314,8 @@ final class ImportedBoardGenerator {
         Vector<String> nets = new Vector<String>();
         nets.add("VCC"); nets.add("GND");
         nets.addAll(design.innerNets());
+        for (String net : design.hasChip() ? design.chipNets() : new String[0])
+            if (ImportedDesign.UNUSED_NET.equals(net)) nets.add(net);
         Vector<Object[]> parts = new Vector<Object[]>();
         parts.add(new Object[] { "J1", "CONNECTOR", PhysicalPackages.THROUGH_HOLE_CONNECTOR_2 });
         for (ImportedCircuit.Element part : design.switches)
@@ -298,10 +334,40 @@ final class ImportedBoardGenerator {
             parts.add(new Object[] { part.id, "NPN", PhysicalPackages.TO92_NPN });
         for (ImportedCircuit.Element part : design.capacitors)
             parts.add(new Object[] { part.id, "CAPACITOR", capacitorPackage(part) });
+        if (design.hasChip())
+            parts.add(new Object[] { "U1", "IC", design.chipSpecification().physicalPackage() });
         Vector<String> flat = new Vector<String>();
         for (String[] pad : pads()) { flat.add(pad[0]); flat.add(pad[1]); }
         return ServiceBoardKit.board(FAMILY_ID, "TSJ IMPORT", nets.toArray(new String[nets.size()]),
-            parts.toArray(new Object[parts.size()][]), flat.toArray(new String[flat.size()]));
+            parts.toArray(new Object[parts.size()][]), flat.toArray(new String[flat.size()]),
+            design.hasChip() ? chipGroups() : null);
+    }
+
+    /**
+     * Keep the chip with what feeds its inputs, and each lamp with its parts. A two-row chip on
+     * one copper face rarely routes when its neighbours are placed anywhere.
+     */
+    private HashMap<String, String> chipGroups() {
+        Vector<String> inputs = new Vector<String>(), lamps = new Vector<String>();
+        for (ImportedCircuit.Element unit : design.chipUnits())
+            for (int post = 0; post < 2; post++) inputs.add(design.net(unit, post));
+        for (ImportedCircuit.Element led : design.leds)
+            for (int post = 0; post < 2; post++) lamps.add(design.net(led, post));
+        for (String supply : new String[] { "VCC", "GND" }) {
+            while (inputs.remove(supply)) { }
+            while (lamps.remove(supply)) { }
+        }
+        HashMap<String, String> result = new HashMap<String, String>();
+        for (String[] pad : pads()) {
+            String id = pad[0].substring(0, pad[0].indexOf('.'));
+            if (id.startsWith("J")) continue;
+            if ("U1".equals(id) || !id.startsWith("LED") && inputs.contains(pad[1]))
+                result.put(id, "Chip");
+            else if (!result.containsKey(id))
+                result.put(id, id.startsWith("LED") || lamps.contains(pad[1]) ? "Lamps" : "Passives");
+            else if ("Passives".equals(result.get(id)) && lamps.contains(pad[1])) result.put(id, "Lamps");
+        }
+        return result;
     }
 
     /**
@@ -323,9 +389,24 @@ final class ImportedBoardGenerator {
         public String getProviderId() { return PROVIDER; }
 
         public GeneratedDiagnosticPlan getDiagnosticPlan() {
-            Vector<String> probes = new Vector<String>();
-            for (String[] pad : new ImportedBoardGenerator(analysis).pads())
-                if (!"J1.2".equals(pad[0])) probes.add(pad[0]);
+            // Pads that share copper read the same, so each net is read once. That keeps the proof
+            // of a board with several switch positions inside the generation budget.
+            Vector<String> probes = poweredPads();
+            // The early readings are taken at the outputs' own pads.
+            for (ImportedCircuit.Element led : design.timed() ? design.leds :
+                    new Vector<ImportedCircuit.Element>())
+                if (!probes.contains(led.id + ".A")) probes.add(led.id + ".A");
+            for (ImportedCircuit.Element load : design.timed() ? design.loads :
+                    new Vector<ImportedCircuit.Element>())
+                for (String pin : new String[] { ".1", ".2" })
+                    if (!probes.contains(design.connector(load) + pin) &&
+                            !"J1.2".equals(design.connector(load) + pin))
+                        probes.add(design.connector(load) + pin);
+            // Both ends of every part are still needed with the power off.
+            for (String[] reading : unpowered())
+                for (int end = 1; end < 3; end++)
+                    if (!probes.contains(reading[end]) && !"J1.2".equals(reading[end]))
+                        probes.add(reading[end]);
             Vector<String> inputs = new Vector<String>();
             for (int i = 0; i < design.switches.size(); i++) {
                 inputs.add(state.operation(i, true));
@@ -336,7 +417,7 @@ final class ImportedBoardGenerator {
             inputs.add("BOARD_POWER_OFF");
             inputs.add("BOARD_POWER_ON");
             Vector<String> modes = new Vector<String>();
-            modes.add("DC_VOLTAGE"); modes.add("RESISTANCE"); modes.add("CONTINUITY");
+            modes.add("DC_VOLTAGE"); modes.add("RESISTANCE");
             if (!design.diodes.isEmpty() || !design.transistors.isEmpty()) modes.add("DIODE");
             Vector<String> isolations = new Vector<String>();
             isolations.add(WorkbenchOperation.REMOVE);
@@ -368,6 +449,8 @@ final class ImportedBoardGenerator {
         }
 
         public String getCorrectCatalogId(GeneratedBoardInstance instance, String componentId) {
+            if ("U1".equals(componentId))
+                return design.chipSpecification().getSpecificationId() + "_STANDARD";
             if (componentId.startsWith("LED")) return LedReplacementCatalog.CORRECT;
             if (componentId.startsWith("D")) return DiodeReplacementCatalog.CORRECT;
             if (componentId.startsWith("Q")) return NpnReplacementCatalog.CORRECT;
@@ -398,7 +481,9 @@ final class ImportedBoardGenerator {
                     if (timingMatters(position)) switchOn(program, plan, position);
                     else program.waitSample("SETTLE_" + position, ImportedBench.LATE_SECONDS);
                 }
-                dcSweep(program, plan, "STATE" + position);
+                for (String pad : poweredPads())
+                    program.measure(GeneratedDiagnosticProgram.Kind.DC_VOLTAGE,
+                        "STATE" + position + "_DC_" + pad, pad, plan.getReferenceTargetId());
             }
             if (design.timed()) {
                 program.profilePower("BOARD_POWER_OFF", BoardPowerState.UNPOWERED);
@@ -413,6 +498,18 @@ final class ImportedBoardGenerator {
                     kind + "_" + red + "_" + black, red, black);
             }
             return program.build();
+        }
+
+        /** The first pad on each net but ground. */
+        private Vector<String> poweredPads() {
+            Vector<String> result = new Vector<String>(), read = new Vector<String>();
+            read.add("GND");
+            for (String[] pad : new ImportedBoardGenerator(analysis).pads())
+                if (!read.contains(pad[1])) {
+                    result.add(pad[0]);
+                    read.add(pad[1]);
+                }
+            return result;
         }
 
         /** Every reading taken with the power off: meter setting, red pad, black pad. */
@@ -433,10 +530,9 @@ final class ImportedBoardGenerator {
             return result;
         }
 
-        private void passive(Vector<String[]> result, String red, String black) {
+        /** The beeper tells nothing that resistance does not, so only resistance is read. */
+        private static void passive(Vector<String[]> result, String red, String black) {
             result.add(new String[] { "RESISTANCE", red, black });
-            // With a capacitor to empty between readings, the beeper adds nothing resistance does not.
-            if (!design.timed()) result.add(new String[] { "CONTINUITY", red, black });
         }
 
         private static void junction(Vector<String[]> result, String first, String second) {

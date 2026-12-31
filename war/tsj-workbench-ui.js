@@ -268,7 +268,7 @@
     append(details, 'summary', 'Import a circuit');
     var form = append(details, 'div', undefined, 'tsj-product-form');
     append(form, 'h3', 'Turn your circuit into a repair job');
-    append(form, 'p', 'Takes a CircuitJS circuit made of one DC source, resistors, default LEDs, silicon diodes, NPN transistors, capacitors, up to two switches and wires. In CircuitJS choose File, then Export As Text, and paste it here.', 'tsj-product-hint');
+    append(form, 'p', 'Takes a CircuitJS circuit made of one DC source, resistors, default LEDs, silicon diodes, NPN transistors, capacitors, up to two NAND gates or two comparators, up to two switches and wires. A chip is powered from your source. In CircuitJS choose File, then Export As Text, and paste it here.', 'tsj-product-hint');
     var text = field(form, 'Circuit text', 'textarea');
     text.rows = 8; text.spellcheck = false; text.value = importDraft.text;
     var actions = append(form, 'div', undefined, 'tsj-product-actions');

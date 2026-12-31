@@ -11,7 +11,7 @@ import java.util.Vector;
  */
 final class ImportedDesign {
     static final int MAX_RESISTORS = 8, MAX_LEDS = 3, MAX_DIODES = 3, MAX_TRANSISTORS = 2,
-        MAX_CAPACITORS = 2, MAX_SWITCHES = 2, MAX_LOADS = 2, MAX_OFF_BOARD = 3, MAX_NETS = 16,
+        MAX_CAPACITORS = 2, MAX_CHIP_UNITS = 2, MAX_SWITCHES = 2, MAX_LOADS = 2, MAX_OFF_BOARD = 3, MAX_NETS = 16,
         MAX_NET_DEGREE = 9;
 
     /**
@@ -33,7 +33,9 @@ final class ImportedDesign {
         loads = new Vector<ImportedCircuit.Element>(), leds = new Vector<ImportedCircuit.Element>(),
         switches = new Vector<ImportedCircuit.Element>(), diodes = new Vector<ImportedCircuit.Element>(),
         transistors = new Vector<ImportedCircuit.Element>(),
-        capacitors = new Vector<ImportedCircuit.Element>();
+        capacitors = new Vector<ImportedCircuit.Element>(),
+        gates = new Vector<ImportedCircuit.Element>(),
+        comparators = new Vector<ImportedCircuit.Element>();
     private final ImportedCircuit.Element supply;
     /** VCC, GND, then N1 upward, indexed by the circuit's net numbers. */
     private final String[] netNames;
@@ -75,6 +77,13 @@ final class ImportedDesign {
         diodes.addAll(circuit.ofKind(ImportedCircuit.Kind.DIODE));
         transistors.addAll(circuit.ofKind(ImportedCircuit.Kind.TRANSISTOR));
         capacitors.addAll(circuit.ofKind(ImportedCircuit.Kind.CAPACITOR));
+        gates.addAll(circuit.ofKind(ImportedCircuit.Kind.NAND));
+        comparators.addAll(circuit.ofKind(ImportedCircuit.Kind.COMPARATOR));
+        if (!gates.isEmpty() && !comparators.isEmpty())
+            throw invalid("An imported board takes one chip: NAND gates or comparators, not both");
+        limit(gates.size(), MAX_CHIP_UNITS, "NAND gates");
+        limit(comparators.size(), MAX_CHIP_UNITS, "comparators");
+        checkChipSupply();
         limit(resistors.size(), MAX_RESISTORS, "resistors on the board");
         limit(leds.size(), MAX_LEDS, "LEDs");
         limit(diodes.size(), MAX_DIODES, "diodes");
@@ -90,6 +99,8 @@ final class ImportedDesign {
         netNames = new String[circuit.netCount()];
         int[] degree = new int[circuit.netCount()];
         degree[positive]++; degree[negative]++;
+        // The chip's supply pins, which CircuitJS does not draw, join the board's supply.
+        if (hasChip()) { degree[positive]++; degree[negative]++; }
         Vector<ImportedCircuit.Element> parts = new Vector<ImportedCircuit.Element>();
         parts.addAll(switches); parts.addAll(loads); parts.addAll(boardParts());
         for (ImportedCircuit.Element part : parts) {
@@ -122,8 +133,61 @@ final class ImportedDesign {
     Vector<ImportedCircuit.Element> boardParts() {
         Vector<ImportedCircuit.Element> result = new Vector<ImportedCircuit.Element>(resistors);
         result.addAll(leds); result.addAll(diodes); result.addAll(transistors); result.addAll(capacitors);
+        result.addAll(chipUnits());
         return result;
     }
+
+    private void checkChipSupply() {
+        for (ImportedCircuit.Element gate : gates) {
+            if (Math.abs(gate.value - volts) > .05)
+                throw invalid(gate.id + " is set for " + gate.value + " V logic but the supply is " +
+                    volts + " V; set the gate's High Voltage to the supply voltage");
+        }
+        if (!gates.isEmpty() && (volts < chipKind().minimumSupply || volts > chipKind().maximumSupply))
+            throw invalid("The NAND gate chip needs a supply between 2 V and 6 V");
+        if (!comparators.isEmpty() && volts < chipKind().minimumSupply)
+            throw invalid("The comparator chip needs a supply of at least 2 V");
+    }
+
+    boolean hasChip() { return !gates.isEmpty() || !comparators.isEmpty(); }
+
+    /** The gates or comparators, in unit order: the two halves of the one chip. */
+    Vector<ImportedCircuit.Element> chipUnits() { return gates.isEmpty() ? comparators : gates; }
+
+    PoweredChipSpecification chipSpecification() {
+        return gates.isEmpty() ? PoweredChipSpecification.LM393 : PoweredChipSpecification.HC2G00;
+    }
+
+    PoweredDualChipElm.Kind chipKind() {
+        return gates.isEmpty() ? PoweredDualChipElm.Kind.LM393_COMPARATOR :
+            PoweredDualChipElm.Kind.HC2G00_NAND;
+    }
+
+    /** Which package pin each of a unit's posts is: its two inputs, then its output. */
+    int[] unitPins(int unit) {
+        if (!gates.isEmpty()) return unit == 0 ? new int[] { 0, 1, 6 } : new int[] { 4, 5, 2 };
+        return unit == 0 ? new int[] { 1, 2, 0 } : new int[] { 5, 4, 6 };
+    }
+
+    /**
+     * The net on each pin of the chip. An unused half has its inputs tied to ground, and its
+     * output is left on a pad of its own.
+     */
+    String[] chipNets() {
+        String[] result = new String[chipKind().pinCount];
+        result[chipKind().vccPin] = "VCC";
+        result[chipKind().gndPin] = "GND";
+        Vector<ImportedCircuit.Element> units = chipUnits();
+        for (int unit = 0; unit < MAX_CHIP_UNITS; unit++) {
+            int[] pins = unitPins(unit);
+            for (int post = 0; post < 3; post++)
+                result[pins[post]] = unit < units.size() ? net(units.get(unit), post) :
+                    post < 2 ? "GND" : UNUSED_NET;
+        }
+        return result;
+    }
+
+    static final String UNUSED_NET = "NC1";
 
     /** A circuit with a capacitor is watched from switch-on, not only once it has settled. */
     boolean timed() { return !capacitors.isEmpty(); }

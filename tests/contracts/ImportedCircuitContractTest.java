@@ -7,7 +7,7 @@ import java.util.Vector;
  * board that can be broken and repaired.
  */
 public final class ImportedCircuitContractTest {
-    private static int assertions;
+    static int assertions;
     private static final String FAMILY = ImportedBoardGenerator.FAMILY_ID;
 
     /** 9 V, a switch, an LED with its resistor, a 470 ohm load and a resistor across the supply. */
@@ -223,7 +223,7 @@ public final class ImportedCircuitContractTest {
         check(!flash.faults.isEmpty(), "the flashing circuit has faults: " + named(flash.faults));
     }
 
-    private static Vector<String> named(Vector<ImportedAnalysis.Failure> failures) {
+    static Vector<String> named(Vector<ImportedAnalysis.Failure> failures) {
         Vector<String> result = new Vector<String>();
         for (ImportedAnalysis.Failure failure : failures)
             result.add(failure.componentId + (failure.shorted ? "!" : ""));
@@ -250,7 +250,7 @@ public final class ImportedCircuitContractTest {
         check(refused, "an oversized paste is refused");
     }
 
-    private static void rejected(String text, String loads, String reason) {
+    static void rejected(String text, String loads, String reason) {
         try {
             ImportedDesign.of(ImportedCircuit.read(text), loads);
         } catch (IllegalArgumentException refusal) {
@@ -261,13 +261,13 @@ public final class ImportedCircuitContractTest {
         throw new AssertionError("accepted although expected: " + reason);
     }
 
-    private static ImportedAnalysis analysis(String text, String loads, String expect) {
+    static ImportedAnalysis analysis(String text, String loads, String expect) {
         ImportedDesign design = ImportedDesign.of(ImportedCircuit.read(text), loads);
         design.expect(expect);
         return ImportedAnalysis.run(design);
     }
 
-    private static void refusedByChecking(String text, String loads, String expect, String reason) {
+    static void refusedByChecking(String text, String loads, String expect, String reason) {
         try {
             analysis(text, loads, expect);
         } catch (IllegalArgumentException refusal) {
@@ -297,7 +297,7 @@ public final class ImportedCircuitContractTest {
         refusedByChecking(SWITCHED.replace("0 470", "0 220"), "", "1/0", "too hot");
     }
 
-    private static void preparingAndPlaying(String text, String loads, String expect, String[] parts) {
+    static void preparingAndPlaying(String text, String loads, String expect, String[] parts) {
         ImportedAnalysis result = analysis(text, loads, expect);
         check(result.faults.size() == parts.length, "admitted faults: " + named(result.faults));
         PlayerFamilyCatalog.importFamily(new ImportedFamilyCapability(result));
@@ -310,6 +310,16 @@ public final class ImportedCircuitContractTest {
             longest = Math.max(longest, System.currentTimeMillis() - started);
             check(FAMILY.equals(owner.getCircuitFamilyId()), "board " + seed + " is the import");
             owner.getPcbLayout().validateGeometry(owner.getBoard());
+            // The fault proof only runs in the rendered game; its size has to fit the job there.
+            int steps = GeneratedDiagnosticProofService.minimumWorkUnits(owner, false);
+            long other = owner.getTemporalBehavior() == null ? 5 : 4 +
+                GeneratedRuntimeDeveloperSettlement.requiredProfileWorkUnits(owner.getTemporalBehavior(),
+                    GeneratedTemporalBehavior.Profile.HEALTHY) +
+                GeneratedRuntimeDeveloperSettlement.requiredProfileWorkUnits(owner.getTemporalBehavior(),
+                    GeneratedTemporalBehavior.Profile.FAULTED);
+            check(steps <= GenerationCoordinator.MAX_JOB_STEPS - other,
+                "the proof fits the generation budget: " + steps + " + " + other);
+            if (seed == 0) System.out.println("IMPORT_PROOF faults=" + parts.length + " units=" + steps);
         }
         System.out.println("IMPORT_PREPARE faults=" + parts.length + " seeds=8 longestMillis=" + longest);
         ImportedBoardGenerator generator = new ImportedBoardGenerator(result);
@@ -319,7 +329,8 @@ public final class ImportedCircuitContractTest {
             try {
                 for (GeneratedFaultCandidate candidate : probe.owner.getFaultCandidates())
                     if (candidate.getHypothesisKey().contains(ImportedBoardGenerator.faultId(
-                            part.replace("!", ""), part.endsWith("!"))))
+                            part.replace("!", "").split(":")[0], part.endsWith("!"),
+                            part.indexOf(':') < 0 ? -1 : part.charAt(part.length() - 1) - '1')))
                         key = candidate.getHypothesisKey();
             } finally { detach(probe); }
             check(key != null, part + " is a hypothesis");
@@ -355,6 +366,9 @@ public final class ImportedCircuitContractTest {
                 swap(f, part, "R_CATALOG_1000000");
                 check(!f.state.sweepHealthy(f.sim, f.owner), "a much larger resistor does not pass: " + part);
                 swap(f, part, "R_CATALOG_" + (long) ohms);
+            } else if (part.startsWith("U")) {
+                swap(f, "U1", ((PoweredChipSpecification) f.owner.getPhysicalSpecifications()
+                    .getSpecification("U1")).getSpecificationId() + "_STANDARD");
             } else swap(f, part, LedReplacementCatalog.CORRECT);
             check(f.state.sweepHealthy(f.sim, f.owner), "the right part repairs " + part);
         } finally { detach(f); }
@@ -389,7 +403,7 @@ public final class ImportedCircuitContractTest {
         f.sim.setBoardPowerStateForGeneratedTemporalProfile(state);
     }
 
-    private static CirSim configure(CirSim sim) {
+    static CirSim configure(CirSim sim) {
         Q30ServiceFlowContractTest.configureSimulator(sim);
         CircuitElm.sim = sim;
         return sim;
@@ -440,7 +454,7 @@ public final class ImportedCircuitContractTest {
         }
     }
 
-    private static void check(boolean condition, String description) {
+    static void check(boolean condition, String description) {
         assertions++;
         if (!condition) throw new AssertionError(description);
     }

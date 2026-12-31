@@ -28,6 +28,9 @@ final class ImportedBench {
         new HashMap<String, ServiceBoardKit.Capacitor>();
     /** The resistance across each diode and capacitor that drops to nearly nothing if it shorts. */
     final HashMap<String, ResistorElm> bridges = new HashMap<String, ResistorElm>();
+    /** The one chip, or null, with the copper and the detachable lead on each of its pins. */
+    PoweredDualChipElm chip;
+    WireElm[] chipCopper, chipLeads;
     /** Off-board parts, in the design's order. */
     final Vector<SwitchElm> switches = new Vector<SwitchElm>();
     final Vector<ResistorElm> loads = new Vector<ResistorElm>();
@@ -58,6 +61,10 @@ final class ImportedBench {
                     PhysicalPackages.RADIAL_CERAMIC_CAPACITOR,
                 new CapacitorNameplate(part.polarized ? "Electrolytic capacitor" : "Ceramic capacitor",
                     marking(part))));
+        if (design.hasChip())
+            specs.addPhysicalDefinition("U1", design.chipSpecification(),
+                new PhysicalNameplate("U1", design.chipSpecification().partName()),
+                design.chipSpecification().physicalPackage());
         specs.addPowerInputNameplate(new PowerInputNameplate("VIN_INPUT", design.volts));
         return specs;
     }
@@ -119,6 +126,7 @@ final class ImportedBench {
             npn.leads[1].setPoints();
             kit.add(npn.collectorSwitch);
         }
+        if (design.hasChip()) chip();
         int column = 480;
         for (ImportedCircuit.Element part : design.switches) {
             SwitchElm element = new ContactSwitchElm(column, 304); element.drag(column, 368);
@@ -134,6 +142,31 @@ final class ImportedBench {
             connect(part, element, column);
             column += 96;
         }
+    }
+
+    private void chip() {
+        chip = new PoweredDualChipElm(1376, 400, design.chipKind());
+        kit.add(chip);
+        String[] nets = design.chipNets();
+        chipCopper = new WireElm[nets.length];
+        chipLeads = new WireElm[nets.length];
+        for (int i = 0; i < nets.length; i++) {
+            Point anchor = ImportedDesign.UNUSED_NET.equals(nets[i]) ? new Point(1376, 752) :
+                anchors.get(nets[i]);
+            Point post = chip.getPost(i);
+            Point pad = new Point(post.x + 3, post.y + 5);
+            chipCopper[i] = ServiceBoardKit.wire(anchor.x, anchor.y, pad.x, pad.y);
+            chipLeads[i] = ServiceBoardKit.wire(pad.x, pad.y, post.x, post.y);
+            kit.add(chipCopper[i], chipLeads[i]);
+        }
+    }
+
+    Point anchor(String net) { return anchors.get(net); }
+
+    /** Volts on a signal net, or on the supply or ground. */
+    double netVolts(String net) {
+        if ("GND".equals(net)) return 0;
+        return "VCC".equals(net) ? kit.vinInput.volts[0] : copper.get(net).volts[0];
     }
 
     private void across(String id, CircuitElm element) {

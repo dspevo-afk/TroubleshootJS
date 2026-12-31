@@ -12,8 +12,8 @@ import java.util.Vector;
 final class ImportedCircuit {
     static final int MAX_CHARACTERS = 20000, MAX_LINES = 200;
 
-    enum Kind { RESISTOR, LED, DIODE, TRANSISTOR, CAPACITOR, SWITCH, SUPPLY, RAIL, WIRE, GROUND,
-        NOTE, OTHER }
+    enum Kind { RESISTOR, LED, DIODE, TRANSISTOR, CAPACITOR, NAND, COMPARATOR,
+        SWITCH, SUPPLY, RAIL, WIRE, GROUND, NOTE, OTHER }
 
     /** How each source line is treated. */
     enum Disposition {
@@ -33,7 +33,7 @@ final class ImportedCircuit {
         /** Import-local name such as R1 or S2; empty for lines that get none. */
         final String id;
         final String name;
-        /** Ohms for a resistor, farads for a capacitor, volts for a source. */
+        /** Ohms for a resistor, farads for a capacitor, volts for a source or a gate's logic level. */
         final double value;
         /** Whether a switch is drawn closed. */
         final boolean closed;
@@ -58,7 +58,8 @@ final class ImportedCircuit {
         if (element.problem.length() > 0) return Disposition.UNSUPPORTED;
         switch (element.kind) {
         case RESISTOR: return load ? Disposition.EXTERNAL : Disposition.PACKAGE_CHOICE;
-        case LED: case DIODE: case TRANSISTOR: case CAPACITOR: return Disposition.PACKAGE_CHOICE;
+        case LED: case DIODE: case TRANSISTOR: case CAPACITOR: case NAND: case COMPARATOR:
+            return Disposition.PACKAGE_CHOICE;
         case SWITCH: case SUPPLY: case RAIL: return Disposition.EXTERNAL;
         case WIRE: case GROUND: return Disposition.NOT_SERVICEABLE;
         default: return Disposition.NOT_CIRCUIT;
@@ -105,7 +106,8 @@ final class ImportedCircuit {
         String[] lines = source.split("\n");
         if (lines.length > MAX_LINES) throw new IllegalArgumentException("The circuit has too many lines");
         int resistors = 0, leds = 0, diodes = 0, transistors = 0, capacitors = 0, switches = 0,
-            supplies = 0;
+            supplies = 0, gates = 0, comparators = 0;
+        String gatePackage = null, comparatorPackage = null;
         for (int number = 1; number <= lines.length; number++) {
             String line = lines[number - 1].trim();
             if (line.length() == 0) continue;
@@ -120,7 +122,6 @@ final class ImportedCircuit {
             if ("34".equals(code) || "32".equals(code) || ".".equals(code) || "!".equals(code)) {
                 note(number, "Model definition"); continue;
             }
-            int posts = "g".equals(code) || "R".equals(code) ? 1 : 2;
             if (field.length < 6 || !integers(field, 1, 5)) {
                 unsupported(number, "Line " + number, "This line is not a circuit element");
                 continue;
@@ -163,6 +164,25 @@ final class ImportedCircuit {
                         "Only 10 nF, 100 nF and 1 uF capacitors can be fitted", first, second);
                 element.polarized = polarized;
                 elements.add(element);
+            } else if ("151".equals(code)) {
+                // Two gates share one package; whichever kind of chip comes first is U1.
+                if (gatePackage == null) gatePackage = comparatorPackage == null ? "U1" : "U2";
+                String id = gatePackage + (char) ('A' + gates++);
+                double high = field.length > 8 ? number(field, 8) : 5;
+                String problem = gateProblem(field, high);
+                int[][] inputs = problem.length() == 0 ? gateInputs(field) : null;
+                elements.add(new Element(number, Kind.NAND, id, "NAND gate", high, false, problem,
+                    inputs == null ? first : at(inputs[0]), inputs == null ? first : at(inputs[1]),
+                    second));
+            } else if ("401".equals(code)) {
+                if (comparatorPackage == null) comparatorPackage = gatePackage == null ? "U1" : "U2";
+                String id = comparatorPackage + (char) ('A' + comparators++);
+                String problem = comparatorProblem(field);
+                int[][] inputs = problem.length() == 0 ? comparatorInputs(field) : null;
+                // The minus input first, then the plus input, then the output.
+                elements.add(new Element(number, Kind.COMPARATOR, id, "Comparator", 0, false, problem,
+                    inputs == null ? first : at(inputs[0]), inputs == null ? first : at(inputs[1]),
+                    second));
             } else if ("s".equals(code)) {
                 String id = "S" + ++switches;
                 String position = field.length > 6 ? field[6] : "";
@@ -213,6 +233,15 @@ final class ImportedCircuit {
         if ("174".equals(code)) return "Potentiometer";
         if ("178".equals(code)) return "Relay";
         if ("a".equals(code)) return "Op-amp";
+        if ("150".equals(code)) return "AND gate";
+        if ("152".equals(code)) return "OR gate";
+        if ("153".equals(code)) return "NOR gate";
+        if ("154".equals(code)) return "XOR gate";
+        if ("I".equals(code)) return "Inverter";
+        if ("155".equals(code)) return "D flip-flop";
+        if ("156".equals(code)) return "JK flip-flop";
+        if ("164".equals(code)) return "Counter";
+        if ("165".equals(code)) return "555 timer";
         return "Element " + (code.length() > 8 ? code.substring(0, 8) : code);
     }
 
@@ -264,6 +293,50 @@ final class ImportedCircuit {
             { (int) Math.floor(x2 + across * gx + .48), (int) Math.floor(y2 + across * gy + .48) },
             { (int) Math.floor(x2 - across * gx + .48), (int) Math.floor(y2 - across * gy + .48) } };
     }
+
+    /** The chip stocks plain two-input NAND gates. */
+    private static String gateProblem(String[] field, double high) {
+        double flags = number(field, 5);
+        if (Double.isNaN(flags) || Double.isNaN(high) || field.length < 7)
+            return "This gate line is not understood";
+        if (number(field, 6) != 2) return "Only two-input NAND gates can be fitted";
+        if ((((int) flags) & 2) != 0) return "Schmitt-trigger gates are not supported yet";
+        return flat(field) ? "" : "A gate must be drawn level or upright";
+    }
+
+    private static String comparatorProblem(String[] field) {
+        if (Double.isNaN(number(field, 5))) return "This comparator line is not understood";
+        return flat(field) ? "" : "A comparator must be drawn level or upright";
+    }
+
+    /** One end to the other runs along the grid, and the two ends differ. */
+    private static boolean flat(String[] field) {
+        return field[1].equals(field[3]) != field[2].equals(field[4]);
+    }
+
+    /** Where CircuitJS puts a two-input gate's input posts. */
+    private static int[][] gateInputs(String[] field) {
+        int hs = (((int) number(field, 5)) & 1) != 0 ? 8 : 16;
+        return new int[][] { beside(field, -hs), beside(field, hs) };
+    }
+
+    /** Where CircuitJS puts a comparator's minus and plus posts. */
+    private static int[][] comparatorInputs(String[] field) {
+        int dx = Integer.parseInt(field[3]) - Integer.parseInt(field[1]);
+        int dy = Integer.parseInt(field[4]) - Integer.parseInt(field[2]);
+        int hs = ((((int) number(field, 5)) & 2) != 0 ? 8 : 16) * Integer.signum(dy == 0 ? dx : dy);
+        return new int[][] { beside(field, hs), beside(field, -hs) };
+    }
+
+    /** A point that far to one side of the element's first end. */
+    private static int[] beside(String[] field, int across) {
+        int x = Integer.parseInt(field[1]), y = Integer.parseInt(field[2]);
+        int dx = Integer.parseInt(field[3]) - x, dy = Integer.parseInt(field[4]) - y;
+        double g = across / Math.sqrt((double) dx * dx + (double) dy * dy);
+        return new int[] { (int) Math.floor(x + g * dy + .48), (int) Math.floor(y - g * dx + .48) };
+    }
+
+    private static String at(int[] point) { return point[0] + "," + point[1]; }
 
     private static boolean stockedCapacitor(double farads, boolean polarized) {
         for (double value : polarized ? new double[] { 1e-6, 33e-6, 220e-6 } :
