@@ -28,7 +28,7 @@ final class ImportSupport {
     private static final Entry[] ENTRIES = {
         board("r", "Resistor", "Standard E12 value, 10 ohm to 1 Mohm; may be marked as an outside load"),
         board("c", "Capacitor", "10 nF, 100 nF or 1 uF, with no starting voltage"),
-        board("209", "Electrolytic capacitor", "1, 33 or 220 uF, with no starting voltage"),
+        board("209", "Electrolytic capacitor", "1, 33 or 220 uF, with no starting voltage; rated 16 V, more for a higher supply"),
         board("d", "Diode", "The default silicon diode model"),
         board("162", "LED", "The default LED model; fitted as a red LED"),
         board("t", "Transistor", "NPN, default model, gain 100"),

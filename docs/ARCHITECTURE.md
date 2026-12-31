@@ -8826,3 +8826,16 @@ solver's own step; `reset` clears it and it is never saved. `IntermittentFaultEf
 the defect. `RelayOutputGenerator.generateIntermittent` builds the `INTERMITTENT_RELAY`
 family on the relay output board, and `RelayOutputBehavior.intermittent` holds the longer
 retest, which needs a 50 µs step to cover seconds of play.
+
+## Part stress
+
+X02 damage to LEDs, diodes, zeners, BJTs, MOSFETs, capacitors and relay coils is owned by
+`PartStressMonitor`, held by each `PhysicalBoardRuntime`, so no generator registers it.
+It reads the physical parts' backing elements after every accepted solver step of the
+board's graph (not during meter stimulus, DC analysis or session restore) and accumulates
+damage in simulation time. New failures are applied between solver operations, from
+`observeSimulationTime`: shorts are stamped across the element's nodes in `stampCircuit`,
+a burned LED or coil is a flag on its element. While any part is over its limit the live
+loop advances extra board time. Damage is saved by part and element in the session's
+optional `WEAR` section and is part of the state signature. A solver reset does not heal it.
+Resistor and fuse damage keep their earlier owners.

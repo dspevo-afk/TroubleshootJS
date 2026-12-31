@@ -2943,6 +2943,8 @@ MouseOutHandler, MouseWheelHandler {
 	    ce.setParentList(elmList);
 	    ce.stamp();
 	}
+	if (generatedBoardInstance != null)
+	    generatedBoardInstance.getPhysicalBoardRuntime().getPartStress().stampFailures(this);
 
 	if (!simplifyMatrix(matrixSize))
 	    return;
@@ -3574,6 +3576,10 @@ MouseOutHandler, MouseWheelHandler {
 	    }
 	    for (i = 0; i != iterationElementCount; i++)
 		iterationElements[i].stepFinished();
+	    // A meter stimulus or a restoring session must not wear the board's parts.
+	    if (generatedBoardInstance != null && !activeMeasurementOverlay && !dcAnalysisFlag &&
+		    !PlayerSessionState.isRestoring(this))
+		generatedBoardInstance.getPhysicalBoardRuntime().getPartStress().acceptStep(timeStep);
 	    if (!delayWireProcessing)
 		calcWireCurrents();
 	    for (i = 0; i != scopeCount; i++)
@@ -6136,6 +6142,10 @@ MouseOutHandler, MouseWheelHandler {
 	// A running signal generator needs time to pass, or the scope would show a still point.
 	if (benchGenerator.isDriving() && durationSeconds < BenchGenerator.LIVE_STEP_SECONDS)
 	    durationSeconds = BenchGenerator.LIVE_STEP_SECONDS;
+	// An overloaded part has to reach its failure while the player is still watching.
+	if (generatedBoardInstance.getPhysicalBoardRuntime().getPartStress().isStraining() &&
+		durationSeconds < PartStressMonitor.STRAIN_STEP_SECONDS)
+	    durationSeconds = PartStressMonitor.STRAIN_STEP_SECONDS;
 	if (durationSeconds > 0)
 	    advanceGeneratedTemporalSolver(durationSeconds);
     }

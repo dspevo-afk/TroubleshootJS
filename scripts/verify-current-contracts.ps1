@@ -695,6 +695,7 @@ final class PhysicalSpecificationDeveloperVerifier {
         $Suite -contains 'E14MotorDriveContractTest' -or
         $Suite -contains 'McuFanControllerContractTest' -or
         $Suite -contains 'IntermittentRelayContractTest' -or
+        $Suite -contains 'PartStressContractTest' -or
         $Suite -contains 'ImportedCircuitContractTest' -or
         $Suite -contains 'ImportedChipContractTest' -or
         $Suite -contains 'ImportedRelayContractTest' -or
@@ -757,6 +758,7 @@ final class PhysicalSpecificationDeveloperVerifier {
         $Suite -contains 'E14MotorDriveContractTest' -or
         $Suite -contains 'McuFanControllerContractTest' -or
         $Suite -contains 'IntermittentRelayContractTest' -or
+        $Suite -contains 'PartStressContractTest' -or
         $Suite -contains 'ImportedCircuitContractTest' -or
         $Suite -contains 'ImportedChipContractTest' -or
         $Suite -contains 'ImportedRelayContractTest' -or
@@ -1094,6 +1096,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
         @{ Name = 'E14MotorDriveContractTest'; Marker = 'E14 motor drive contracts ' },
         @{ Name = 'McuFanControllerContractTest'; Marker = 'MCU fan controller contracts ' },
         @{ Name = 'IntermittentRelayContractTest'; Marker = 'intermittent relay contracts ' },
+        @{ Name = 'PartStressContractTest'; Marker = 'part stress contracts ' },
         @{ Name = 'ImportedCircuitContractTest'; Marker = 'imported circuit contracts ' },
         @{ Name = 'ImportedChipContractTest'; Marker = 'imported chip contracts ' },
         @{ Name = 'ImportedRelayContractTest'; Marker = 'imported relay contracts ' },

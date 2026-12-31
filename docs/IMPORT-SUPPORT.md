@@ -37,7 +37,7 @@ be laid out on one copper side and be small enough to check. See the size record
 |---|---|---|---|
 | `r` | Resistor | Fitted on the board | Standard E12 value, 10 ohm to 1 Mohm; may be marked as an outside load |
 | `c` | Capacitor | Fitted on the board | 10 nF, 100 nF or 1 uF, with no starting voltage |
-| `209` | Electrolytic capacitor | Fitted on the board | 1, 33 or 220 uF, with no starting voltage |
+| `209` | Electrolytic capacitor | Fitted on the board | 1, 33 or 220 uF, with no starting voltage; rated 16 V, more for a higher supply |
 | `d` | Diode | Fitted on the board | The default silicon diode model |
 | `162` | LED | Fitted on the board | The default LED model; fitted as a red LED |
 | `t` | Transistor | Fitted on the board | NPN, default model, gain 100 |

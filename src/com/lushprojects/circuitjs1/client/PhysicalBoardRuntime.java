@@ -411,7 +411,12 @@ final class PhysicalBoardRuntime {
         return null;
     }
 
+    /** X02: damage belongs to physical parts, so the board that owns them keeps it. */
+    private final PartStressMonitor partStress = new PartStressMonitor(this);
+    PartStressMonitor getPartStress() { return partStress; }
+
     void observeSimulationTime(double simulationTime) {
+        partStress.commit(CircuitElm.sim);
         for (PhysicalBoardRuntimeCapability capability : getCapabilities())
             if (capability instanceof PhysicalBoardRuntimeLifecycle)
                 ((PhysicalBoardRuntimeLifecycle) capability).observeSimulationTime(simulationTime);

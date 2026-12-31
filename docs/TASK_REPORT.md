@@ -1,16 +1,15 @@
 # Task report — current checkpoint
 
 **Date:** 2026-12-31 · **Branch:** `master` · **Task:** the rest of the roadmap in order.
-Now: X01, intermittent and state-dependent faults.
+Now: X02, stress damage to parts.
 The previous checkpoint is in
-[archive/2026-12-30-import5-checkpoint.md](archive/2026-12-30-import5-checkpoint.md).
+[archive/2026-12-31-x01-checkpoint.md](archive/2026-12-31-x01-checkpoint.md).
 
 ## Outcome
 
-One new EASY board, "Intermittent fault board", with a cracked resistor, a warm coil dropout
-and a contact that misses every second operation; see the
-[X01 record](task-evidence/X01/README.md).
-Full gate: PASS, 246 Java suites.
+LEDs, transistors, MOSFETs, diodes, capacitors and relay coils now fail from abuse, and
+the damage follows the physical part; see the [X02 record](task-evidence/X02/README.md).
+Full gate: PASS, 247 Java suites.
 
 ## Resources
 
@@ -20,5 +19,5 @@ Full gate: PASS, 246 Java suites.
 
 ## Next action
 
-X02, causal stress and secondary damage. The owner saved X09's clean-PC and screen-reader
+X03, the thermal option (conditional). The owner saved X09's clean-PC and screen-reader
 trials for last.

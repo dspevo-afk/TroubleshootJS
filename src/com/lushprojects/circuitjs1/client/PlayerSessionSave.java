@@ -38,10 +38,18 @@ final class PlayerSessionSave {
     private final Vector<Source> sources;
     private final Vector<Stress> stress;
     private final Vector<Fuse> fuses;
+    private final Vector<Wear> wear;
 
     PlayerSessionSave(String replay, String build, String realization,
             String stateSignature, Vector<Operation> history,
             Vector<Source> sources, Vector<Stress> stress, Vector<Fuse> fuses) {
+        this(replay, build, realization, stateSignature, history, sources, stress, fuses,
+            new Vector<Wear>());
+    }
+
+    PlayerSessionSave(String replay, String build, String realization,
+            String stateSignature, Vector<Operation> history,
+            Vector<Source> sources, Vector<Stress> stress, Vector<Fuse> fuses, Vector<Wear> wear) {
         if (replay == null || !PlayerSessionReplay.parse(replay).canonical().equals(replay))
             throw invalid("Unsupported pristine replay");
         requireText(build, MAX_BUILD, "build");
@@ -55,6 +63,10 @@ final class PlayerSessionSave {
         this.sources = copy(sources, MAX_SOURCES, "sources");
         this.stress = copy(stress, MAX_PARTS, "stress");
         this.fuses = copy(fuses, MAX_PARTS, "fuses");
+        this.wear = copy(wear, MAX_PARTS, "wear");
+        HashSet<String> wearKeys = new HashSet<String>();
+        for (Wear item : this.wear)
+            if (!wearKeys.add(item.key)) throw invalid("Duplicate worn part identity");
         HashSet<String> sourceIds = new HashSet<String>();
         for (Source source : this.sources)
             if (!sourceIds.add(source.id)) throw invalid("Duplicate source identity");
@@ -72,6 +84,7 @@ final class PlayerSessionSave {
     Vector<Source> getSources() { return new Vector<Source>(sources); }
     Vector<Stress> getStress() { return new Vector<Stress>(stress); }
     Vector<Fuse> getFuses() { return new Vector<Fuse>(fuses); }
+    Vector<Wear> getWear() { return new Vector<Wear>(wear); }
 
     static final class Operation {
         public final String kind, owner, argument, result;
@@ -153,6 +166,20 @@ final class PlayerSessionSave {
         }
     }
 
+    /** Stress damage to one failure mechanism of one physical part; only damaged ones are saved. */
+    static final class Wear {
+        public final String key;
+        public final double damage;
+        public final boolean failed;
+
+        Wear(String key, double damage, boolean failed) {
+            requireId(key); requireNonnegative(damage);
+            PartStressMonitor.requireState(damage, failed);
+            if (damage == 0) throw invalid("Undamaged parts are not saved");
+            this.key = key; this.damage = damage; this.failed = failed;
+        }
+    }
+
     String encode() {
         Writer out = new Writer();
         out.line(SCHEMA); out.line(MODEL); out.line(DYNAMIC_MODE);
@@ -177,6 +204,14 @@ final class PlayerSessionSave {
         for (Fuse fuse : fuses) {
             out.field(fuse.partId); out.field(number(fuse.heat));
             out.field(fuse.blown ? "BLOWN" : "INTACT");
+        }
+        // Written only when something is damaged, so there is one encoding of an unworn board.
+        if (!wear.isEmpty()) {
+            out.line("WEAR"); out.line(Integer.toString(wear.size()));
+            for (Wear item : wear) {
+                out.field(item.key); out.field(number(item.damage));
+                out.field(item.failed ? "FAILED" : "WORN");
+            }
         }
         out.line("END");
         return out.value.toString();
@@ -229,9 +264,23 @@ final class PlayerSessionSave {
                 throw invalid("Unknown fuse state");
             fuses.add(new Fuse(part, heat, "BLOWN".equals(state)));
         }
+        Vector<Wear> wear = new Vector<Wear>();
+        if (in.next("WEAR")) {
+            count = in.count(MAX_PARTS);
+            if (count == 0) throw invalid("Empty wear section");
+            for (int i = 0; i < count; i++) {
+                String key = in.field(MAX_IDENTIFIER);
+                double damage = parseNumber(in.field(MAX_NUMBER_TEXT));
+                String state = in.field(6);
+                if (!"FAILED".equals(state) && !"WORN".equals(state))
+                    throw invalid("Unknown part wear state");
+                wear.add(new Wear(key, damage, "FAILED".equals(state)));
+            }
+        }
         in.expect("END");
         if (in.position != text.length()) throw invalid("Trailing session data");
-        return new PlayerSessionSave(replay, build, realization, signature, operations, sources, stress, fuses);
+        return new PlayerSessionSave(replay, build, realization, signature, operations, sources, stress,
+            fuses, wear);
     }
 
     /** Canonical finite, nonnegative numeric state, also usable by state signatures. */
@@ -327,6 +376,12 @@ final class PlayerSessionSave {
             String line = value + "\n";
             if (!text.startsWith(line, position)) throw invalid("Unsupported or incomplete session section");
             position += line.length();
+        }
+        /** Consumes an optional section header if it is the next line. */
+        boolean next(String value) {
+            if (!text.startsWith(value + "\n", position)) return false;
+            position += value.length() + 1;
+            return true;
         }
         int count(int maximum) {
             int end = text.indexOf('\n', position);

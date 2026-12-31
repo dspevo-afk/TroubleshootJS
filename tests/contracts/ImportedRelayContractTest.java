@@ -6,7 +6,7 @@ package com.lushprojects.circuitjs1.client;
  */
 public final class ImportedRelayContractTest {
     /** S1 pulls in a 12 V relay; its contacts move the light from LED2 to LED1. */
-    private static final String RELAY = "v 96 400 96 96 0 0 40 12 0 0 0.5\n" +
+    static final String RELAY = "v 96 400 96 96 0 0 40 12 0 0 0.5\n" +
         "w 96 96 256 96 0\n" +
         "s 96 96 96 160 0 1 false\n" +
         "w 96 160 192 160 0\n" +

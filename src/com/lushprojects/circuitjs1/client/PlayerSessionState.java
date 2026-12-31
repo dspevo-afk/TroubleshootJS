@@ -26,9 +26,10 @@ final class PlayerSessionState {
         Vector<PlayerSessionSave.Source> sources = sources(owner);
         Vector<PlayerSessionSave.Stress> stress = stress(owner);
         Vector<PlayerSessionSave.Fuse> fuses = fuses(owner);
+        Vector<PlayerSessionSave.Wear> wear = wear(owner);
         return new PlayerSessionSave(request.replay(), build,
             PlayerSessionFingerprint.of(PhysicalBoardFingerprint.of(owner)),
-            signature(sim, owner, sources, stress, fuses), history, sources, stress, fuses);
+            signature(sim, owner, sources, stress, fuses, wear), history, sources, stress, fuses, wear);
     }
 
     /** Capture an exact admitted held-family owner for private restart qualification. */
@@ -62,9 +63,10 @@ final class PlayerSessionState {
         Vector<PlayerSessionSave.Source> sources = sources(owner);
         Vector<PlayerSessionSave.Stress> stress = stress(owner);
         Vector<PlayerSessionSave.Fuse> fuses = fuses(owner);
+        Vector<PlayerSessionSave.Wear> wear = wear(owner);
         return new PlayerSessionSave(identity.canonical(), build,
             PlayerSessionFingerprint.of(PhysicalBoardFingerprint.of(owner)),
-            signature(sim, owner, sources, stress, fuses), history, sources, stress, fuses);
+            signature(sim, owner, sources, stress, fuses, wear), history, sources, stress, fuses, wear);
     }
     /** Exact finite restore budget for preflight admission before the candidate is mutated. */
     static int restoreWorkUnits(PlayerSessionSave save) {
@@ -99,6 +101,7 @@ final class PlayerSessionState {
         private final Vector<PlayerSessionSave.Source> sources;
         private final Vector<PlayerSessionSave.Stress> stress;
         private final Vector<PlayerSessionSave.Fuse> fuses;
+        private final Vector<PlayerSessionSave.Wear> wear;
         private final int workUnits;
         private int stage = ISOLATE;
         private int historyIndex;
@@ -125,6 +128,7 @@ final class PlayerSessionState {
             sources = save.getSources();
             stress = save.getStress();
             fuses = save.getFuses();
+            wear = save.getWear();
             validateSources(candidate, sources);
             // A failed or incomplete replay must never append to a previously used inventory.
             for (PhysicalPart<?> part : candidate.getPhysicalBoardRuntime().getPhysicalParts())
@@ -186,6 +190,7 @@ final class PlayerSessionState {
                 case RESTORE_DAMAGE:
                     restoreStress(sim, candidate, stress);
                     restoreFuses(candidate, fuses);
+                    restoreWear(sim, candidate, wear);
                     sim.requestGeneratedBoardVerification();
                     settle(sim, candidate, "permanent damage");
                     stage = sources.isEmpty() ? FINAL_VALIDATE : RESTORE_SOURCES;
@@ -203,7 +208,8 @@ final class PlayerSessionState {
                     sim.getGeneratedChallengeController().invalidateCustomerRetest();
                     GeneratedRuntimeInvariant.verify(sim, candidate, sim.getBoardModificationController(), sim.elmList);
                     requirePristineCopper(candidate);
-                    String actual = signature(sim, candidate, sources(candidate), stress(candidate), fuses(candidate));
+                    String actual = signature(sim, candidate, sources(candidate), stress(candidate),
+                        fuses(candidate), wear(candidate));
                     if (!save.stateSignature.equals(actual))
                         throw invalid("Session reconstruction does not match the saved semantic state");
                     checkpoint(sim);
@@ -531,15 +537,43 @@ final class PlayerSessionState {
             throw invalid("Session fuse state disagrees with its physical failure threshold");
     }
 
+    /** Stress damage follows each physical part, wherever it is now. */
+    private static Vector<PlayerSessionSave.Wear> wear(GeneratedBoardInstance owner) {
+        PartStressMonitor monitor = owner.getPhysicalBoardRuntime().getPartStress();
+        Vector<String> keys = new Vector<String>();
+        for (PartStressMonitor.Wear item : monitor.wear())
+            if (item.damage > 0) keys.add(item.key);
+        Collections.sort(keys);
+        Vector<PlayerSessionSave.Wear> result = new Vector<PlayerSessionSave.Wear>();
+        for (String key : keys) {
+            PartStressMonitor.Wear item = monitor.find(key);
+            result.add(new PlayerSessionSave.Wear(key, item.damage, item.failed));
+        }
+        return result;
+    }
+
+    private static void restoreWear(CirSim sim, GeneratedBoardInstance owner,
+            Vector<PlayerSessionSave.Wear> saved) {
+        PartStressMonitor monitor = owner.getPhysicalBoardRuntime().getPartStress();
+        for (PlayerSessionSave.Wear value : saved)
+            if (monitor.find(value.key) == null)
+                throw invalid("Session wear references a foreign part");
+        // Replaying the history must leave no wear of its own behind.
+        for (PartStressMonitor.Wear item : monitor.wear()) monitor.restore(item, 0, false);
+        for (PlayerSessionSave.Wear value : saved)
+            monitor.restore(monitor.find(value.key), value.damage, value.failed);
+        if (!saved.isEmpty()) sim.needAnalyze();
+    }
+
     /** Independent final-state oracle: no journal entries, solved voltages, or node identities. */
     static String semanticSignature(CirSim sim) {
         GeneratedBoardInstance owner = requireCurrent(sim);
-        return signature(sim, owner, sources(owner), stress(owner), fuses(owner));
+        return signature(sim, owner, sources(owner), stress(owner), fuses(owner), wear(owner));
     }
 
     private static String signature(CirSim sim, GeneratedBoardInstance owner,
             Vector<PlayerSessionSave.Source> sources, Vector<PlayerSessionSave.Stress> stress,
-            Vector<PlayerSessionSave.Fuse> fuses) {
+            Vector<PlayerSessionSave.Fuse> fuses, Vector<PlayerSessionSave.Wear> wear) {
         PhysicalBoardRuntime runtime = owner.getPhysicalBoardRuntime();
         StringBuilder out = new StringBuilder("player-semantic-state@1;");
         field(out, PhysicalBoardFingerprint.of(owner));
@@ -616,6 +650,10 @@ final class PlayerSessionState {
         for (PlayerSessionSave.Fuse fuse : fuses) {
             field(out, "FUSE"); field(out, fuse.partId); field(out, number(fuse.heat));
             field(out, Boolean.toString(fuse.blown));
+        }
+        for (PlayerSessionSave.Wear item : wear) {
+            field(out, "WEAR"); field(out, item.key); field(out, number(item.damage));
+            field(out, Boolean.toString(item.failed));
         }
         // Private canonical topology and failure ownership never enter the exported artifact.
         return PlayerSessionFingerprint.of(out.toString());

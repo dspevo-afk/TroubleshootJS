@@ -29,7 +29,7 @@ customer retest. Sessions can be saved and restored.
 
 ## Milestone status
 
-63 complete · 1 in progress · 1 parked · 8 unstarted.
+64 complete · 1 in progress · 1 parked · 7 unstarted.
 
 | Lane | Complete | In progress / parked | Unstarted |
 |---|---|---|---|
@@ -43,7 +43,7 @@ customer retest. Sessions can be saved and restored.
 | Releases | REL-A, REL-B | | REL-1 |
 | Microcontroller | MCU-1, MCU-2 | | |
 | Circuit import | IMPORT-1 – IMPORT-5 | | |
-| Advanced (X) | X01 | X09 (in progress) | X02–X08 |
+| Advanced (X) | X01, X02 | X09 (in progress) | X03–X08 |
 
 "Complete" means accepted within the scope written on the milestone card. Those
 scopes are bounded: fixed seed corpora, the reference PC, and EASY/MEDIUM only.
@@ -92,8 +92,10 @@ Found or confirmed by the 2026-12-28 audit, most important first.
 3. **Recorded earlier and not rerun:** slow signals overrun the scope history
    ([U09](task-evidence/U09/README.md)); empty footprints are not clickable and
    one-sided boards show no copper in the default view
-   ([playability pass](task-evidence/playability-pass/README.md)); reversed
-   capacitors are not modelled and reversed diodes take no damage.
+   ([playability pass](task-evidence/playability-pass/README.md)); capacitors cannot be
+   fitted reversed and reverse breakdown of diodes is not modelled.
+   Resistor overheating runs at the slow board clock, so on a steady board it takes far
+   longer than damage to other parts ([X02](task-evidence/X02/README.md)).
 4. **Unused meter buttons** (HOLD, RANGE, MIN/MAX, A, capacitance, duty and temperature)
    are drawn greyed and not implemented. Milliamps works.
 5. **Testing gaps:** `U04SessionContractTest` fails when run alone; the GitHub
@@ -116,7 +118,8 @@ Suggested order. Each needs its own authorization.
    copper face ([record](task-evidence/E14/README.md)).
 4. **Later lanes** enter through content that consumes them: the other X milestones.
    X01 is one board with three faults that show only while it runs
-   ([record](task-evidence/X01/README.md)).
+   ([record](task-evidence/X01/README.md)). X02 lets LEDs, transistors, MOSFETs, diodes,
+   capacitors and relay coils be damaged by abuse ([record](task-evidence/X02/README.md)).
    Import takes passive DC circuits
    ([IMPORT-1](task-evidence/IMPORT-1/README.md)), diodes, NPN transistors and
    capacitors ([IMPORT-2](task-evidence/IMPORT-2/README.md)) and NAND gates or comparators

@@ -9,6 +9,8 @@ final class ServiceRelayElm extends RelayElm {
     /** A failed warm winding: too resistive to hold the relay, still a path for its node. */
     private static final double DROPPED_OHMS = 1e5;
     boolean contactOpen;
+    /** X02: the winding burned out from overvoltage. Set only by the part stress owner. */
+    boolean coilBurned;
     int intermittent;
     private double ncCurrent, noCurrent, warm, cold;
     private boolean energized;
@@ -36,7 +38,7 @@ final class ServiceRelayElm extends RelayElm {
     }
     /** A coil that can open while running is stamped step by step instead of once. */
     void stamp() {
-        if (intermittent != COIL_DROPS_WHEN_WARM) { super.stamp(); return; }
+        if (!coilChangesByStep()) { super.stamp(); return; }
         ind.stamp(nodes[nCoil1], nodes[nCoil3]);
         sim.stampNonLinear(nodes[nCoil3]);
         sim.stampNonLinear(nodes[nCoil2]);
@@ -44,7 +46,7 @@ final class ServiceRelayElm extends RelayElm {
     }
     void doStep() {
         ind.doStep(volts[nCoil1]-volts[nCoil3]);
-        if (intermittent == COIL_DROPS_WHEN_WARM)
+        if (coilChangesByStep())
             sim.stampResistor(nodes[nCoil3], nodes[nCoil2], isCoilDropped() ? DROPPED_OHMS : coilR);
         sim.stampResistor(nodes[0],nodes[1],i_position==0?r_on:r_off);
         sim.stampResistor(nodes[0],nodes[2],noResistance());
@@ -70,8 +72,12 @@ final class ServiceRelayElm extends RelayElm {
         energized = false;
     }
     boolean isCoilDropped() {
-        return intermittent == COIL_DROPS_WHEN_WARM && warm >= WARM_SECONDS;
+        return coilBurned || intermittent == COIL_DROPS_WHEN_WARM && warm >= WARM_SECONDS;
     }
+    private boolean coilChangesByStep() {
+        return coilBurned || intermittent == COIL_DROPS_WHEN_WARM;
+    }
+    double coilVolts() { return Math.abs(volts[nCoil1]-volts[nCoil2]); }
     private boolean contactMissing() {
         return intermittent == CONTACT_MISSES_ALTERNATE && operations > 0 && operations % 2 == 0;
     }

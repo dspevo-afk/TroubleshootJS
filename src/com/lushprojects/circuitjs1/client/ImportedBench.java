@@ -75,11 +75,11 @@ final class ImportedBench {
             StandardPhysicalDefinitionProviders.NPN.add(specs, new NpnSpecification(part.id, 100));
         for (ImportedCircuit.Element part : design.capacitors)
             StandardPhysicalDefinitionProviders.CAPACITOR.add(specs, new CapacitorSpecification(part.id,
-                part.value, 20, part.polarized ? 16 : 25, part.polarized ?
+                part.value, 20, capacitorVolts(design, part), part.polarized ?
                     PhysicalPackages.RADIAL_ELECTROLYTIC_CAPACITOR :
                     PhysicalPackages.RADIAL_CERAMIC_CAPACITOR,
                 new CapacitorNameplate(part.polarized ? "Electrolytic capacitor" : "Ceramic capacitor",
-                    marking(part))));
+                    marking(design, part))));
         if (design.hasChip())
             specs.addPhysicalDefinition("U1", design.chipSpecification(),
                 new PhysicalNameplate("U1", design.chipSpecification().partName()),
@@ -88,10 +88,19 @@ final class ImportedBench {
         return specs;
     }
 
-    private static String marking(ImportedCircuit.Element part) {
+    /** The smallest standard rating that covers the supplies, at least the usual one for its kind. */
+    private static int capacitorVolts(ImportedDesign design, ImportedCircuit.Element part) {
+        double supply = design.volts + design.secondVolts;
+        int usual = part.polarized ? 16 : 25;
+        for (int volts : new int[] { 16, 25, 35, 50 })
+            if (volts >= usual && volts >= supply) return volts;
+        return 63;
+    }
+
+    private static String marking(ImportedDesign design, ImportedCircuit.Element part) {
         long nanofarads = Math.round(part.value * 1e9);
         String size = nanofarads >= 1000 ? (nanofarads / 1000) + " uF" : nanofarads + " nF";
-        return size + (part.polarized ? " 16 V" : " 25 V");
+        return size + " " + capacitorVolts(design, part) + " V";
     }
 
     ImportedBench(ImportedDesign design, BoardPhysicalSpecifications specs) {

@@ -54,6 +54,21 @@ package com.lushprojects.circuitjs1.client;
 		    maxBrightnessCurrent;
 	}
 
+	/** X02: burned open by overcurrent. Set only by the part stress owner. */
+	boolean burnedOpen;
+	void doStep() {
+	    if (burnedOpen)
+		sim.stampResistor(nodes[0], nodes[diodeEndNode], PartStressMonitor.OPEN_OHMS);
+	    else
+		super.doStep();
+	}
+	void calculateCurrent() {
+	    if (burnedOpen)
+		current = (volts[0]-volts[diodeEndNode])/PartStressMonitor.OPEN_OHMS;
+	    else
+		super.calculateCurrent();
+	}
+
 	Point ledLead1, ledLead2, ledCenter;
 	void setPoints() {
 	    super.setPoints();
