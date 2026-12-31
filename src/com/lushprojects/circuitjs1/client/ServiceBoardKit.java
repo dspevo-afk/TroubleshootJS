@@ -50,6 +50,8 @@ final class ServiceBoardKit {
     static final class Resistor {
         final String id;
         final double ohms;
+        /** Power rating; a position that runs warm needs more than the usual quarter watt. */
+        double ratedWatts = ResistorNameplate.DEFAULT_RATED_WATTAGE;
         final ResistorElm element;
         final SwitchElm openSwitch;
         final WireElm lead1, lead2;
@@ -250,7 +252,8 @@ final class ServiceBoardKit {
         elements.add(openPath.getSimulationElement());
         ResistorNameplate spec = StandardPhysicalDefinitionProviders.RESISTOR.require(specs, id);
         PhysicalResistorPart original = new PhysicalResistorPart(id + "_ORIGINAL", spec,
-            new ResistorNameplate(id + "_ORIGINAL", resistor.ohms, 5), specs.getNameplate(id),
+            new ResistorNameplate(id + "_ORIGINAL", resistor.ohms, 5, resistor.ratedWatts),
+            specs.getNameplate(id),
             resistor.element, fault, openPath, ResistorPartLocation.INSTALLED,
             new PhysicalPartProvenance(PhysicalPartProvenance.GENERATED_ORIGINAL, id));
         components.bindAuxiliaryComponentElement(id, openPath.getSimulationElement());
@@ -262,7 +265,7 @@ final class ServiceBoardKit {
             runtime.getCapability(ReplaceableResistorBoardCapability.ID) == null ?
                 ReplaceableResistorBoardCapability.ID : ReplaceableResistorBoardCapability.ID + "_" + id,
             new ReplaceableComponentSlot(id, spec, original, resistor.lead1, resistor.lead2,
-                runtime.createSlot(id)), inventory, new ResistorReplacementCatalog(), null));
+                runtime.createSlot(id)), inventory, ResistorReplacementCatalog.forSpecification(spec), null));
         connections.bind(id, id + ".1", bindings.getEndpoint(id + ".1"), post(resistor.element, 0),
             resistor.lead1);
         connections.bind(id, id + ".2", bindings.getEndpoint(id + ".2"), original.getPublicTerminal(1),

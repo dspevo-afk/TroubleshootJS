@@ -31,5 +31,9 @@ enum GeneratedFaultType {
     /** X01: a relay coil that opens once it has been driven for a while. */
     RELAY_COIL_DROPOUT,
     /** X01: a relay contact that misses every second operation. */
-    RELAY_CONTACT_INTERMITTENT
+    RELAY_CONTACT_INTERMITTENT,
+    /** X03: a diode that leaks across itself; it drops some volts and runs warm. */
+    DIODE_LEAK,
+    /** X03: the same leak inside a capacitor. */
+    CAPACITOR_LEAK
 }

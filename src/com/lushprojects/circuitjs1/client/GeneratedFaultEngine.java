@@ -92,6 +92,13 @@ class GeneratedFaultEngine {
             new ResistiveShortFaultEffect(bridge));
     }
 
+    /** X03: a part that leaks across itself instead of shorting outright. */
+    static GeneratedFaultCandidate leak(String id, GeneratedFaultType type, String familyId,
+            long seed, String componentId, ResistorElm bridge, double ohms) {
+        return candidate(new GeneratedFault(id, type, componentId, familyId, seed),
+            new ResistiveShortFaultEffect(bridge, ohms));
+    }
+
     static GeneratedFaultCandidate transistorCollectorOpen(String id, String familyId,
             long seed, String componentId, SwitchElm switchElement) {
         return candidate(new GeneratedFault(id, GeneratedFaultType.TRANSISTOR_CE_OPEN,

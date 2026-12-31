@@ -364,6 +364,7 @@ final class GenerationRequest {
                 SegmentDisplayGenerator.routingBoard(prepared.request.descriptor.getRootSeed()) :
                 LampDriverGenerator.FAMILY_ID.equals(leafFamily) ? LampDriverGenerator.routingBoard() :
                 SupplyWarningGenerator.FAMILY_ID.equals(leafFamily) ? SupplyWarningGenerator.routingBoard() :
+                WarmRailGenerator.FAMILY_ID.equals(leafFamily) ? WarmRailGenerator.routingBoard() :
                 BatteryCheckGenerator.FAMILY_ID.equals(leafFamily) ? BatteryCheckGenerator.routingBoard() :
                 SignalSelectorGenerator.FAMILY_ID.equals(leafFamily) ?
                 SignalSelectorGenerator.routingBoard() :

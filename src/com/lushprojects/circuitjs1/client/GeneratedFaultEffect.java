@@ -320,17 +320,22 @@ class ResistiveShortFaultEffect implements GeneratedFaultEffect {
     static final double SOUND_OHMS = 1e12;
     private static final double SHORTED_OHMS = .1;
     private final ResistorElm bridge;
+    private final double faultOhms;
     private boolean applied;
 
-    ResistiveShortFaultEffect(ResistorElm bridge) {
-        if (bridge == null)
+    ResistiveShortFaultEffect(ResistorElm bridge) { this(bridge, SHORTED_OHMS); }
+
+    /** A leak is the same defect with enough resistance left to drop volts and get warm. */
+    ResistiveShortFaultEffect(ResistorElm bridge, double faultOhms) {
+        if (bridge == null || !(faultOhms > 0) || !(faultOhms < SOUND_OHMS))
             throw new IllegalArgumentException("Missing short bridge");
         this.bridge = bridge;
+        this.faultOhms = faultOhms;
         setApplied(false);
     }
 
     public void setApplied(boolean applied) {
-        bridge.setResistance(applied ? SHORTED_OHMS : SOUND_OHMS);
+        bridge.setResistance(applied ? faultOhms : SOUND_OHMS);
         this.applied = applied;
     }
 

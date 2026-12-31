@@ -8839,3 +8839,15 @@ a burned LED or coil is a flag on its element. While any part is over its limit 
 loop advances extra board time. Damage is saved by part and element in the session's
 optional `WEAR` section and is part of the state signature. A solver reset does not heal it.
 Resistor and fuse damage keep their earlier owners.
+
+## Part temperature
+
+X03 surface temperature is derived state owned by `ThermalMonitor`, held by each
+`PhysicalBoardRuntime`. It averages the power CircuitJS solves in each part's elements (and
+any element its fault adds inside it), sampled every 31st accepted step, and moves a single thermal mass
+toward `25 + kelvinPerWatt * power` over elapsed bench time (`CirSim.advanceThermalClock`),
+the same way warming or cooling. It is not saved, never damages a part and never changes the
+circuit. Players read it with the `TEMPERATURE` meter mode on the selected part. The
+diagnostic program's `TEMPERATURE` step samples the settled value from the solved state, so a
+board whose faults read alike in volts and ohms can still be proved solvable; only the
+`WARM_RAIL` family declares it. Chips, connectors and transformers have no temperature.

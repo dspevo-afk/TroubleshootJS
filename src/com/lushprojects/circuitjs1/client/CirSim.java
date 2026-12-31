@@ -1211,6 +1211,8 @@ MouseOutHandler, MouseWheelHandler {
             startGeneration(GenerationRequest.leaf(QuickPlayFamilyRegistry.NPN_LOW_SIDE_SWITCH, troubleshootFixtureSeed, false));
 	else if ("relay".equals(troubleshootChallenge))
             startGeneration(GenerationRequest.leaf(QuickPlayFamilyRegistry.RELAY_OUTPUT, troubleshootFixtureSeed, false));
+	else if ("warm-rail".equals(troubleshootChallenge))
+            startGeneration(GenerationRequest.leaf(QuickPlayFamilyRegistry.WARM_RAIL, troubleshootFixtureSeed, false));
 	else if ("intermittent".equals(troubleshootChallenge))
             startGeneration(GenerationRequest.leaf(QuickPlayFamilyRegistry.INTERMITTENT_RELAY, troubleshootFixtureSeed, false));
 	else if ("control-board".equals(troubleshootChallenge))
@@ -1877,6 +1879,21 @@ MouseOutHandler, MouseWheelHandler {
 // *****************************************************************
 //                     UPDATE CIRCUIT
     
+    private GeneratedBoardInstance thermalOwner;
+    private long thermalMillis;
+
+    /** X03: parts warm and cool in bench time, however much board time a frame covered. */
+    private void advanceThermalClock(long now) {
+	if (generatedBoardInstance != null && thermalOwner == generatedBoardInstance &&
+		now > thermalMillis) {
+	    generatedBoardInstance.getPhysicalBoardRuntime().getThermal().advance(
+		(now - thermalMillis) / 1000.0, boardPowerController.isElectricallyUnpowered());
+	    if (instrumentController != null) instrumentController.refreshThermometer();
+	}
+	thermalOwner = generatedBoardInstance;
+	thermalMillis = now;
+    }
+
     public void updateCircuit() {
     if (generationCoordinator != null && generationCoordinator.isBetweenSteps()) return;
     if (solverExecutor.isUnavailable()) return;
@@ -1975,6 +1992,7 @@ MouseOutHandler, MouseWheelHandler {
 	    myruntime+=System.currentTimeMillis()-myrunstarttime;
 	}
 	long sysTime = System.currentTimeMillis();
+	advanceThermalClock(sysTime);
 		if (simRunning) {
 			
 			if (lastTime != 0) {
@@ -3578,8 +3596,10 @@ MouseOutHandler, MouseWheelHandler {
 		iterationElements[i].stepFinished();
 	    // A meter stimulus or a restoring session must not wear the board's parts.
 	    if (generatedBoardInstance != null && !activeMeasurementOverlay && !dcAnalysisFlag &&
-		    !PlayerSessionState.isRestoring(this))
+		    !PlayerSessionState.isRestoring(this)) {
 		generatedBoardInstance.getPhysicalBoardRuntime().getPartStress().acceptStep(timeStep);
+		generatedBoardInstance.getPhysicalBoardRuntime().getThermal().acceptStep(timeStep);
+	    }
 	    if (!delayWireProcessing)
 		calcWireCurrents();
 	    for (i = 0; i != scopeCount; i++)

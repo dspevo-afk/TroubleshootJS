@@ -252,6 +252,16 @@ final class GeneratedScenarioLibrary {
         return new GeneratedScenarioCatalog<GeneratedObservedBehavior>(candidates);
     }
 
+    static GeneratedScenarioCatalog<GeneratedObservedBehavior> warmRail() {
+        SweptScenarioCompatibility compatibility = new SweptScenarioCompatibility();
+        Vector<GeneratedScenario<GeneratedObservedBehavior>> candidates =
+            new Vector<GeneratedScenario<GeneratedObservedBehavior>>();
+        candidates.add(new GeneratedScenario<GeneratedObservedBehavior>("POWER_LAMP_DIM",
+            "DIM_AND_WARM", "The power lamp is very dim, and the board smells warm after a while.",
+            GeneratedObservedBehavior.SUPPLY_RAIL_LOADED, compatibility, compatibility));
+        return new GeneratedScenarioCatalog<GeneratedObservedBehavior>(candidates);
+    }
+
     static GeneratedScenarioCatalog<GeneratedObservedBehavior> batteryCheck() {
         SweptScenarioCompatibility compatibility = new SweptScenarioCompatibility();
         Vector<GeneratedScenario<GeneratedObservedBehavior>> candidates =

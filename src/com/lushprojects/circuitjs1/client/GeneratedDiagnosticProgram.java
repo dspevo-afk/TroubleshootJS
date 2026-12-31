@@ -13,7 +13,8 @@ final class GeneratedDiagnosticProgram {
     static final int MAX_STEPS = 4096;
     static final double MAX_TOTAL_WAIT_SECONDS = 10.0;
     enum Kind { INPUT, POWER, PROFILE_POWER, WAIT, SETTLE,
-        DC_VOLTAGE, AC_VOLTAGE, RESISTANCE, CONTINUITY, DIODE, GENERATOR_ON, GENERATOR_OFF }
+        DC_VOLTAGE, AC_VOLTAGE, RESISTANCE, CONTINUITY, DIODE, GENERATOR_ON, GENERATOR_OFF,
+        TEMPERATURE }
 
     static final class Step {
         final Kind kind;
@@ -146,7 +147,7 @@ final class GeneratedDiagnosticProgram {
         Builder generatorOff(String id) { return add(Kind.GENERATOR_OFF, id, null, null, null, 0); }
         Builder measure(Kind kind, String id, String red, String black) {
             if (kind != Kind.DC_VOLTAGE && kind != Kind.AC_VOLTAGE && kind != Kind.RESISTANCE &&
-                    kind != Kind.CONTINUITY && kind != Kind.DIODE)
+                    kind != Kind.CONTINUITY && kind != Kind.DIODE && kind != Kind.TEMPERATURE)
                 throw new IllegalArgumentException("Not a diagnostic instrument");
             return add(kind, id, red, black, null, 0);
         }

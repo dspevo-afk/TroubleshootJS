@@ -1127,6 +1127,38 @@ class InstrumentController {
 
     BenchGenerator generator() { return sim.benchGenerator; }
 
+    /** Redraws the thermometer as parts warm or the selection moves; other modes ignore it. */
+    void refreshThermometer() {
+        if (activeStrategy instanceof TemperatureInstrumentMode && sim.isChallengeInteractionEnabled())
+            activeStrategy.display(this);
+    }
+
+    /** The installed or loose part the player has selected, or null. */
+    String getSelectedPartIdForStrategy() {
+        GeneratedBoardInstance instance = sim.getGeneratedBoardInstance();
+        if (instance == null || sim.pcbWorkbenchController == null) return null;
+        PcbWorkbenchRenderer renderer = sim.pcbWorkbenchController.getRenderer();
+        String componentId = renderer.getSelectedComponentId();
+        if (componentId == null) return renderer.getSelectedPartId();
+        PhysicalPart<?> part = instance.getPhysicalBoardRuntime().getInstalledPart(componentId);
+        return part == null ? null : part.getId();
+    }
+
+    double getPartCelsiusForStrategy(String partId) {
+        return sim.getGeneratedBoardInstance().getPhysicalBoardRuntime().getThermal().celsius(partId);
+    }
+
+    /** For a reading redrawn every frame: the screen is only touched when it changes. */
+    void setSteadyInstrumentDisplayForStrategy(String text, String status) {
+        if (!text.equals(readingLabel.getText())) {
+            readingLabel.setText(text);
+            readingLabel.getElement().setAttribute("data-compact-reading", "false");
+        }
+        if (!status.equals(statusLabel.getText()) ||
+                status.length() > 0 != statusLabel.isVisible())
+            setInstrumentStatusForStrategy(status);
+    }
+
     void configureGeneratorControlsForStrategy(String[] labels, boolean outputOn) {
         for (int i = 0; i < generatorButtons.length; i++)
             generatorButtons[i].setText(labels[i]);

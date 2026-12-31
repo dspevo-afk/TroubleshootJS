@@ -75,6 +75,8 @@ final class GeneratedFaultServiceabilityCatalog {
         case RESISTOR_INTERMITTENT_OPEN:
         case RELAY_COIL_DROPOUT:
         case RELAY_CONTACT_INTERMITTENT:
+        case DIODE_LEAK:
+        case CAPACITOR_LEAK:
             return serviceable(GeneratedFaultLocus.componentInternal(componentId),
                 fault.getType() == GeneratedFaultType.TRANSISTOR_CE_OPEN ||
                 fault.getType() == GeneratedFaultType.TRANSISTOR_CE_SHORT ||

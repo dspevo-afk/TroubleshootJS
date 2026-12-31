@@ -330,7 +330,7 @@ final class ArchitectureDeveloperVerifier {
                     "DC_CURRENT") &&
                 sim.instrumentController.isPlayerVisibleModeButtonRegisteredForDeveloperVerification(
                     "LOGIC") &&
-                registry.getPlayerVisibleModes().size() == 9,
+                registry.getPlayerVisibleModes().size() == 10,
             "production visible instrument provider was not registered generically");
         sim.instrumentController.clearTargets();
         sim.instrumentController.clickPlayerVisibleModeButtonForDeveloperVerification(

@@ -54,10 +54,10 @@ final class PartStressMonitor {
 
     /** Every mechanism of every part, including removed originals and loose purchases. */
     Vector<Wear> wear() {
-        Vector<String> ids = runtime.getPartOrder();
+        int count = runtime.getPartCount();
         // The inventory only grows, or loses a purchase that failed to complete.
-        if (ids.size() < scannedParts) { wear.clear(); scannedParts = 0; }
-        while (scannedParts < ids.size()) scan(runtime.getPart(ids.get(scannedParts++)));
+        if (count < scannedParts) { wear.clear(); scannedParts = 0; }
+        while (scannedParts < count) scan(runtime.getPart(runtime.getPartId(scannedParts++)));
         return wear;
     }
 

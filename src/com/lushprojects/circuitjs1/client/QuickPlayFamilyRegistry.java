@@ -35,6 +35,7 @@ final class QuickPlayFamilyRegistry {
     static final String ALARM_LATCH = AlarmLatchGenerator.FAMILY_ID;
     static final String MOTOR_REVERSING = RelayReversingGenerator.FAMILY_ID;
     static final String MOTOR_DRIVER = MotorDriverGenerator.FAMILY_ID;
+    static final String WARM_RAIL = WarmRailGenerator.FAMILY_ID;
     private QuickPlayFamilyRegistry() { }
 
     static Vector<String> getNormalPlayerFamilyIds() {
@@ -65,6 +66,7 @@ final class QuickPlayFamilyRegistry {
         result.add(NMOS_LOW_SIDE_SWITCH);
         result.add(RELAY_OUTPUT);
         result.add(INTERMITTENT_RELAY);
+        result.add(WARM_RAIL);
         result.add(SENSOR_CONTROL);
         result.add(Rb15Plan.FAMILY_ID);
         result.add(LED_TRACE_REPAIR);
@@ -73,7 +75,7 @@ final class QuickPlayFamilyRegistry {
 
     static boolean isNormalPlayerEligible(String familyId) {
         return Rb15Plan.FAMILY_ID.equals(familyId) || SENSOR_CONTROL.equals(familyId) ||
-            INTERMITTENT_RELAY.equals(familyId) ||
+            INTERMITTENT_RELAY.equals(familyId) || WARM_RAIL.equals(familyId) ||
             RELAY_OUTPUT.equals(familyId) || LED_INDICATOR.equals(familyId) ||
             LED_TRACE_REPAIR.equals(familyId) ||
             DIODE_PROTECTED_INDICATOR.equals(familyId) ||
@@ -91,6 +93,8 @@ final class QuickPlayFamilyRegistry {
         if (RELAY_OUTPUT.equals(familyId)) return new RelayOutputGenerator().generate(seed);
         if (INTERMITTENT_RELAY.equals(familyId))
             return new RelayOutputGenerator().generateIntermittent(seed, null);
+        if (WARM_RAIL.equals(familyId))
+            return new WarmRailGenerator().generate(seed);
         if (LED_INDICATOR.equals(familyId))
             return new LedIndicatorGenerator().generate(seed);
         if (LED_TRACE_REPAIR.equals(familyId))

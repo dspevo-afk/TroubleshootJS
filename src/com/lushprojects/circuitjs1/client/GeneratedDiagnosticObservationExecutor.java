@@ -281,6 +281,10 @@ final class GeneratedDiagnosticObservationExecutor {
         case GENERATOR_OFF:
             sim.benchGenerator.reset();
             break;
+        case TEMPERATURE:
+            sim.instrumentController.exitInstrumentModeIfActiveForDeveloperVerification();
+            addTemperatureSample(step.id, step.red);
+            break;
         default:
             ProbeTarget red = boardProbe(step.red);
             ProbeTarget black = boardProbe(step.black);
@@ -310,6 +314,21 @@ final class GeneratedDiagnosticObservationExecutor {
             break;
         }
     }
+
+        /**
+         * X03: the temperature of the part that owns the pad, once the solved dissipation
+         * has had time to warm it. A thermocouple is good to a few degrees.
+         */
+        private void addTemperatureSample(String sampleId, String padId) {
+            String componentId = instance.getBoard().getPad(padId).getComponentId();
+            PhysicalPart<?> part = instance.getPhysicalBoardRuntime().getInstalledPart(componentId);
+            require(part != null, "Diagnostic temperature target is not installed: " + padId);
+            double celsius = instance.getPhysicalBoardRuntime().getThermal()
+                .settledCelsius(part.getId());
+            require(!Double.isNaN(celsius), "Diagnostic part has no temperature: " + padId);
+            trace.recordMeterMode(TemperatureInstrumentMode.ID);
+            samples.add(new GeneratedDiagnosticSample(sampleId, celsius, 5));
+        }
 
         private double measureDc(String redId, String blackId) {
             ProbeTarget red = boardProbe(redId);

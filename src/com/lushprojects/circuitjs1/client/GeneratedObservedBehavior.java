@@ -68,5 +68,7 @@ enum GeneratedObservedBehavior {
     FAN_STATUS_DARK,
     /** An imported board: which output is wrong comes from its own complaint. */
     IMPORTED_OUTPUT_WRONG,
-    RELAY_LOAD_UNRELIABLE
+    RELAY_LOAD_UNRELIABLE,
+    /** X03: something across the supply is drawing it down. */
+    SUPPLY_RAIL_LOADED
 }

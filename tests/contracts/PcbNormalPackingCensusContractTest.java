@@ -35,6 +35,7 @@ public final class PcbNormalPackingCensusContractTest {
         QuickPlayFamilyRegistry.NMOS_LOW_SIDE_SWITCH,
         QuickPlayFamilyRegistry.RELAY_OUTPUT,
         QuickPlayFamilyRegistry.INTERMITTENT_RELAY,
+        QuickPlayFamilyRegistry.WARM_RAIL,
         QuickPlayFamilyRegistry.SENSOR_CONTROL,
         Rb15Plan.FAMILY_ID,
         QuickPlayFamilyRegistry.LED_TRACE_REPAIR,
@@ -120,7 +121,7 @@ public final class PcbNormalPackingCensusContractTest {
         for (int i = 0; i < FAMILIES.length; i++)
             require(FAMILIES[i].equals(active.get(i)),
                 "normal active family catalog order is stable at index " + i);
-        require(registered.size() == 32 && registered.contains(Rb56Plan.FAMILY_ID),
+        require(registered.size() == 33 && registered.contains(Rb56Plan.FAMILY_ID),
             "registered catalog retains RB56 alongside all twenty-three active families");
         require(PlayerFamilyCatalog.isNormalPlayerEnabled(Rb56Plan.FAMILY_ID),
             "RB56 is enabled through normal-player admission");

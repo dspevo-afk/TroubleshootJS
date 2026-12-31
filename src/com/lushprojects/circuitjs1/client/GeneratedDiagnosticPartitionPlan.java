@@ -412,6 +412,7 @@ final class GeneratedDiagnosticPartitionPlan {
             case AC_VOLTAGE:
             case RESISTANCE:
             case CONTINUITY:
+            case TEMPERATURE:
                 addSampleId(result, step.id);
                 break;
             case DIODE:

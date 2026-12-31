@@ -169,6 +169,9 @@ final class PhysicalBoardRuntime {
     }
 
     Vector<String> getPartOrder() { return new Vector<String>(partOrder); }
+    /** For owners that look every solver step, where copying the order would cost. */
+    int getPartCount() { return partOrder.size(); }
+    String getPartId(int index) { return partOrder.get(index); }
 
     Vector<String> getPartIds() {
         Vector<String> result = new Vector<String>();
@@ -414,6 +417,9 @@ final class PhysicalBoardRuntime {
     /** X02: damage belongs to physical parts, so the board that owns them keeps it. */
     private final PartStressMonitor partStress = new PartStressMonitor(this);
     PartStressMonitor getPartStress() { return partStress; }
+    /** X03: warmth is derived state; a new board starts cold. */
+    private final ThermalMonitor thermal = new ThermalMonitor(this);
+    ThermalMonitor getThermal() { return thermal; }
 
     void observeSimulationTime(double simulationTime) {
         partStress.commit(CircuitElm.sim);
