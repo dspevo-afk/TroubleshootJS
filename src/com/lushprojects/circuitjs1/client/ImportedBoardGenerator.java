@@ -20,10 +20,13 @@ final class ImportedBoardGenerator {
         design = analysis.design;
     }
 
-    /** A chip's two halves fail separately, so a chip fault also names its half. */
-    static String faultId(String componentId, boolean shorted, int unit) {
-        return "IMPORT_" + componentId + (unit < 0 ? "" : "_UNIT" + (unit + 1)) +
-            (shorted ? "_SHORT" : "_OPEN");
+    /**
+     * A chip's two halves fail separately, so a chip fault also names its half; a relay's coil
+     * and contacts fail separately too.
+     */
+    static String faultId(ImportedAnalysis.Failure failure) {
+        return "IMPORT_" + failure.componentId + (failure.unit < 0 ? "" : "_UNIT" + (failure.unit + 1)) +
+            (failure.contact ? "_CONTACT" : "") + (failure.shorted ? "_SHORT" : "_OPEN");
     }
 
     GeneratedBoardInstance generate(long seed) { return generate(seed, null); }
@@ -49,6 +52,8 @@ final class ImportedBoardGenerator {
         for (ImportedCircuit.Element part : design.capacitors)
             components.bindComponent(part.id, bench.capacitors.get(part.id).element);
         if (design.hasChip()) components.bindComponent("U1", bench.chip);
+        for (ImportedCircuit.Element part : design.relays)
+            components.bindComponent(part.id, bench.relays.get(part.id));
 
         Vector<GeneratedFaultCandidate> faults = new Vector<GeneratedFaultCandidate>();
         for (ImportedAnalysis.Failure failure : analysis.faults)
@@ -68,6 +73,15 @@ final class ImportedBoardGenerator {
         bindings.bindPad("J1.2", ServiceBoardKit.post(kit.ground, 0));
         bindPads(bindings, bench, design.switches, bench.switches);
         bindPads(bindings, bench, design.loads, bench.loads);
+        if (design.secondSupply != null) {
+            bindings.bindPad(design.secondConnector() + ".1", ServiceBoardKit.post(bench.secondInput, 1));
+            bindings.bindPad(design.secondConnector() + ".2",
+                netEndpoint(bench, design.isolated ? "GND2" : "GND"));
+        }
+        for (ImportedCircuit.Element part : design.relays)
+            for (int i = 0; i < RelaySpecification.TERMINALS.length; i++)
+                bindings.bindPad(part.id + "." + RelaySpecification.TERMINALS[i],
+                    ServiceBoardKit.post(bench.relayCopper.get(part.id)[i], 1));
         for (ImportedCircuit.Element part : design.resistors)
             for (int post = 0; post < 2; post++)
                 bindings.bindPad(part.id + "." + (post + 1), netEndpoint(bench, design.net(part, post)));
@@ -104,6 +118,8 @@ final class ImportedBoardGenerator {
         backing.addAll(bench.loads);
         for (ImportedCircuit.Element part : offBoard)
             connectorSlots.add(runtime.createSlot(design.connector(part)));
+        PhysicalBoardSlot secondSlot = design.secondSupply == null ? null :
+            runtime.createSlot(design.secondConnector());
 
         GeneratedComponentConnectionBindings connections = new GeneratedComponentConnectionBindings(board);
         for (ImportedCircuit.Element part : design.resistors)
@@ -124,6 +140,9 @@ final class ImportedBoardGenerator {
         if (design.hasChip())
             installChip(runtime, specs, connections, bindings, bench,
                 "U1".equals(fault.getTargetComponentId()) ? faultBinding : null);
+        for (ImportedCircuit.Element part : design.relays)
+            installRelay(runtime, connections, bindings, bench, part,
+                part.id.equals(fault.getTargetComponentId()) ? faultBinding : null);
         inputSlot.install(ServiceBoardKit.connector("J1", specs, bindings, kit.vinInput));
         for (int i = 0; i < offBoard.size(); i++)
             connectorSlots.get(i).install(ServiceBoardKit.connector(design.connector(offBoard.get(i)),
@@ -134,14 +153,29 @@ final class ImportedBoardGenerator {
         powerElements.add(kit.supply); powerElements.add(kit.powerSwitch);
         power.bindPowerInput("VIN_INPUT", new ExternalPowerSimulationBinding(powerElements,
             new SwitchExternalPowerControl(kit.powerSwitch)));
+        if (design.secondSupply != null) {
+            secondSlot.install(ServiceBoardKit.connector(design.secondConnector(), specs, bindings,
+                bench.secondInput));
+            Vector<CircuitElm> second = new Vector<CircuitElm>();
+            second.add(bench.secondSupply); second.add(bench.secondSwitch);
+            power.bindPowerInput("VIN2_INPUT", new ExternalPowerSimulationBinding(second,
+                new SwitchExternalPowerControl(bench.secondSwitch)));
+        }
 
         runtime.registerCapability(new StoredEnergyMeasurementReadinessCapability(runtime, bindings));
+        if (!design.relays.isEmpty())
+            runtime.registerCapability(new MotorRelayReadiness(bench.relays.values()
+                .toArray(new ServiceRelayElm[design.relays.size()])));
+        if (design.isolated) runtime.registerCapability(new SeparateReturns(design, bindings));
         Vector<String> wiring = new Vector<String>();
         for (String[] pad : pads()) { wiring.add(pad[0]); wiring.add(pad[1]); }
         GeneratedChallengeBehaviorContract behavior = new GeneratedChallengeBehaviorAdapter(
             new SweptBoardValidator(wiring.toArray(new String[wiring.size()])), new SweptFaultValidator(),
             new SweptRepairValidator());
         connections.declareConnectorHarness("J1", kit.vinInput, 1, kit.supply, 0);
+        if (design.secondSupply != null)
+            connections.declareConnectorHarness(design.secondConnector(), bench.secondInput, 1,
+                bench.secondSupply, 0);
         for (int i = 0; i < offBoard.size(); i++)
             connections.declareConnectorHarness(design.connector(offBoard.get(i)), backing.get(i), 0,
                 backing.get(i), 1);
@@ -179,7 +213,12 @@ final class ImportedBoardGenerator {
 
     private static GeneratedFaultCandidate candidate(ImportedBench bench, long seed,
             ImportedAnalysis.Failure failure) {
-        String id = failure.componentId, fault = faultId(id, failure.shorted, failure.unit);
+        String id = failure.componentId, fault = faultId(failure);
+        if (bench.relays.containsKey(id))
+            return new GeneratedFaultCandidate(new GeneratedFaultBinding(new GeneratedFault(fault,
+                failure.contact ? GeneratedFaultType.RELAY_CONTACT_OPEN :
+                    GeneratedFaultType.RELAY_COIL_OPEN, id, FAMILY_ID, seed),
+                new RelayFaultEffect(bench.relays.get(id), !failure.contact)), true);
         if (failure.unit >= 0)
             return GeneratedFaultEngine.chipOutputOpen(fault, FAMILY_ID, seed, id, bench.chip,
                 failure.unit);
@@ -202,6 +241,50 @@ final class ImportedBoardGenerator {
         return bench.design.circuit.element(id).polarized ?
             GeneratedFaultEngine.capacitorPositiveLeadOpen(fault, FAMILY_ID, seed, id, open) :
             GeneratedFaultEngine.ceramicCapacitorOpen(fault, FAMILY_ID, seed, id, open);
+    }
+
+    /** A relay is one part with five legs that owns a fault in its coil or its contacts. */
+    private static void installRelay(PhysicalBoardRuntime runtime,
+            GeneratedComponentConnectionBindings connections, BoardSimulationBindings bindings,
+            ImportedBench bench, ImportedCircuit.Element part, GeneratedFaultBinding fault) {
+        String id = part.id;
+        ServiceRelayElm relay = bench.relays.get(id);
+        for (int i = 0; i < RelaySpecification.TERMINALS.length; i++) {
+            String pad = id + "." + RelaySpecification.TERMINALS[i];
+            connections.bind(id, pad, bindings.getEndpoint(pad),
+                ServiceBoardKit.post(relay, RelaySpecification.POSTS[i]), bench.relayLeads.get(id)[i]);
+        }
+        PhysicalRelayPart original = new PhysicalRelayPart(id + "_ORIGINAL",
+            new RelaySpecification(part.value), relay, fault,
+            new PhysicalPartProvenance(PhysicalPartProvenance.GENERATED_ORIGINAL, id));
+        runtime.registerCapability(new ReplaceableRelayCapability(ReplaceableRelayCapability.ID,
+            runtime.createSlot(id), original, bench.relayLeads.get(id),
+            new ReplaceableRelayCapability.DischargeGuard() {
+                public boolean isDischarged(GeneratedBoardInstance owner, String componentId) {
+                    return MotorRelayReadiness.isDischarged(owner);
+                }
+            }));
+    }
+
+    /** A meter has no common point between two sources that share nothing. */
+    private static final class SeparateReturns implements MeasurementReferenceCapability {
+        private final ImportedDesign design;
+        private final BoardSimulationBindings bindings;
+        SeparateReturns(ImportedDesign design, BoardSimulationBindings bindings) {
+            this.design = design; this.bindings = bindings;
+        }
+        public String getCapabilityId() { return "IMPORTED_SEPARATE_RETURNS"; }
+        public MeasurementReferencePolicy.Result assessReference(MeasurementReferencePolicy.Mode mode,
+                CircuitPostMeasurementEndpoint red, CircuitPostMeasurementEndpoint black) {
+            String first = bindings.getNetIdForEndpoint(red), second = bindings.getNetIdForEndpoint(black);
+            // A part lifted off the board is measured on its own.
+            if (first == null || second == null) return MeasurementReferencePolicy.notApplicable();
+            return design.onSecondSide(first) == design.onSecondSide(second) ?
+                new MeasurementReferencePolicy.Result(MeasurementReferencePolicy.Decision.ADMITTED,
+                    "SAME_RESOLVED_REFERENCE") :
+                new MeasurementReferencePolicy.Result(MeasurementReferencePolicy.Decision.REJECTED,
+                    "ISOLATION_BOUNDARY");
+        }
     }
 
     private static PhysicalPackage capacitorPackage(ImportedCircuit.Element part) {
@@ -253,7 +336,7 @@ final class ImportedBoardGenerator {
         default: what = " stays on instead of going off after a moment.";
         }
         String result = design.switches.isEmpty() ? name + what :
-            "With " + design.stateLabel(complaint.state) + ", " + name + what;
+            design.when(complaint.state) + ", " + name + what;
         return Character.toUpperCase(result.charAt(0)) + result.substring(1);
     }
 
@@ -306,6 +389,14 @@ final class ImportedBoardGenerator {
         }
         for (int i = 0; design.hasChip() && i < design.chipKind().pinCount; i++)
             result.add(new String[] { "U1." + chipPin(i), design.chipNets()[i] });
+        if (design.secondSupply != null) {
+            result.add(new String[] { design.secondConnector() + ".1", "VCC2" });
+            result.add(new String[] { design.secondConnector() + ".2", design.isolated ? "GND2" : "GND" });
+        }
+        for (ImportedCircuit.Element part : design.relays)
+            for (int i = 0; i < RelaySpecification.TERMINALS.length; i++)
+                result.add(new String[] { part.id + "." + RelaySpecification.TERMINALS[i],
+                    design.net(part, RelaySpecification.POSTS[i]) });
         return result;
     }
 
@@ -336,11 +427,20 @@ final class ImportedBoardGenerator {
             parts.add(new Object[] { part.id, "CAPACITOR", capacitorPackage(part) });
         if (design.hasChip())
             parts.add(new Object[] { "U1", "IC", design.chipSpecification().physicalPackage() });
+        for (ImportedCircuit.Element part : design.relays)
+            parts.add(new Object[] { part.id, "RELAY", PhysicalPackages.RELAY_SPDT });
+        if (design.secondSupply != null)
+            parts.add(new Object[] { design.secondConnector(), "CONNECTOR",
+                PhysicalPackages.THROUGH_HOLE_CONNECTOR_2, design.secondConnector() + " SUPPLY 2" });
+        Vector<ExternalBoardPowerInput> more = new Vector<ExternalBoardPowerInput>();
+        if (design.secondSupply != null)
+            more.add(new ExternalBoardPowerInput("VIN2_INPUT", design.secondConnector() + ".1",
+                design.secondConnector() + ".2", "VCC2", design.isolated ? "GND2" : "GND"));
         Vector<String> flat = new Vector<String>();
         for (String[] pad : pads()) { flat.add(pad[0]); flat.add(pad[1]); }
         return ServiceBoardKit.board(FAMILY_ID, "TSJ IMPORT", nets.toArray(new String[nets.size()]),
             parts.toArray(new Object[parts.size()][]), flat.toArray(new String[flat.size()]),
-            design.hasChip() ? chipGroups() : null);
+            design.hasChip() ? chipGroups() : null, more);
     }
 
     /**
@@ -392,6 +492,8 @@ final class ImportedBoardGenerator {
             // Pads that share copper read the same, so each net is read once. That keeps the proof
             // of a board with several switch positions inside the generation budget.
             Vector<String> probes = poweredPads();
+            // A circuit with a return of its own is read against that return.
+            if (design.isolated) probes.add(design.secondConnector() + ".2");
             // The early readings are taken at the outputs' own pads.
             for (ImportedCircuit.Element led : design.timed() ? design.leds :
                     new Vector<ImportedCircuit.Element>())
@@ -449,6 +551,9 @@ final class ImportedBoardGenerator {
         }
 
         public String getCorrectCatalogId(GeneratedBoardInstance instance, String componentId) {
+            if (componentId.startsWith("K"))
+                return design.circuit.element(componentId).value == 5 ?
+                    ReplaceableRelayCapability.COIL_5V : ReplaceableRelayCapability.COIL_12V;
             if ("U1".equals(componentId))
                 return design.chipSpecification().getSpecificationId() + "_STANDARD";
             if (componentId.startsWith("LED")) return LedReplacementCatalog.CORRECT;
@@ -470,20 +575,30 @@ final class ImportedBoardGenerator {
         public GeneratedDiagnosticProgram getObservationProgram() {
             GeneratedDiagnosticPlan plan = getDiagnosticPlan();
             GeneratedDiagnosticProgram.Builder program = GeneratedDiagnosticProgram.builder(plan);
-            // Each position differs from the one before by a single switch.
+            // A button sequence starts from switch-on, so nothing is still holding itself in.
+            if (design.sequenced()) {
+                for (int i = 0; i < design.switches.size(); i++)
+                    program.input(state.operation(i, design.closed(0, i)));
+                program.power("BOARD_POWER_OFF", BoardPowerState.UNPOWERED).settle();
+                program.power("BOARD_POWER_ON", BoardPowerState.POWERED).settle();
+            }
+            // Each switch position differs from the one before by a single switch; a button
+            // sequence is walked in its own order.
+            int previous = 0;
             for (int step = 0; step < design.stateCount(); step++) {
-                int position = step ^ (step >> 1);
+                int position = design.sequenced() ? step : step ^ (step >> 1);
                 if (design.timed() && step > 0) program.settle();
                 for (int i = 0; i < design.switches.size(); i++)
-                    if (step == 0 || ((position ^ ((step - 1) ^ ((step - 1) >> 1))) & (1 << i)) != 0)
+                    if (step == 0 || design.closed(position, i) != design.closed(previous, i))
                         program.input(state.operation(i, design.closed(position, i)));
+                previous = position;
                 if (design.timed()) {
                     if (timingMatters(position)) switchOn(program, plan, position);
                     else program.waitSample("SETTLE_" + position, ImportedBench.LATE_SECONDS);
                 }
                 for (String pad : poweredPads())
                     program.measure(GeneratedDiagnosticProgram.Kind.DC_VOLTAGE,
-                        "STATE" + position + "_DC_" + pad, pad, plan.getReferenceTargetId());
+                        "STATE" + position + "_DC_" + pad, pad, referenceFor(pad));
             }
             if (design.timed()) {
                 program.profilePower("BOARD_POWER_OFF", BoardPowerState.UNPOWERED);
@@ -500,10 +615,18 @@ final class ImportedBoardGenerator {
             return program.build();
         }
 
-        /** The first pad on each net but ground. */
+        /** The black pad for a voltage reading at this one: its own source's return. */
+        private String referenceFor(String id) {
+            for (String[] pad : new ImportedBoardGenerator(analysis).pads())
+                if (pad[0].equals(id)) return design.referencePad(pad[1]);
+            throw new IllegalStateException("Unknown imported pad: " + id);
+        }
+
+        /** The first pad on each net but the returns. */
         private Vector<String> poweredPads() {
             Vector<String> result = new Vector<String>(), read = new Vector<String>();
             read.add("GND");
+            read.add("GND2");
             for (String[] pad : new ImportedBoardGenerator(analysis).pads())
                 if (!read.contains(pad[1])) {
                     result.add(pad[0]);
@@ -526,6 +649,11 @@ final class ImportedBoardGenerator {
             for (ImportedCircuit.Element part : design.transistors) {
                 junction(result, part.id + ".B", part.id + ".E");
                 junction(result, part.id + ".B", part.id + ".C");
+            }
+            for (ImportedCircuit.Element part : design.relays) {
+                passive(result, part.id + ".A1", part.id + ".A2");
+                passive(result, part.id + ".COM", part.id + ".NC");
+                passive(result, part.id + ".COM", part.id + ".NO");
             }
             return result;
         }
@@ -572,7 +700,7 @@ final class ImportedBoardGenerator {
                 .waitSample("EARLY_" + position, ImportedBench.EARLY_SECONDS);
             for (ImportedCircuit.Element part : design.leds)
                 program.measure(GeneratedDiagnosticProgram.Kind.DC_VOLTAGE,
-                    "EARLY" + position + "_DC_" + part.id, part.id + ".A", plan.getReferenceTargetId());
+                    "EARLY" + position + "_DC_" + part.id, part.id + ".A", referenceFor(part.id + ".A"));
             for (ImportedCircuit.Element part : design.loads)
                 program.measure(GeneratedDiagnosticProgram.Kind.DC_VOLTAGE,
                     "EARLY" + position + "_DC_" + design.connector(part), design.connector(part) + ".1",

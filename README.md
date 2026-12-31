@@ -41,11 +41,14 @@ instrument, or a guide to working on real mains equipment.
 HARD and PSYCHOTIC are listed but not available.
 
 **Your own circuit:** the main menu's **Import a circuit** takes CircuitJS
-"Export As Text" made of one DC source, resistors, default LEDs, silicon diodes,
-NPN transistors, capacitors, up to two NAND gates or two comparators, up to two
-switches and wires. You say what should be on in each switch position (or come on
-after a moment), and the game turns it into a board with one failed part. A chip is
-powered from your source. Imported boards cannot be saved yet.
+"Export As Text" made of one or two DC sources, resistors, default LEDs, silicon
+diodes, NPN transistors, capacitors, one relay, up to two NAND gates or two
+comparators, up to two switches or push buttons and wires. You say what should be
+on in each switch position, or at each step of holding and releasing the buttons,
+and the game turns it into a board with one failed part. A relay needs a 125 ohm
+(5 V) or 720 ohm (12 V) coil with a diode across it, and cannot share a board with
+a capacitor. A chip is powered from your source. Imported boards cannot be saved
+yet.
 
 On the bench:
 

@@ -395,6 +395,13 @@ final class ServiceBoardKit {
     /** As above, with the placement group of any part that should not take the usual one. */
     static TroubleshootBoard board(String family, String title, String[] nets, Object[][] parts,
             String[] pads, java.util.Map<String, String> groups) {
+        return board(family, title, nets, parts, pads, groups, new Vector<ExternalBoardPowerInput>());
+    }
+
+    /** As above, for a board that takes power at more than one connector. */
+    static TroubleshootBoard board(String family, String title, String[] nets, Object[][] parts,
+            String[] pads, java.util.Map<String, String> groups,
+            Vector<ExternalBoardPowerInput> morePower) {
         TroubleshootBoard board = new TroubleshootBoard(family);
         board.setSilkscreenTitle(title);
         for (String net : nets) board.addNet(new BoardNet(net));
@@ -410,6 +417,7 @@ final class ServiceBoardKit {
                 pads[i + 1]));
         }
         board.addPowerInput(new ExternalBoardPowerInput("VIN_INPUT", "J1.1", "J1.2", "VCC", "GND"));
+        for (ExternalBoardPowerInput input : morePower) board.addPowerInput(input);
         board.validate();
         Vector<PcbPlacementConstraints.Part> placed = new Vector<PcbPlacementConstraints.Part>();
         Vector<String> ids = board.getComponentIds();

@@ -233,10 +233,13 @@ public final class ImportedCircuitContractTest {
     private static void rejections() {
         rejected(SWITCHED + "l 288 160 288 256 0 0.001 0\n", "R2", "Inductor is not supported");
         rejected(SWITCHED.replace("0 0 40 9", "0 1 40 9"), "R2", "Only a steady DC source");
-        rejected(SWITCHED.replace("0 0 false", "0 0 true"), "R2", "spring back");
+        rejected(TWO_SWITCHES.replaceFirst("0 1 false", "0 1 true"), "",
+            "Push buttons and switches together");
         rejected(SWITCHED.replace("0 1000", "0 1100"), "R2", "E12");
         rejected(SWITCHED.replace("default-led", "fancy-led"), "R2", "default LED model");
-        rejected(SWITCHED + "v 400 256 400 96 0 0 40 5 0 0 0.5\n", "R2", "Only one DC source");
+        rejected(SWITCHED + "v 400 256 400 96 0 0 40 5 0 0 0.5\n", "R2", "A supply is not connected");
+        rejected(SWITCHED + "v 400 256 400 96 0 0 40 5 0 0 0.5\nv 500 256 500 96 0 0 40 5 0 0 0.5\n",
+            "R2", "at most two DC sources");
         rejected(SWITCHED.replace("v 96 256 96 96 0 0 40 9 0 0 0.5\n", ""), "R2", "Add one DC voltage source");
         rejected(SWITCHED.replace("g 96 256 96 288 0", "g 96 96 96 64 0"), "R2", "negative side");
         rejected(SWITCHED + "r 288 160 400 160 0 1000\n", "R2", "loose end");
@@ -328,14 +331,20 @@ public final class ImportedCircuitContractTest {
             Fixture probe = install(generator, 3L, null);
             try {
                 for (GeneratedFaultCandidate candidate : probe.owner.getFaultCandidates())
-                    if (candidate.getHypothesisKey().contains(ImportedBoardGenerator.faultId(
-                            part.replace("!", "").split(":")[0], part.endsWith("!"),
-                            part.indexOf(':') < 0 ? -1 : part.charAt(part.length() - 1) - '1')))
+                    if (candidate.getHypothesisKey().contains(faultId(part)))
                         key = candidate.getHypothesisKey();
             } finally { detach(probe); }
             check(key != null, part + " is a hypothesis");
             faultAndRepair(generator, key, part);
         }
+    }
+
+    /** "R1" opens, "C1!" shorts, "U1:2" is a chip's second half and "K1:C" a relay's contact. */
+    private static String faultId(String part) {
+        boolean contact = part.endsWith(":C");
+        return ImportedBoardGenerator.faultId(new ImportedAnalysis.Failure(
+            part.replace("!", "").split(":")[0], part.endsWith("!"),
+            part.indexOf(':') < 0 || contact ? -1 : part.charAt(part.length() - 1) - '1', contact));
     }
 
     private static void faultAndRepair(ImportedBoardGenerator generator, String key, String part) {
@@ -350,7 +359,7 @@ public final class ImportedCircuitContractTest {
                 if (scenario.isCompatible(f.owner, f.sim.boardModificationController,
                         BoardPowerState.POWERED)) complaints++;
             check(complaints >= 1, part + " has a complaint the customer can report");
-            String slot = part.replace("!", "");
+            String slot = part.replace("!", "").split(":")[0];
             if (part.startsWith("D")) {
                 swap(f, slot, DiodeReplacementCatalog.REVERSED);
                 check(!f.state.sweepHealthy(f.sim, f.owner), "a diode fitted backwards does not pass");
@@ -366,6 +375,15 @@ public final class ImportedCircuitContractTest {
                 swap(f, part, "R_CATALOG_1000000");
                 check(!f.state.sweepHealthy(f.sim, f.owner), "a much larger resistor does not pass: " + part);
                 swap(f, part, "R_CATALOG_" + (long) ohms);
+            } else if (part.startsWith("K")) {
+                boolean low = ((RelaySpecification) f.owner.getPhysicalSpecifications()
+                    .getSpecification(slot)).nominalVolts == 5;
+                if (low) {
+                    swap(f, slot, ReplaceableRelayCapability.COIL_12V);
+                    check(!f.state.sweepHealthy(f.sim, f.owner), "a 12 V coil does not pull in on 5 V");
+                }
+                swap(f, slot, low ? ReplaceableRelayCapability.COIL_5V :
+                    ReplaceableRelayCapability.COIL_12V);
             } else if (part.startsWith("U")) {
                 swap(f, "U1", ((PoweredChipSpecification) f.owner.getPhysicalSpecifications()
                     .getSpecification("U1")).getSpecificationId() + "_STANDARD");
@@ -377,6 +395,11 @@ public final class ImportedCircuitContractTest {
     private static void swap(Fixture f, String slot, String catalogId) {
         f.sim.analyzeFlag = false;
         setPower(f, BoardPowerState.UNPOWERED);
+        // A relay coil has to lose its current before anything may be lifted.
+        if (f.owner.getPhysicalBoardRuntime().getCapability(MotorRelayReadiness.ID) != null) {
+            f.sim.analyzeCircuit();
+            f.sim.solverExecutor.advanceFor(.05);
+        }
         PhysicalSlotMutationProvider provider =
             f.owner.getPhysicalBoardRuntime().getMutationProvider(slot);
         if (f.owner.getPhysicalBoardRuntime().getInstalledPart(slot) != null)

@@ -8795,3 +8795,14 @@ the supply, more than 20 mA from an output, an output that keeps switching, and 
 depends on the previous switch position. A fault that causes any of these is not admitted.
 A chip board groups the parts that feed the chip so it routes on one face. The diagnostic
 proof reads each net once, which keeps several switch positions inside the generation budget.
+
+A CircuitJS single-pole relay becomes the stock `ServiceRelayElm` package (coil-open and
+contact-open faults, `ReplaceableRelayCapability`, `MotorRelayReadiness`); its pickup and
+contact figures are the stock part's, so behavior is checked with that part and not the drawn
+one. A second source gets its own connector and power input, switched by the same board
+power control. When it shares nothing with the first, its readings are taken against its own
+return and a `MeasurementReferenceCapability` refuses a reading across the two. With push
+buttons the declared states are a fixed sequence from switch-on (hold and release each in
+turn, then the first again), so what a relay holds is part of the declaration; checking,
+fault proof, scenarios and retest walk it in order after a power cycle. Without buttons,
+behavior that depends on the previous switch position is still refused.

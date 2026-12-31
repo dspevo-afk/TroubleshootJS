@@ -14,7 +14,7 @@ final class ImportedAnalysis {
     /** How far an output that is on may move and still be what the customer had. */
     static final double LEVEL_TOLERANCE = .25;
     private static final double MAX_RESISTOR_WATTS = .2, MAX_TRANSISTOR_WATTS = .3,
-        MAX_SUPPLY_AMPS = .2;
+        MAX_SUPPLY_AMPS = .2, MAX_CONTACT_AMPS = .5;
     /** How much longer a timed circuit is watched to see that it has stopped changing. */
     private static final double STILL_SECONDS = .2;
 
@@ -38,8 +38,12 @@ final class ImportedAnalysis {
         final boolean shorted;
         /** Which half of a chip, or -1 for any other part. */
         final int unit;
-        Failure(String componentId, boolean shorted, int unit) {
+        /** A relay whose closing contact no longer closes, not its coil. */
+        final boolean contact;
+        Failure(String componentId, boolean shorted, int unit) { this(componentId, shorted, unit, false); }
+        Failure(String componentId, boolean shorted, int unit, boolean contact) {
             this.componentId = componentId; this.shorted = shorted; this.unit = unit;
+            this.contact = contact;
         }
     }
 
@@ -58,11 +62,13 @@ final class ImportedAnalysis {
     }
 
     private boolean isOn(int output, double value) {
-        return value >= (output < design.leds.size() ? LED_ON_AMPS : LOAD_ON * design.volts);
+        return value >= (output < design.leds.size() ? LED_ON_AMPS :
+            LOAD_ON * design.supplyVolts(design.outputs().get(output)));
     }
 
     private boolean isOff(int output, double value) {
-        return value <= (output < design.leds.size() ? LED_OFF_AMPS : LOAD_OFF * design.volts);
+        return value <= (output < design.leds.size() ? LED_OFF_AMPS :
+            LOAD_OFF * design.supplyVolts(design.outputs().get(output)));
     }
 
     private boolean atUsualLevel(int state, int output, double late) {
@@ -109,7 +115,7 @@ final class ImportedAnalysis {
         try {
             bench = new ImportedBench(design, ImportedBench.specifications(design));
             sim.elmList = new Vector<CircuitElm>(bench.kit.elements);
-            if (design.timed()) ImportedBench.useFineSteps(sim);
+            if (design.dynamic()) ImportedBench.useFineSteps(sim);
             return analyze(sim, bench);
         } finally {
             if (bench != null) for (CircuitElm element : bench.kit.elements) element.delete();
@@ -126,10 +132,11 @@ final class ImportedAnalysis {
         ImportedAnalysis result = new ImportedAnalysis(design);
         ChipCheck chip = design.hasChip() ? new ChipCheck(sim, bench) : null;
         for (int state = 0; state < design.stateCount(); state++) {
-            String when = design.switches.isEmpty() ? "" : "With " + design.stateLabel(state) + ", ";
+            String when = design.switches.isEmpty() ? "" : design.when(state) + ", ";
             result.healthy[state] = solve(sim, bench, state);
             checkRatings(bench, when);
             if (chip != null) chip.require(when);
+            requireStillContacts(sim, bench, when);
             if (design.timed()) {
                 sim.solverExecutor.advanceFor(STILL_SECONDS);
                 double[] later = read(bench);
@@ -149,7 +156,7 @@ final class ImportedAnalysis {
         for (int state = 0; state < design.stateCount(); state++)
             for (int output = 0; output < outputs.size(); output++) {
                 double early = result.healthy[state][0][output], late = result.healthy[state][1][output];
-                String when = design.switches.isEmpty() ? "" : "With " + design.stateLabel(state) + ", ";
+                String when = design.switches.isEmpty() ? "" : design.when(state) + ", ";
                 String name = design.outputName(outputs.get(output));
                 if (output < design.leds.size() && Math.max(early, late) > LED_MAX_AMPS)
                     throw new IllegalArgumentException(when + name + " would get too much current");
@@ -160,7 +167,9 @@ final class ImportedAnalysis {
                         expected.words + ", but in this circuit it is " +
                         result.behavior(output, early, late));
             }
-        if (chip != null) requireNoHistory(sim, bench, result);
+        // A button sequence is declared step by step, so what it remembers is part of it.
+        if ((chip != null || !design.relays.isEmpty()) && !design.sequenced())
+            requireNoHistory(sim, bench, result);
         for (ImportedCircuit.Element part : design.resistors)
             result.tryFault(sim, bench, chip, part.id, false,
                 new SwitchOpenFaultEffect(bench.resistors.get(part.id).openSwitch));
@@ -181,6 +190,12 @@ final class ImportedAnalysis {
                 bench.capacitors.get(part.id).openSwitch));
             result.tryFault(sim, bench, chip, part.id, true,
                 new ResistiveShortFaultEffect(bench.bridges.get(part.id)));
+        }
+        for (ImportedCircuit.Element part : design.relays) {
+            result.tryFault(sim, bench, chip, part.id, false,
+                new RelayFaultEffect(bench.relays.get(part.id), true));
+            result.tryFault(sim, bench, chip, new Failure(part.id, false, -1, true),
+                new RelayFaultEffect(bench.relays.get(part.id), false));
         }
         for (int unit = 0; unit < design.chipUnits().size(); unit++)
             result.tryFault(sim, bench, chip, "U1", false, unit,
@@ -208,26 +223,71 @@ final class ImportedAnalysis {
             if (Math.abs(volts) > (part.polarized ? 16 : 25))
                 throw new IllegalArgumentException(when + part.id + " would see more than its rating");
         }
-        if (Math.abs(bench.kit.supply.getCurrent()) > MAX_SUPPLY_AMPS)
-            throw new IllegalArgumentException(when + "the circuit draws too much from its supply");
+        for (ImportedCircuit.Element part : design.relays) checkRelay(bench, part, when);
+        for (VoltageElm source : new VoltageElm[] { bench.kit.supply, bench.secondSupply }) {
+            if (source == null) continue;
+            if (Math.abs(source.getCurrent()) > MAX_SUPPLY_AMPS)
+                throw new IllegalArgumentException(when + "the circuit draws too much from its supply");
+            // The bench sources never take current in, so being fed shows as too high a voltage.
+            if (source.volts[1] - source.volts[0] > source.maxVoltage + .05)
+                throw new IllegalArgumentException(when + "current is pushed back into a source; " +
+                    "add a diode so the two sources cannot feed each other");
+        }
+    }
+
+    /** A coil is either properly energized or left alone, and its contacts stay in their rating. */
+    private static void checkRelay(ImportedBench bench, ImportedCircuit.Element part, String when) {
+        ServiceRelayElm relay = bench.relays.get(part.id);
+        double coil = Math.abs(relay.volts[relay.nCoil1] - relay.volts[relay.nCoil2]);
+        if (coil > 1.2 * part.value)
+            throw new IllegalArgumentException(when + part.id + "'s coil gets more than its " +
+                (int) part.value + " V rating");
+        if (coil > .2 * part.value && coil < .75 * part.value || relay.i_position == 2)
+            throw new IllegalArgumentException(when + part.id + "'s coil gets too little voltage to " +
+                "pull in or let go reliably");
+        if (Math.abs(relay.switchCurrent[0]) > MAX_CONTACT_AMPS)
+            throw new IllegalArgumentException(when + part.id + "'s contacts would carry more than " +
+                "half an amp");
+        for (ImportedCircuit.Element diode : bench.design.diodes) {
+            boolean across = diode.nets[0] == part.nets[3] && diode.nets[1] == part.nets[4] ||
+                diode.nets[0] == part.nets[4] && diode.nets[1] == part.nets[3];
+            if (across && coil > .5 && bench.diodes.get(diode.id).element.getCurrent() > .001)
+                throw new IllegalArgumentException(when + diode.id + " is across " + part.id +
+                    "'s coil the wrong way round");
+        }
+    }
+
+    /** A relay wired through its own normally closed contact buzzes and never settles. */
+    private static void requireStillContacts(PrivateSim sim, ImportedBench bench, String when) {
+        for (ImportedCircuit.Element part : bench.design.relays) {
+            ServiceRelayElm relay = bench.relays.get(part.id);
+            int position = relay.i_position;
+            for (int i = 0; i < 40; i++) {
+                sim.solverExecutor.advanceFor(.0005);
+                if (relay.i_position != position)
+                    throw new IllegalArgumentException(when + part.id + " keeps chattering; " +
+                        "a relay that switches itself off is not supported");
+            }
+        }
     }
 
     /** The first capacitor still charged once the power has been off, or null. */
     private static String charged(PrivateSim sim, ImportedBench bench, String leftOut) {
-        ImportedBench.discharge(sim, bench.kit.powerSwitch, bench.kit.elements);
+        ImportedBench.discharge(sim, bench.powers(), bench.kit.elements);
         String result = null;
         for (ImportedCircuit.Element part : bench.design.capacitors)
             if (result == null && !part.id.equals(leftOut) &&
                     Math.abs(bench.capacitors.get(part.id).element.getVoltageDiff()) >
                         ActiveMeasurementReadiness.RESIDUAL_VOLTAGE_THRESHOLD_VOLTS * .8)
                 result = part.id;
-        bench.kit.powerSwitch.position = 0;
+        for (SwitchElm power : bench.powers()) power.position = 0;
         return result;
     }
 
     /**
-     * A chip with feedback can stay where it was last put. The expected behaviour is declared per
-     * switch position, so every position must read the same whichever one came before it.
+     * A chip with feedback, or a relay holding itself in, can stay where it was last put. The
+     * expected behaviour is declared per switch position, so every position must read the same
+     * whichever one came before it, with the power left on.
      */
     private static void requireNoHistory(PrivateSim sim, ImportedBench bench, ImportedAnalysis result) {
         ImportedDesign design = result.design;
@@ -235,10 +295,13 @@ final class ImportedAnalysis {
             for (int state = 0; state < design.stateCount(); state++) {
                 if (before == state) continue;
                 solve(sim, bench, before);
-                double[][] values = solve(sim, bench, state);
-                for (int output = 0; output < values[0].length; output++)
-                    if (!result.matches(state, output, values[0][output], values[1][output]))
-                        throw new IllegalArgumentException("What the chip does with " +
+                bench.setState(state);
+                ImportedBench.settle(sim, design);
+                if (design.timed()) sim.solverExecutor.advanceFor(ImportedBench.LATE_SECONDS);
+                double[] values = read(bench);
+                for (int output = 0; output < values.length; output++)
+                    if (!result.matches(state, output, result.healthy[state][0][output], values[output]))
+                        throw new IllegalArgumentException("What the circuit does with " +
                             design.stateLabel(state) + " depends on what happened before it; " +
                             "feedback that remembers is not supported yet");
             }
@@ -251,6 +314,11 @@ final class ImportedAnalysis {
 
     private void tryFault(PrivateSim sim, ImportedBench bench, ChipCheck chip, String id,
             boolean shorted, int unit, GeneratedFaultEffect effect) {
+        tryFault(sim, bench, chip, new Failure(id, shorted, unit), effect);
+    }
+
+    private void tryFault(PrivateSim sim, ImportedBench bench, ChipCheck chip, Failure failure,
+            GeneratedFaultEffect effect) {
         effect.setApplied(true);
         Vector<Complaint> seen = new Vector<Complaint>();
         boolean workable = true;
@@ -264,7 +332,8 @@ final class ImportedAnalysis {
                         seen.add(new Complaint(output, state,
                             wrong(state, output, values[0][output], values[1][output])));
                 // A broken-off capacitor holds nothing the meter can reach.
-                if (design.timed() && workable) workable = charged(sim, bench, shorted ? null : id) == null;
+                if (design.timed() && workable) workable =
+                    charged(sim, bench, failure.shorted ? null : failure.componentId) == null;
             }
         } catch (IllegalArgumentException unsolvable) {
             workable = false;
@@ -272,9 +341,9 @@ final class ImportedAnalysis {
             effect.setApplied(false);
         }
         if (workable && !seen.isEmpty()) {
-            faults.add(new Failure(id, shorted, unit));
+            faults.add(failure);
             for (Complaint complaint : seen) remember(complaint);
-        } else harmless.add(new Failure(id, shorted, unit));
+        } else harmless.add(failure);
     }
 
     private void remember(Complaint next) {
@@ -293,12 +362,15 @@ final class ImportedAnalysis {
         return result;
     }
 
+    /** With push buttons the states are steps, which have to be asked for in order. */
     private static double[][] solve(PrivateSim sim, final ImportedBench bench, int state) {
         bench.setState(state);
         sim.stopMessage = null;
         double[][] result;
         try {
-            result = ImportedBench.observe(sim, bench.design.timed(), bench.kit.powerSwitch,
+            if (bench.design.sequenced() && state == 0)
+                ImportedBench.powerUp(sim, bench.design, bench.powers());
+            result = ImportedBench.observe(sim, bench.design, bench.design.timed(), bench.powers(),
                 bench.kit.elements, new ImportedBench.Reading() {
                     public double[] outputs() { return read(bench); }
                 });

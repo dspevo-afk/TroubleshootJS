@@ -9,7 +9,7 @@ class ImportedFamilyState implements SweptFamilyState {
         { GeneratedBoardOperationIds.SWITCH_B_ON, GeneratedBoardOperationIds.SWITCH_B_OFF }
     };
 
-    /** A circuit with a capacitor changes over time, so the board on screen is run faster. */
+    /** A capacitor or a relay changes over time, so the board on screen is run faster. */
     private static final class Timed extends ImportedFamilyState
             implements GeneratedLiveTemporalSimulation {
         Timed(ImportedAnalysis analysis, ImportedBench bench) { super(analysis, bench); }
@@ -20,12 +20,12 @@ class ImportedFamilyState implements SweptFamilyState {
     private final ImportedDesign design;
     private final Vector<SwitchElm> switches;
     private final Vector<ResistorElm> loads;
-    private final SwitchElm power;
+    private final SwitchElm[] powers;
     private final GeneratedBoardOperationCatalog operations = new GeneratedBoardOperationCatalog();
     private final GeneratedCustomerRetestProfile retestProfile;
 
     static ImportedFamilyState of(ImportedAnalysis analysis, ImportedBench bench) {
-        return analysis.design.timed() ? new Timed(analysis, bench) :
+        return analysis.design.dynamic() ? new Timed(analysis, bench) :
             new ImportedFamilyState(analysis, bench);
     }
 
@@ -34,18 +34,25 @@ class ImportedFamilyState implements SweptFamilyState {
         design = analysis.design;
         switches = bench.switches;
         loads = bench.loads;
-        power = bench.kit.powerSwitch;
+        powers = bench.powers();
         for (int i = 0; i < switches.size(); i++) {
-            String id = design.switches.get(i).id;
-            add(SWITCH_OPERATIONS[i][0], "Close " + id, i, true);
-            add(SWITCH_OPERATIONS[i][1], "Open " + id, i, false);
+            ImportedCircuit.Element part = design.switches.get(i);
+            String id = part.id;
+            // A button is held or let go; which of those closes it depends on how it is drawn.
+            add(SWITCH_OPERATIONS[i][0], !part.momentary ? "Close " + id :
+                (part.closed ? "Release " : "Hold ") + id, i, true);
+            add(SWITCH_OPERATIONS[i][1], !part.momentary ? "Open " + id :
+                (part.closed ? "Hold " : "Release ") + id, i, false);
         }
         retestProfile = new GeneratedCustomerRetestProfile(
             "IMPORTED_CIRCUIT_CUSTOMER_RETEST", expectedText(),
             "Board powered during the functional check.",
-            design.switches.isEmpty() ? "None." : "The board's switches in every position.",
+            design.switches.isEmpty() ? "None." : design.sequenced() ?
+                "The board's buttons, held and released in turn." :
+                "The board's switches in every position.",
             "Every declared output.",
-            design.timed() ? "Each switch position once, from switch-on." : "Each switch position once.",
+            design.timed() ? "Each switch position once, from switch-on." : design.sequenced() ?
+                "The button sequence once, from switch-on." : "Each switch position once.",
             "No physical lead is left lifted and no board source is changed.",
             new GeneratedCustomerRetestProfile.Executor() {
             public GeneratedCustomerRetestResult execute(CirSim sim, GeneratedBoardInstance instance) {
@@ -72,8 +79,7 @@ class ImportedFamilyState implements SweptFamilyState {
         StringBuilder result = new StringBuilder();
         for (int state = 0; state < design.stateCount(); state++) {
             if (result.length() > 0) result.append(' ');
-            result.append(design.switches.isEmpty() ? "When powered" : "With " + design.stateLabel(state))
-                .append(':');
+            result.append(design.when(state)).append(':');
             for (int output = 0; output < outputs.size(); output++)
                 result.append(output == 0 ? " " : ", ").append(design.outputName(outputs.get(output)))
                     .append(' ').append(design.expected(state, output).words);
@@ -96,10 +102,7 @@ class ImportedFamilyState implements SweptFamilyState {
     private boolean isClosed(int index) { return switches.get(index).position == 0; }
 
     private void solve(CirSim sim) {
-        if (sim == null) return;
-        if (design.timed()) ImportedBench.useFineSteps(sim);
-        ImportedBench.analyze(sim);
-        sim.solverExecutor.advanceSteps(20);
+        if (sim != null) ImportedBench.settle(sim, design);
     }
 
     private double value(GeneratedBoardInstance instance, int output) {
@@ -116,7 +119,8 @@ class ImportedFamilyState implements SweptFamilyState {
     double[][][] read(CirSim sim, final GeneratedBoardInstance instance) {
         int[] held = new int[switches.size()];
         for (int i = 0; i < held.length; i++) held[i] = switches.get(i).position;
-        int heldPower = power.position;
+        int[] heldPower = new int[powers.length];
+        for (int i = 0; i < powers.length; i++) heldPower[i] = powers[i].position;
         final int outputs = design.outputs().size();
         double[][][] result = new double[design.stateCount()][][];
         ImportedBench.Reading reading = new ImportedBench.Reading() {
@@ -127,22 +131,27 @@ class ImportedFamilyState implements SweptFamilyState {
             }
         };
         // Switching on from empty needs a simulator to run time in, and a board that has power.
-        boolean timed = design.timed() && sim != null && heldPower == 0;
+        boolean timed = design.timed() && sim != null && heldPower[0] == 0;
         if (sim != null) sim.beginObservationalValidation();
         try {
             for (int state = 0; state < design.stateCount(); state++) {
                 for (int i = 0; i < switches.size(); i++)
                     switches.get(i).position = design.closed(state, i) ? 0 : 1;
+                if (design.sequenced() && state == 0 && sim != null && heldPower[0] == 0)
+                    ImportedBench.powerUp(sim, design, powers);
                 if (sim == null) {
                     double[] values = reading.outputs();
                     result[state] = new double[][] { values, values };
-                } else result[state] = ImportedBench.observe(sim, timed, power,
+                } else result[state] = ImportedBench.observe(sim, design, timed, powers,
                     instance.getSimulationElements(), reading);
             }
         } finally {
             try {
                 for (int i = 0; i < held.length; i++) switches.get(i).position = held[i];
-                power.position = heldPower;
+                for (int i = 0; i < powers.length; i++) powers[i].position = heldPower[i];
+                // Walking a button sequence can leave something holding itself in.
+                if (design.sequenced() && sim != null && heldPower[0] == 0)
+                    ImportedBench.powerUp(sim, design, powers);
                 solve(sim);
                 // Let the board settle again where the player left it.
                 if (timed) sim.solverExecutor.advanceFor(ImportedBench.LATE_SECONDS);
@@ -168,8 +177,15 @@ class ImportedFamilyState implements SweptFamilyState {
     }
 
     void present(CirSim sim, GeneratedBoardInstance instance, int state) {
-        for (int i = 0; i < switches.size(); i++)
-            instance.invokeOperation(operation(i, design.closed(state, i)), sim);
+        // A step of a button sequence is only reached from switch-on, through the steps before it.
+        if (design.sequenced() && sim != null && powers[0].position == 0) {
+            for (int i = 0; i < switches.size(); i++)
+                instance.invokeOperation(operation(i, design.closed(0, i)), sim);
+            ImportedBench.powerUp(sim, design, powers);
+        }
+        for (int step = design.sequenced() ? 0 : state; step <= state; step++)
+            for (int i = 0; i < switches.size(); i++)
+                instance.invokeOperation(operation(i, design.closed(step, i)), sim);
     }
 
     public boolean sweepShows(CirSim sim, GeneratedBoardInstance instance,
@@ -183,8 +199,9 @@ class ImportedFamilyState implements SweptFamilyState {
     }
 
     public void requireOwnedBy(GeneratedBoardInstance instance) {
-        if (!instance.getSimulationElements().contains(power))
-            throw new IllegalArgumentException("Fresh imported bench captures a foreign supply switch");
+        for (SwitchElm power : powers)
+            if (!instance.getSimulationElements().contains(power))
+                throw new IllegalArgumentException("Fresh imported bench captures a foreign supply switch");
         for (SwitchElm element : switches)
             if (!instance.getSimulationElements().contains(element))
                 throw new IllegalArgumentException("Fresh imported bench captures a foreign switch");

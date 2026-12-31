@@ -12,7 +12,7 @@ import java.util.Vector;
 final class ImportedCircuit {
     static final int MAX_CHARACTERS = 20000, MAX_LINES = 200;
 
-    enum Kind { RESISTOR, LED, DIODE, TRANSISTOR, CAPACITOR, NAND, COMPARATOR,
+    enum Kind { RESISTOR, LED, DIODE, TRANSISTOR, CAPACITOR, NAND, COMPARATOR, RELAY,
         SWITCH, SUPPLY, RAIL, WIRE, GROUND, NOTE, OTHER }
 
     /** How each source line is treated. */
@@ -33,12 +33,17 @@ final class ImportedCircuit {
         /** Import-local name such as R1 or S2; empty for lines that get none. */
         final String id;
         final String name;
-        /** Ohms for a resistor, farads for a capacitor, volts for a source or a gate's logic level. */
+        /**
+         * Ohms for a resistor, farads for a capacitor, volts for a source, a gate's logic level or
+         * a relay's coil.
+         */
         final double value;
         /** Whether a switch is drawn closed. */
         final boolean closed;
         /** Whether a capacitor has a marked positive side, its first post. */
         boolean polarized;
+        /** Whether a switch is a push button that springs back. */
+        boolean momentary;
         /** Why the line cannot be used, or empty. */
         final String problem;
         private final String[] posts;
@@ -59,6 +64,7 @@ final class ImportedCircuit {
         switch (element.kind) {
         case RESISTOR: return load ? Disposition.EXTERNAL : Disposition.PACKAGE_CHOICE;
         case LED: case DIODE: case TRANSISTOR: case CAPACITOR: case NAND: case COMPARATOR:
+        case RELAY:
             return Disposition.PACKAGE_CHOICE;
         case SWITCH: case SUPPLY: case RAIL: return Disposition.EXTERNAL;
         case WIRE: case GROUND: return Disposition.NOT_SERVICEABLE;
@@ -106,7 +112,7 @@ final class ImportedCircuit {
         String[] lines = source.split("\n");
         if (lines.length > MAX_LINES) throw new IllegalArgumentException("The circuit has too many lines");
         int resistors = 0, leds = 0, diodes = 0, transistors = 0, capacitors = 0, switches = 0,
-            supplies = 0, gates = 0, comparators = 0;
+            supplies = 0, gates = 0, comparators = 0, relays = 0;
         String gatePackage = null, comparatorPackage = null;
         for (int number = 1; number <= lines.length; number++) {
             String line = lines[number - 1].trim();
@@ -183,16 +189,31 @@ final class ImportedCircuit {
                 elements.add(new Element(number, Kind.COMPARATOR, id, "Comparator", 0, false, problem,
                     inputs == null ? first : at(inputs[0]), inputs == null ? first : at(inputs[1]),
                     second));
+            } else if ("178".equals(code)) {
+                String id = "K" + ++relays;
+                String problem = relayProblem(field);
+                String[] terminals = { first, first, first, second, second };
+                double coil = 0;
+                if (problem.length() == 0) {
+                    int[][] posts = relayPosts(field);
+                    for (int i = 0; i < terminals.length; i++) terminals[i] = at(posts[i]);
+                    coil = number(field, 12) == 125 ? 5 : 12;
+                }
+                // Common, normally closed, normally open, then the two ends of the coil.
+                elements.add(new Element(number, Kind.RELAY, id, "Relay", coil, false, problem,
+                    terminals));
             } else if ("s".equals(code)) {
                 String id = "S" + ++switches;
                 String position = field.length > 6 ? field[6] : "";
                 boolean momentary = field.length > 7 && "true".equals(field[7]);
                 boolean known = "0".equals(position) || "1".equals(position) ||
                     "true".equals(position) || "false".equals(position);
-                elements.add(new Element(number, Kind.SWITCH, id, "Switch", 0,
+                Element element = new Element(number, Kind.SWITCH, id,
+                    momentary ? "Push button" : "Switch", 0,
                     "0".equals(position) || "false".equals(position),
-                    !known ? "This switch setting is not understood" : momentary ?
-                        "Push buttons that spring back are not supported yet" : "", first, second));
+                    known ? "" : "This switch setting is not understood", first, second);
+                element.momentary = momentary;
+                elements.add(element);
             } else if ("v".equals(code) || "R".equals(code)) {
                 supplies++;
                 boolean rail = "R".equals(code);
@@ -231,7 +252,6 @@ final class ImportedCircuit {
         if ("i".equals(code)) return "Current source";
         if ("181".equals(code)) return "Lamp";
         if ("174".equals(code)) return "Potentiometer";
-        if ("178".equals(code)) return "Relay";
         if ("a".equals(code)) return "Op-amp";
         if ("150".equals(code)) return "AND gate";
         if ("152".equals(code)) return "OR gate";
@@ -294,6 +314,28 @@ final class ImportedCircuit {
             { (int) Math.floor(x2 - across * gx + .48), (int) Math.floor(y2 - across * gy + .48) } };
     }
 
+    /** The board stocks single-pole relays with a 125 ohm (5 V) or a 720 ohm (12 V) coil. */
+    private static String relayProblem(String[] field) {
+        if (field.length < 13 || Double.isNaN(number(field, 5))) return "This relay line is not understood";
+        if (number(field, 6) != 1) return "Only a single-pole relay can be fitted";
+        double coil = number(field, 12);
+        if (coil != 125 && coil != 720)
+            return "Only a 5 V relay (125 ohm coil) or a 12 V relay (720 ohm coil) can be fitted; " +
+                "set the coil resistance";
+        return flat(field) ? "" : "A relay must be drawn level or upright";
+    }
+
+    /** Where CircuitJS puts a single-pole relay's five posts, in its own order. */
+    private static int[][] relayPosts(String[] field) {
+        int dx = Integer.parseInt(field[3]) - Integer.parseInt(field[1]);
+        int dy = Integer.parseInt(field[4]) - Integer.parseInt(field[2]);
+        int open = -16 * Integer.signum(dy == 0 ? dx : dy);
+        // Flag 1 moves the coil to the far end.
+        int coilEnd = (((int) number(field, 5)) & 1) != 0 ? 1 : 0;
+        return new int[][] { point(field, 0, 0), point(field, 1, -open), point(field, 1, open),
+            point(field, coilEnd, open * 2), point(field, coilEnd, open * 3) };
+    }
+
     /** The chip stocks plain two-input NAND gates. */
     private static String gateProblem(String[] field, double high) {
         double flags = number(field, 5);
@@ -329,11 +371,15 @@ final class ImportedCircuit {
     }
 
     /** A point that far to one side of the element's first end. */
-    private static int[] beside(String[] field, int across) {
+    private static int[] beside(String[] field, int across) { return point(field, 0, across); }
+
+    /** A point that far to one side of the element's first end, or of its second. */
+    private static int[] point(String[] field, int end, int across) {
         int x = Integer.parseInt(field[1]), y = Integer.parseInt(field[2]);
         int dx = Integer.parseInt(field[3]) - x, dy = Integer.parseInt(field[4]) - y;
         double g = across / Math.sqrt((double) dx * dx + (double) dy * dy);
-        return new int[] { (int) Math.floor(x + g * dy + .48), (int) Math.floor(y - g * dx + .48) };
+        return new int[] { (int) Math.floor(x + end * dx + g * dy + .48),
+            (int) Math.floor(y + end * dy - g * dx + .48) };
     }
 
     private static String at(int[] point) { return point[0] + "," + point[1]; }

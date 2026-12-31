@@ -14,6 +14,8 @@ final class ImportedBench {
      */
     static final double STEP_SECONDS = .0001, EARLY_SECONDS = .05, LATE_SECONDS = .5,
         DISCHARGE_SECONDS = 1;
+    /** Long enough for a relay to pull in or drop out. */
+    static final double SETTLE_SECONDS = .05;
     private static final double DISCHARGE_SLICE_SECONDS = .05, DRAINED_VOLTS = .05;
 
     final ImportedDesign design;
@@ -31,6 +33,14 @@ final class ImportedBench {
     /** The one chip, or null, with the copper and the detachable lead on each of its pins. */
     PoweredDualChipElm chip;
     WireElm[] chipCopper, chipLeads;
+    /** Each relay, with the copper and the detachable lead on each terminal, in package order. */
+    final HashMap<String, ServiceRelayElm> relays = new HashMap<String, ServiceRelayElm>();
+    final HashMap<String, WireElm[]> relayCopper = new HashMap<String, WireElm[]>(),
+        relayLeads = new HashMap<String, WireElm[]>();
+    /** The second source, its switch and the wire it arrives on; null without one. */
+    LimitedDcSupplyElm secondSupply;
+    SwitchElm secondSwitch;
+    WireElm secondInput;
     /** Off-board parts, in the design's order. */
     final Vector<SwitchElm> switches = new Vector<SwitchElm>();
     final Vector<ResistorElm> loads = new Vector<ResistorElm>();
@@ -46,6 +56,15 @@ final class ImportedBench {
         for (ImportedCircuit.Element part : design.loads)
             ServiceBoardKit.connectorSpec(specs, design.connector(part),
                 "Outside load connector: " + (long) part.value + " ohm");
+        if (design.secondSupply != null) {
+            ServiceBoardKit.connectorSpec(specs, design.secondConnector(), "Second power connector");
+            specs.addPowerInputNameplate(new PowerInputNameplate("VIN2_INPUT", design.secondVolts));
+        }
+        for (ImportedCircuit.Element part : design.relays) {
+            RelaySpecification relay = new RelaySpecification(part.value);
+            specs.addPhysicalDefinition(part.id, relay, new PhysicalNameplate(part.id, relay.label()),
+                PhysicalPackages.RELAY_SPDT);
+        }
         for (ImportedCircuit.Element part : design.resistors)
             ServiceBoardKit.resistorSpec(specs, part.id, part.value);
         for (ImportedCircuit.Element part : design.leds) ServiceBoardKit.ledSpec(specs, part.id);
@@ -127,6 +146,8 @@ final class ImportedBench {
             kit.add(npn.collectorSwitch);
         }
         if (design.hasChip()) chip();
+        for (ImportedCircuit.Element part : design.relays) relay(part);
+        if (design.secondSupply != null) secondInput();
         int column = 480;
         for (ImportedCircuit.Element part : design.switches) {
             SwitchElm element = new ContactSwitchElm(column, 304); element.drag(column, 368);
@@ -159,6 +180,46 @@ final class ImportedBench {
             chipLeads[i] = ServiceBoardKit.wire(pad.x, pad.y, post.x, post.y);
             kit.add(chipCopper[i], chipLeads[i]);
         }
+    }
+
+    private void relay(ImportedCircuit.Element part) {
+        ServiceRelayElm element = new RelaySpecification(part.value).create(1536, 560);
+        kit.add(element);
+        relays.put(part.id, element);
+        WireElm[] copper = new WireElm[RelaySpecification.POSTS.length];
+        WireElm[] leads = new WireElm[RelaySpecification.POSTS.length];
+        for (int i = 0; i < copper.length; i++) {
+            Point anchor = anchor(part, RelaySpecification.POSTS[i]);
+            Point post = element.getPost(RelaySpecification.POSTS[i]);
+            Point pad = new Point(post.x + 3, post.y + 5);
+            copper[i] = ServiceBoardKit.wire(anchor.x, anchor.y, pad.x, pad.y);
+            leads[i] = ServiceBoardKit.wire(pad.x, pad.y, post.x, post.y);
+            kit.add(copper[i], leads[i]);
+        }
+        relayCopper.put(part.id, copper);
+        relayLeads.put(part.id, leads);
+    }
+
+    /** A second source with its own switch; it returns to ground or to a return of its own. */
+    private void secondInput() {
+        secondSupply = new LimitedDcSupplyElm(1760, 320);
+        secondSupply.drag(1760, 160);
+        secondSupply.maxVoltage = design.secondVolts;
+        secondSwitch = new SwitchElm(1760, 160);
+        secondSwitch.drag(1840, 160);
+        ResistorElm impedance = new ResistorElm(1840, 160);
+        impedance.drag(1872, 160);
+        impedance.setResistance(1);
+        Point positive = anchors.get("VCC2"), negative = anchors.get(design.isolated ? "GND2" : "GND");
+        secondInput = ServiceBoardKit.wire(1872, 160, positive.x, positive.y);
+        kit.add(secondSupply, secondSwitch, impedance, secondInput,
+            ServiceBoardKit.wire(1760, 320, negative.x, negative.y));
+    }
+
+    /** The switch of every source, the board's own first. */
+    SwitchElm[] powers() {
+        return secondSwitch == null ? new SwitchElm[] { kit.powerSwitch } :
+            new SwitchElm[] { kit.powerSwitch, secondSwitch };
     }
 
     Point anchor(String net) { return anchors.get(net); }
@@ -210,9 +271,9 @@ final class ImportedBench {
         sim.analyzeCircuit();
     }
 
-    /** Runs with the board's supply switched off until every capacitor is empty, or time is up. */
-    static void discharge(CirSim sim, SwitchElm power, Vector<CircuitElm> elements) {
-        power.position = 1;
+    /** Runs with the board's sources switched off until every capacitor is empty, or time is up. */
+    static void discharge(CirSim sim, SwitchElm[] powers, Vector<CircuitElm> elements) {
+        for (SwitchElm power : powers) power.position = 1;
         analyze(sim);
         for (int i = 0; i < Math.round(DISCHARGE_SECONDS / DISCHARGE_SLICE_SECONDS); i++) {
             sim.solverExecutor.advanceFor(DISCHARGE_SLICE_SECONDS);
@@ -226,25 +287,39 @@ final class ImportedBench {
 
     static void useFineSteps(CirSim sim) { sim.timeStep = sim.maxTimeStep = STEP_SECONDS; }
 
+    /** Takes the power away and gives it back, so that anything holding itself in lets go. */
+    static void powerUp(CirSim sim, ImportedDesign design, SwitchElm[] powers) {
+        for (SwitchElm power : powers) power.position = 1;
+        settle(sim, design);
+        for (SwitchElm power : powers) power.position = 0;
+    }
+
+    /** Solves the board as it stands now, running time if anything on it takes time. */
+    static void settle(CirSim sim, ImportedDesign design) {
+        if (design.dynamic()) useFineSteps(sim);
+        analyze(sim);
+        if (design.dynamic()) sim.solverExecutor.advanceFor(SETTLE_SECONDS);
+        else sim.solverExecutor.advanceSteps(20);
+    }
+
     /** One value for each output, read from the solved circuit as it stands. */
     interface Reading { double[] outputs(); }
 
     /**
      * The outputs with the switches where they are: just after switch-on, then settled. Without a
      * capacitor the two are the same. With one, the board is emptied and switched on again, and is
-     * left powered; the caller puts the supply switch back.
+     * left powered; the caller puts the source switches back.
      */
-    static double[][] observe(CirSim sim, boolean timed, SwitchElm power, Vector<CircuitElm> elements,
-            Reading reading) {
-        if (!timed) {
-            analyze(sim);
-            sim.solverExecutor.advanceSteps(20);
+    static double[][] observe(CirSim sim, ImportedDesign design, boolean fromPowerUp,
+            SwitchElm[] powers, Vector<CircuitElm> elements, Reading reading) {
+        if (!fromPowerUp) {
+            settle(sim, design);
             double[] settled = reading.outputs();
             return new double[][] { settled, settled };
         }
         useFineSteps(sim);
-        discharge(sim, power, elements);
-        power.position = 0;
+        discharge(sim, powers, elements);
+        for (SwitchElm power : powers) power.position = 0;
         analyze(sim);
         sim.solverExecutor.advanceFor(EARLY_SECONDS);
         double[] early = reading.outputs();

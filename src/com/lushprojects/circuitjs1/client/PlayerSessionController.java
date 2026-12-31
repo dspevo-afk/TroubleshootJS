@@ -246,7 +246,8 @@ final class PlayerSessionController {
                 put(row, "problem", element.problem);
                 put(row, "value", element.problem.length() > 0 ? "" :
                     element.kind == ImportedCircuit.Kind.RESISTOR ? ohms(element.value) :
-                    element.kind == ImportedCircuit.Kind.CAPACITOR ? farads(element.value) : "");
+                    element.kind == ImportedCircuit.Kind.CAPACITOR ? farads(element.value) :
+                    element.kind == ImportedCircuit.Kind.RELAY ? (int) element.value + " V coil" : "");
                 row.put("resistor", JSONBoolean.getInstance(element.kind == ImportedCircuit.Kind.RESISTOR &&
                     element.problem.length() == 0));
                 rows.set(rows.size(), row);
@@ -257,8 +258,7 @@ final class PlayerSessionController {
             for (ImportedCircuit.Element output : design.outputs())
                 outputs.set(outputs.size(), new JSONString(design.outputName(output)));
             for (int state = 0; state < design.stateCount(); state++)
-                states.set(states.size(), new JSONString(design.switches.isEmpty() ? "When powered" :
-                    "With " + design.stateLabel(state)));
+                states.set(states.size(), new JSONString(design.when(state)));
             result.put("outputs", outputs);
             result.put("states", states);
             result.put("timed", JSONBoolean.getInstance(design.timed()));
