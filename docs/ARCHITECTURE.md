@@ -8815,3 +8815,14 @@ buttons the declared states are a fixed sequence from switch-on (hold and releas
 turn, then the first again), so what a relay holds is part of the declaration; checking,
 fault proof, scenarios and retest walk it in order after a power cycle. Without buttons,
 behavior that depends on the previous switch position is still refused.
+
+## Intermittent faults
+
+X01 faults live in the element that fails, so they are solved by CircuitJS and travel with the
+part. `CrackedResistorElm` (dump type 460) opens on a fixed cycle while voltage is on it.
+`ServiceRelayElm.intermittent` selects a winding that goes high-resistance when warm or a
+contact that misses alternate operations. All timing advances in `stepFinished` with the
+solver's own step; `reset` clears it and it is never saved. `IntermittentFaultEffect` applies
+the defect. `RelayOutputGenerator.generateIntermittent` builds the `INTERMITTENT_RELAY`
+family on the relay output board, and `RelayOutputBehavior.intermittent` holds the longer
+retest, which needs a 50 µs step to cover seconds of play.

@@ -694,6 +694,7 @@ final class PhysicalSpecificationDeveloperVerifier {
         $Suite -contains 'E12InterfaceBoardsContractTest' -or
         $Suite -contains 'E14MotorDriveContractTest' -or
         $Suite -contains 'McuFanControllerContractTest' -or
+        $Suite -contains 'IntermittentRelayContractTest' -or
         $Suite -contains 'ImportedCircuitContractTest' -or
         $Suite -contains 'ImportedChipContractTest' -or
         $Suite -contains 'ImportedRelayContractTest' -or
@@ -755,6 +756,7 @@ final class PhysicalSpecificationDeveloperVerifier {
         $Suite -contains 'E12InterfaceBoardsContractTest' -or
         $Suite -contains 'E14MotorDriveContractTest' -or
         $Suite -contains 'McuFanControllerContractTest' -or
+        $Suite -contains 'IntermittentRelayContractTest' -or
         $Suite -contains 'ImportedCircuitContractTest' -or
         $Suite -contains 'ImportedChipContractTest' -or
         $Suite -contains 'ImportedRelayContractTest' -or
@@ -1091,6 +1093,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
         @{ Name = 'E12InterfaceBoardsContractTest'; Marker = 'E12 interface board contracts ' },
         @{ Name = 'E14MotorDriveContractTest'; Marker = 'E14 motor drive contracts ' },
         @{ Name = 'McuFanControllerContractTest'; Marker = 'MCU fan controller contracts ' },
+        @{ Name = 'IntermittentRelayContractTest'; Marker = 'intermittent relay contracts ' },
         @{ Name = 'ImportedCircuitContractTest'; Marker = 'imported circuit contracts ' },
         @{ Name = 'ImportedChipContractTest'; Marker = 'imported chip contracts ' },
         @{ Name = 'ImportedRelayContractTest'; Marker = 'imported relay contracts ' },
@@ -1345,7 +1348,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
             # separately reviewed 600s test cap does not change player budgets.
             $smallFamilies = @('LED_INDICATOR', 'DIODE_PROTECTED_INDICATOR',
                 'PARALLEL_DUAL_INDICATOR', 'RC_DELAY', 'TIMER_555', 'NPN_LOW_SIDE_SWITCH',
-                'NMOS_LOW_SIDE_SWITCH', 'RELAY_OUTPUT', 'SENSOR_CONTROL',
+                'NMOS_LOW_SIDE_SWITCH', 'RELAY_OUTPUT', 'INTERMITTENT_RELAY', 'SENSOR_CONTROL',
                 'RB15_CONTROL', 'LED_INDICATOR_B', 'COMPOSED_CONTROLLED_INDICATOR')
             $physicalGroups = @(
                 @{ Args = @('--small-catalog'); Families = $smallFamilies; Budget = 180000 },
@@ -1402,7 +1405,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
                 }
             }
             $outputs[$testClass] = [String]::Join([Environment]::NewLine, $physicalOutputs)
-            $coverage = 'PASS: physical matrix partition coverage families=31 accepted=620 exactReplays=620 smallChildBudgetMs=180000 levelMonitorChildBudgetMs=180000 doorInterlockChildBudgetMs=180000 pushToggleChildBudgetMs=180000 pushCounterChildBudgetMs=180000 segmentDisplayChildBudgetMs=180000 lampDriverChildBudgetMs=180000 e12BoardChildBudgetMs=180000 mediumChildBudgetMs=600000'
+            $coverage = 'PASS: physical matrix partition coverage families=32 accepted=640 exactReplays=640 smallChildBudgetMs=180000 levelMonitorChildBudgetMs=180000 doorInterlockChildBudgetMs=180000 pushToggleChildBudgetMs=180000 pushCounterChildBudgetMs=180000 segmentDisplayChildBudgetMs=180000 lampDriverChildBudgetMs=180000 e12BoardChildBudgetMs=180000 mediumChildBudgetMs=600000'
             Write-Host $coverage
             $receipts.Add($coverage)
             continue
@@ -1425,7 +1428,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
             $families = @($familyFrames[0].Groups[1].Value -split ',')
             $expectedFamilies = @('LED_INDICATOR', 'DIODE_PROTECTED_INDICATOR',
                 'PARALLEL_DUAL_INDICATOR', 'RC_DELAY', 'TIMER_555', 'LEVEL_MONITOR', 'DOOR_INTERLOCK', 'PUSH_TOGGLE', 'PUSH_COUNTER', 'SEGMENT_DISPLAY', 'LAMP_DRIVER', 'SUPPLY_WARNING', 'BATTERY_CHECK', 'SIGNAL_SELECTOR', 'MOTOR_DRIVER', 'MOTOR_REVERSING', 'ALARM_LATCH', 'SHIFT_LIGHT', 'JK_CONTROL', 'AC_LAMP', 'SIGNAL_AMP', 'FAN_CONTROLLER', 'NPN_LOW_SIDE_SWITCH',
-                'NMOS_LOW_SIDE_SWITCH', 'RELAY_OUTPUT', 'SENSOR_CONTROL',
+                'NMOS_LOW_SIDE_SWITCH', 'RELAY_OUTPUT', 'INTERMITTENT_RELAY', 'SENSOR_CONTROL',
                 'RB15_CONTROL', 'LED_INDICATOR_B', 'COMPOSED_CONTROLLED_INDICATOR',
                 'RB30_CONTROL', 'RB56_CONTROL')
             if ($families.Count -ne $expectedFamilies.Count -or

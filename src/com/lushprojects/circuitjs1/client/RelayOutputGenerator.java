@@ -8,6 +8,11 @@ final class RelayOutputGenerator {
     static final String FAMILY_ID = "RELAY_OUTPUT";
     static final GeneratedFaultType[] FAULTS = { GeneratedFaultType.RELAY_COIL_OPEN,
         GeneratedFaultType.RELAY_CONTACT_OPEN, GeneratedFaultType.BASE_RESISTOR_OPEN };
+    /** X01: the same isolated output board, with defects that only show while it runs. */
+    static final String INTERMITTENT_FAMILY_ID = "INTERMITTENT_RELAY";
+    static final GeneratedFaultType[] INTERMITTENT_FAULTS = {
+        GeneratedFaultType.RESISTOR_INTERMITTENT_OPEN, GeneratedFaultType.RELAY_COIL_DROPOUT,
+        GeneratedFaultType.RELAY_CONTACT_INTERMITTENT };
     GeneratedBoardInstance generate(long seed) { return generateForFaultVerification(seed, null); }
 
     GeneratedBoardInstance generateForFaultVerification(long seed, GeneratedFaultType forced) {
@@ -15,14 +20,25 @@ final class RelayOutputGenerator {
     }
 
     GeneratedBoardInstance generateResolved(long seed, GeneratedFaultType forced, Rb15Plan plan) {
+        return build(seed, forced, plan, false);
+    }
+
+    GeneratedBoardInstance generateIntermittent(long seed, GeneratedFaultType forced) {
+        return build(seed, forced, null, true);
+    }
+
+    private GeneratedBoardInstance build(long seed, GeneratedFaultType forced, Rb15Plan plan,
+            boolean intermittent) {
         if(plan!=null && plan.seed!=seed)throw new IllegalArgumentException("Control-board seed disagrees with resolved plan");
         if(plan!=null && plan.getRoutedLayout()==null)
             plan=plan.withRoutedLayout(new SeededPcbLayoutGenerator().generate(plan.board(),plan.layoutSeed,plan.routingSeed,SupportedEnvelope.current()));
         RelayDriverProvider driver = plan == null ? ((seed & 1) == 0 ? new RelayDriverProvider.Bjt() : new RelayDriverProvider.Nmos()) : plan.driver();
-        String family = plan == null ? FAMILY_ID : Rb15Plan.FAMILY_ID;
+        String family = intermittent ? INTERMITTENT_FAMILY_ID :
+            plan == null ? FAMILY_ID : Rb15Plan.FAMILY_ID;
         String loadSupply = plan == null ? "CONTACT_SUPPLY" : "CTRL_SUPPLY";
         String loadReturn = plan == null ? "CONTACT_RETURN" : "CTRL_RETURN";
-        Assembly a = new Assembly(plan == null ? new TroubleshootBoard("RELAY_OUTPUT_BOARD") : plan.board());
+        Assembly a = new Assembly(plan == null ? new TroubleshootBoard(
+            intermittent ? "INTERMITTENT_RELAY_BOARD" : "RELAY_OUTPUT_BOARD") : plan.board());
         if (plan == null) a.board.setSilkscreenTitle("TSJ RELAY OUTPUT");
         a.net("CTRL_SUPPLY", BoardNet.RoutingRole.SUPPLY);
         a.net("CMD", BoardNet.RoutingRole.CONTROL);
@@ -50,7 +66,7 @@ final class RelayOutputGenerator {
         a.elements.add(ground);
 
         ResistorNameplate driveSpec = new ResistorNameplate("RDRIVE", 1000, 5, .25);
-        ResistorElm drive = new ResistorElm(1600, 400); drive.drag(1680, 400); drive.setResistance(1000);
+        ResistorElm drive = intermittent ? new CrackedResistorElm(1600, 400) : new ResistorElm(1600, 400); drive.drag(1680, 400); drive.setResistance(1000);
         a.specifications.addPhysicalDefinition("RDRIVE", driveSpec,
             new PhysicalNameplate("RDRIVE", "Resistor markings", "Markings", "Color bands"), PhysicalPackages.AXIAL_RESISTOR);
         WireElm[] driveAttachments = a.part("RDRIVE", "RESISTOR", PhysicalPackages.AXIAL_RESISTOR,
@@ -89,7 +105,11 @@ final class RelayOutputGenerator {
         a.wire(a.nets.get(loadReturn), load.getPost(1));
 
         Vector<GeneratedFaultCandidate> candidates = new Vector<GeneratedFaultCandidate>();
-        for (GeneratedFaultType type : FAULTS) {
+        if (intermittent) for (GeneratedFaultType type : INTERMITTENT_FAULTS) {
+            boolean resistor = type == GeneratedFaultType.RESISTOR_INTERMITTENT_OPEN;
+            candidates.add(GeneratedFaultEngine.intermittent(family + "_" + type.name(), type, family,
+                seed, resistor ? "RDRIVE" : "K1", resistor ? drive : relay));
+        } else for (GeneratedFaultType type : FAULTS) {
             String target = type == GeneratedFaultType.BASE_RESISTOR_OPEN ? "RDRIVE" : "K1";
             GeneratedFaultEffect effect = "RDRIVE".equals(target) ?
                 new ResistorIncorrectValueFaultEffect(drive, 1000, 1e9) :
@@ -97,7 +117,8 @@ final class RelayOutputGenerator {
             candidates.add(new GeneratedFaultCandidate(new GeneratedFaultBinding(
                 new GeneratedFault(family + "_" + type.name(), type, target, family, seed), effect), true));
         }
-        if (forced == null) forced = plan == null ? FAULTS[(int)(((seed / 2) % 3 + 3) % 3)] : plan.fault;
+        if (forced == null) forced = plan == null ?
+            (intermittent ? INTERMITTENT_FAULTS : FAULTS)[(int)(((seed / 2) % 3 + 3) % 3)] : plan.fault;
         GeneratedFaultBinding selected = GeneratedFaultEngine.select(forced, candidates).getBinding();
         GeneratedFaultEngine.clearAll(candidates);
 
@@ -145,9 +166,14 @@ final class RelayOutputGenerator {
         runtime.registerCapability(new ReplaceableRelayCapability(runtime.createSlot("K1"), relayPart, relayAttachments));
         if (support != null) support.install(runtime);
         runtime.registerCapability(new RelayEnergyReadiness(plan == null ? RelayPowerDomains.create() : Rb15Support.powerContract()));
-        RelayOutputBehavior behavior = new RelayOutputBehavior(a.command,
-            (CircuitPostMeasurementEndpoint)a.board.getSimulationBindings().getEndpoint("J4.1"),
-            (CircuitPostMeasurementEndpoint)a.board.getSimulationBindings().getEndpoint("J4.2"), plan, support == null ? null : support.led);
+        CircuitPostMeasurementEndpoint output =
+            (CircuitPostMeasurementEndpoint)a.board.getSimulationBindings().getEndpoint("J4.1");
+        CircuitPostMeasurementEndpoint outputReturn =
+            (CircuitPostMeasurementEndpoint)a.board.getSimulationBindings().getEndpoint("J4.2");
+        RelayOutputBehavior behavior = intermittent ?
+            RelayOutputBehavior.intermittent(a.command, output, outputReturn) :
+            new RelayOutputBehavior(a.command, output, outputReturn, plan,
+                support == null ? null : support.led);
         String topology = plan == null ? "ISOLATED_SPDT_" + driver.getId() : plan.topology();
         GeneratedChallengeDefinition challenge = new GeneratedChallengeDefinition(family + "_CHALLENGE", family,
             topology, seed, behavior.scenarios(), "Repair verified. The external load switches normally.",
@@ -156,7 +182,8 @@ final class RelayOutputGenerator {
         return new GeneratedBoardInstance(a.board, a.elements, seed, family, topology, plan == null ? "Generated isolated relay output" : "Generated low-voltage control board",
             a.components, a.power, a.connections, behavior, layout, a.specifications, selected,
             new GeneratedComponentOperationalStates(), challenge, behavior, runtime, behavior, false, candidates, null,
-            new RelayOutputDiagnosticProvider(seed, plan));
+            intermittent ? new IntermittentRelayDiagnosticProvider(seed) :
+                new RelayOutputDiagnosticProvider(seed, plan));
     }
 
     /** Electrical wiring is distinct from PCB routing; every pad binds its own attachment. */

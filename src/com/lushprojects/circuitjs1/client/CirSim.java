@@ -1211,6 +1211,8 @@ MouseOutHandler, MouseWheelHandler {
             startGeneration(GenerationRequest.leaf(QuickPlayFamilyRegistry.NPN_LOW_SIDE_SWITCH, troubleshootFixtureSeed, false));
 	else if ("relay".equals(troubleshootChallenge))
             startGeneration(GenerationRequest.leaf(QuickPlayFamilyRegistry.RELAY_OUTPUT, troubleshootFixtureSeed, false));
+	else if ("intermittent".equals(troubleshootChallenge))
+            startGeneration(GenerationRequest.leaf(QuickPlayFamilyRegistry.INTERMITTENT_RELAY, troubleshootFixtureSeed, false));
 	else if ("control-board".equals(troubleshootChallenge))
             startGeneration(GenerationRequest.leaf(Rb15Plan.FAMILY_ID, troubleshootFixtureSeed, false));
 	else if ("nmos".equals(troubleshootChallenge))
@@ -8502,6 +8504,7 @@ MouseOutHandler, MouseWheelHandler {
 	case 457: return new E04SensorControlModel.DecisionElement(x1, y1, x2, y2, f, st);
 	case 458: return new E06AveragedConverterElm(x1, y1, x2, y2, f, st);
 	case 459: return new E06PwmControllerElm.BiasElm(x1, y1, x2, y2, f, st);
+	case 460: return new CrackedResistorElm(x1, y1, x2, y2, f, st);
     	case 'w': return new WireElm(x1, y1, x2, y2, f, st);
     	case 'x': return new TextElm(x1, y1, x2, y2, f, st);
     	case 'z': return new ZenerElm(x1, y1, x2, y2, f, st);

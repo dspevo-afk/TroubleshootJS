@@ -724,6 +724,7 @@ final class Task41DeveloperVerifier {
                     QuickPlayFamilyRegistry.PARALLEL_DUAL_INDICATOR.equals(familyId) ||
                     QuickPlayFamilyRegistry.NPN_LOW_SIDE_SWITCH.equals(familyId) ||
                     QuickPlayFamilyRegistry.RELAY_OUTPUT.equals(familyId) ||
+                    QuickPlayFamilyRegistry.INTERMITTENT_RELAY.equals(familyId) ||
                     QuickPlayFamilyRegistry.SENSOR_CONTROL.equals(familyId) ||
                     Rb15Plan.FAMILY_ID.equals(familyId))
                 require(actual == GeneratedDiagnosticOwnerDiversity.MULTI_OWNER_DIAGNOSTIC,
@@ -776,6 +777,10 @@ final class Task41DeveloperVerifier {
         if (QuickPlayFamilyRegistry.RELAY_OUTPUT.equals(familyId)) {
             if (type == GeneratedFaultType.RELAY_CONTACT_OPEN) return 2;
             if (type == GeneratedFaultType.BASE_RESISTOR_OPEN) return 4;
+        }
+        if (QuickPlayFamilyRegistry.INTERMITTENT_RELAY.equals(familyId)) {
+            if (type == GeneratedFaultType.RELAY_COIL_DROPOUT) return 2;
+            if (type == GeneratedFaultType.RELAY_CONTACT_INTERMITTENT) return 4;
         }
         if (QuickPlayFamilyRegistry.RC_DELAY.equals(familyId) &&
                 type == GeneratedFaultType.CAPACITOR_SHORT) return 2;

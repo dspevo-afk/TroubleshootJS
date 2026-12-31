@@ -82,7 +82,8 @@ final class ImportSupport {
         refused("453", "Game load model"), refused("454", "Game linear regulator"),
         refused("455", "Game switching regulator"), refused("456", "Game source model"),
         refused("457", "Game sensor model"),
-        refused("458", "Game converter model"), refused("459", "Game controller model")
+        refused("458", "Game converter model"), refused("459", "Game controller model"),
+        refused("460", "Game cracked resistor model")
     };
 
     private ImportSupport() { }

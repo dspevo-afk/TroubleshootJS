@@ -82,4 +82,5 @@ Audio input (`411`), Crystal (`412`), Static RAM (`413`), Time-delay relay (`414
 DC motor (`415`), Make-before-break switch (`416`), Game supply model (`450`),
 Game fuse model (`451`), Game relay model (`452`), Game load model (`453`),
 Game linear regulator (`454`), Game switching regulator (`455`), Game source model (`456`),
-Game sensor model (`457`), Game converter model (`458`), Game controller model (`459`).
+Game sensor model (`457`), Game converter model (`458`), Game controller model (`459`),
+Game cracked resistor model (`460`).

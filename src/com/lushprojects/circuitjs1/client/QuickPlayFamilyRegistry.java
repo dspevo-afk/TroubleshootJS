@@ -8,6 +8,7 @@ import java.util.Vector;
  */
 final class QuickPlayFamilyRegistry {
     static final String RELAY_OUTPUT = "RELAY_OUTPUT";
+    static final String INTERMITTENT_RELAY = RelayOutputGenerator.INTERMITTENT_FAMILY_ID;
     static final String LED_INDICATOR = "LED_INDICATOR";
     static final String LED_TRACE_REPAIR = LedIndicatorGenerator.TRACE_REPAIR_FAMILY_ID;
     static final String DIODE_PROTECTED_INDICATOR = "DIODE_PROTECTED_INDICATOR";
@@ -63,6 +64,7 @@ final class QuickPlayFamilyRegistry {
         result.add(NPN_LOW_SIDE_SWITCH);
         result.add(NMOS_LOW_SIDE_SWITCH);
         result.add(RELAY_OUTPUT);
+        result.add(INTERMITTENT_RELAY);
         result.add(SENSOR_CONTROL);
         result.add(Rb15Plan.FAMILY_ID);
         result.add(LED_TRACE_REPAIR);
@@ -71,6 +73,7 @@ final class QuickPlayFamilyRegistry {
 
     static boolean isNormalPlayerEligible(String familyId) {
         return Rb15Plan.FAMILY_ID.equals(familyId) || SENSOR_CONTROL.equals(familyId) ||
+            INTERMITTENT_RELAY.equals(familyId) ||
             RELAY_OUTPUT.equals(familyId) || LED_INDICATOR.equals(familyId) ||
             LED_TRACE_REPAIR.equals(familyId) ||
             DIODE_PROTECTED_INDICATOR.equals(familyId) ||
@@ -86,6 +89,8 @@ final class QuickPlayFamilyRegistry {
     static GeneratedBoardInstance generate(String familyId, long seed) {
         if (Rb15Plan.FAMILY_ID.equals(familyId)) return new RelayOutputGenerator().generateResolved(seed,null,Rb15Plan.resolve(seed));
         if (RELAY_OUTPUT.equals(familyId)) return new RelayOutputGenerator().generate(seed);
+        if (INTERMITTENT_RELAY.equals(familyId))
+            return new RelayOutputGenerator().generateIntermittent(seed, null);
         if (LED_INDICATOR.equals(familyId))
             return new LedIndicatorGenerator().generate(seed);
         if (LED_TRACE_REPAIR.equals(familyId))

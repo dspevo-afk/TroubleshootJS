@@ -25,5 +25,11 @@ enum GeneratedFaultType {
     /** E11: a failed bond inside a display; the whole display is replaced. */
     DISPLAY_BOND_OPEN,
     /** E12: a failure inside a chip other than an open output; the chip is replaced. */
-    IC_INTERNAL_FAILURE
+    IC_INTERNAL_FAILURE,
+    /** X01: a cracked resistor that opens and closes while voltage is on it. */
+    RESISTOR_INTERMITTENT_OPEN,
+    /** X01: a relay coil that opens once it has been driven for a while. */
+    RELAY_COIL_DROPOUT,
+    /** X01: a relay contact that misses every second operation. */
+    RELAY_CONTACT_INTERMITTENT
 }

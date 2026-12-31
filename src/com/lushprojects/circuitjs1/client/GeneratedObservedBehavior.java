@@ -67,5 +67,6 @@ enum GeneratedObservedBehavior {
     FAN_ALWAYS_RUNS,
     FAN_STATUS_DARK,
     /** An imported board: which output is wrong comes from its own complaint. */
-    IMPORTED_OUTPUT_WRONG
+    IMPORTED_OUTPUT_WRONG,
+    RELAY_LOAD_UNRELIABLE
 }

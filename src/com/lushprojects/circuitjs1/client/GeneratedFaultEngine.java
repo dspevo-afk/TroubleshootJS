@@ -179,6 +179,13 @@ class GeneratedFaultEngine {
             componentId, familyId, seed), new ServiceChipFaultEffect(chip, mode));
     }
 
+    /** X01: a part that fails only while it is being driven. */
+    static GeneratedFaultCandidate intermittent(String id, GeneratedFaultType type, String familyId,
+            long seed, String componentId, CircuitElm part) {
+        return candidate(new GeneratedFault(id, type, componentId, familyId, seed),
+            new IntermittentFaultEffect(part, type));
+    }
+
     /** E08: a hairline crack at a series switch where one trace joins two pads. */
     static GeneratedFaultCandidate traceCrack(String id, String familyId, long seed,
             String pathId, SwitchElm switchElement, String firstPadId, String secondPadId) {

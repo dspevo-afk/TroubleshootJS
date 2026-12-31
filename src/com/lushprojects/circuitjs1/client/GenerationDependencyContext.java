@@ -1148,6 +1148,11 @@ final class GenerationDependencyContext {
                 "Unaudited physical fuse dump shape");
             // U06 carries wear separately in per-physical-part FUSES records.
             return modelDumpTokens(tokens, false, 8, 9);
+        case CrackedResistorElm.DUMP_TYPE:
+            // X01: the resistance and whether it is cracked; the cycle position is live.
+            require(element.getClass() == CrackedResistorElm.class && tokens.size() == 8,
+                "Unaudited cracked resistor dump shape");
+            return modelDumpTokens(tokens, connectionGeometry);
         case 453: // External load resistance and persistent stress state.
         case 450: // DC compliance settings; no transient state.
         case 454: // Linear E02 regulator: bounded static rail-contract payload only.

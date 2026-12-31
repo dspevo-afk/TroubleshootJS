@@ -1,6 +1,6 @@
 # TroubleshootJS Roadmap
 
-**Updated:** 2026-12-30 · **Mainline:** `master` · **Catalog:** Edition 3.0 (73 milestones)
+**Updated:** 2026-12-31 · **Mainline:** `master` · **Catalog:** Edition 3.0 (73 milestones)
 
 This page is the status summary and the only current status source; the status
 lines inside the archived cards are not maintained. It stays short. The full milestone cards,
@@ -16,9 +16,9 @@ family, receives a customer complaint, probes a procedurally placed and routed P
 with a solver-backed multimeter or scope, replaces parts from the shop, and runs a
 customer retest. Sessions can be saved and restored.
 
-- **Playable today:** thirty-one board families. EASY has twenty-five (indicator, indicator B, protected
+- **Playable today:** thirty-two board families. EASY has twenty-six (indicator, indicator B, protected
   indicator, dual indicator, RC timing, 555 timer, level warning, guard interlock, digit display, lamp driver, supply warning, battery check, signal selector, motor driver, relay reversing, alarm latch, shift light, JK control, AC lamp switch, programmed fan controller, BJT driver,
-  MOSFET driver, relay output, sensor control, 15-part procedural control). MEDIUM has six (signal preamp, push-button
+  MOSFET driver, relay output, intermittent faults, sensor control, 15-part procedural control). MEDIUM has six (signal preamp, push-button
   light, button counter, two-channel controller, 30-part multi-rail control, 56-part isolated AC control).
 - **Circuit import:** a bounded subset of CircuitJS circuits, up to 12 tested parts
   ([support list](IMPORT-SUPPORT.md)).
@@ -29,7 +29,7 @@ customer retest. Sessions can be saved and restored.
 
 ## Milestone status
 
-62 complete · 1 in progress · 1 parked · 9 unstarted.
+63 complete · 1 in progress · 1 parked · 8 unstarted.
 
 | Lane | Complete | In progress / parked | Unstarted |
 |---|---|---|---|
@@ -43,7 +43,7 @@ customer retest. Sessions can be saved and restored.
 | Releases | REL-A, REL-B | | REL-1 |
 | Microcontroller | MCU-1, MCU-2 | | |
 | Circuit import | IMPORT-1 – IMPORT-5 | | |
-| Advanced (X) | | X09 (in progress) | X01–X08 |
+| Advanced (X) | X01 | X09 (in progress) | X02–X08 |
 
 "Complete" means accepted within the scope written on the milestone card. Those
 scopes are bounded: fixed seed corpora, the reference PC, and EASY/MEDIUM only.
@@ -115,6 +115,8 @@ Suggested order. Each needs its own authorization.
    E14's discrete H-bridge was compared but not built, because it does not route on one
    copper face ([record](task-evidence/E14/README.md)).
 4. **Later lanes** enter through content that consumes them: the other X milestones.
+   X01 is one board with three faults that show only while it runs
+   ([record](task-evidence/X01/README.md)).
    Import takes passive DC circuits
    ([IMPORT-1](task-evidence/IMPORT-1/README.md)), diodes, NPN transistors and
    capacitors ([IMPORT-2](task-evidence/IMPORT-2/README.md)) and NAND gates or comparators
