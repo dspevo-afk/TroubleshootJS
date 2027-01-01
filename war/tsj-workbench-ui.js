@@ -883,7 +883,7 @@
     };
     if (!shapes[type]) return;
     var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 120 64'); svg.setAttribute('class', 'tsj-store-component');
+    svg.setAttribute('viewBox', '0 0 120 64'); svg.setAttribute('class', 'tsj-store-component'); svg.setAttribute('data-part', type);
     svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false');
     shapes[type].forEach(function (shape, index) {
       var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');

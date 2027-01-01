@@ -1,31 +1,35 @@
 /* Presentation tokens. GWT retains ownership of dock dimensions, PCB geometry,
  * transforms and instrument state. These rules present existing HTML controls. */
 body.tsj-workbench-ui {
-  --tsj-font: "Trebuchet MS", Verdana, system-ui, sans-serif;
+  --tsj-font: "Segoe UI", "Trebuchet MS", system-ui, sans-serif;
   --tsj-mono: "Cascadia Mono", Consolas, monospace;
   --tsj-mat: #ba9970;
-  --tsj-chrome: #292340;
-  --tsj-panel: #44385e;
-  --tsj-panel-raised: #59496f;
-  --tsj-panel-line: #89749d;
-  --tsj-panel-ink: #fff3ca;
-  --tsj-panel-muted: #ddcbe6;
-  --tsj-surface: #f4e5bc;
-  --tsj-paper: #fff7da;
-  --tsj-ink: #30253f;
-  --tsj-muted: #6a576c;
-  --tsj-line: #594768;
-  --tsj-accent: #247d78;
-  --tsj-accent-hover: #195f5c;
-  --tsj-accent-soft: #dbeabb;
-  --tsj-active: #267b77;
-  --tsj-focus: #287faf;
-  --tsj-chrome-focus: #ffd459;
-  --tsj-warning: #8e5126;
-  --tsj-error: #efad98;
-  --tsj-metal: #c0cbc4;
+  --tsj-chrome: #1f2428;
+  --tsj-panel: #2c3338;
+  --tsj-panel-raised: #3d464d;
+  --tsj-panel-line: #5d6a73;
+  --tsj-panel-ink: #f3f5f6;
+  --tsj-panel-muted: #b7c1c8;
+  --tsj-surface: #ece8df;
+  --tsj-paper: #fbf9f4;
+  --tsj-ink: #22282d;
+  --tsj-muted: #555f66;
+  --tsj-line: #b5ae9f;
+  --tsj-accent: #a4570a;
+  --tsj-accent-hover: #874604;
+  --tsj-accent-soft: #fbe9cd;
+  --tsj-active: #b8660f;
+  --tsj-highlight: #f7a93d;
+  --tsj-focus: #1f6fb2;
+  --tsj-chrome-focus: #ffd27a;
+  --tsj-warning: #8a4a16;
+  --tsj-error: #ffb4a0;
+  --tsj-metal: #c3ccd1;
   --tsj-lcd: #c9d8b9;
   --tsj-lcd-ink: #203229;
+  /* A moulded key: lit from above, sitting on a short dark side wall. */
+  --tsj-key: linear-gradient(#475159, #313940);
+  --tsj-key-shadow: 0 2px 0 #0e1113, inset 0 1px 0 #ffffff1f;
   background: var(--tsj-mat); font-family: var(--tsj-font);
 }
 /* Native Java/GWT panels retain their widgets and event handlers. */
@@ -152,14 +156,14 @@ body.tsj-workbench-ui .tsj-native-popover > tbody { display: table; width: 100%;
 .tsj-ui-strip > .tsj-product-primary { background: var(--tsj-active); border-color: var(--tsj-active); }
 .tsj-workbench-shell > .tsj-product-notice { order: 1; flex: 1; min-width: 0; max-height: 42px; margin: 0; overflow: auto; font: 11px/1.4 var(--tsj-font); color: var(--tsj-panel-muted); }
 .tsj-product-button {
-  box-sizing: border-box; min-height: 36px; padding: 8px 13px; border: 1px solid var(--tsj-line);
-  border-radius: 5px; background: var(--tsj-paper); color: var(--tsj-ink);
-  border: 2px solid var(--tsj-line); box-shadow: 2px 3px 0 var(--tsj-line);
+  box-sizing: border-box; min-height: 36px; padding: 8px 14px;
+  border-radius: 7px; background: var(--tsj-paper); color: var(--tsj-ink);
+  border: 1px solid var(--tsj-line); box-shadow: 0 2px 0 var(--tsj-line);
   font: 600 .875em/1.35 var(--tsj-font); cursor: pointer; white-space: normal;
 }
 .tsj-product-button:hover { background: var(--tsj-accent-soft); border-color: var(--tsj-accent); }
 .tsj-product-button:disabled { background: var(--tsj-surface); border-color: var(--tsj-line); color: var(--tsj-muted); cursor: default; }
-.tsj-product-primary { background: var(--tsj-accent); border-color: var(--tsj-accent); color: #fff; }
+.tsj-product-primary { background: var(--tsj-accent); border-color: var(--tsj-accent); color: #fff; box-shadow: 0 2px 0 #5f3003; }
 .tsj-product-primary:hover { background: var(--tsj-accent-hover); color: #fff; }
 .tsj-product-button:focus-visible, .tsj-ui-dialog :focus-visible { outline: 3px solid var(--tsj-focus); outline-offset: 3px; }
 .tsj-ui-strip > button:focus-visible { outline-color: var(--tsj-chrome-focus); }
@@ -185,13 +189,13 @@ body.tsj-workbench-ui .tsj-native-popover > tbody { display: table; width: 100%;
 .tsj-action-button.tsj-input-option.is-active { outline: 2px solid #d9a441; outline-offset: 1px; font-weight: 700; }
 
 /* Body-level dialogs preserve the established inert/focus/lease boundary. */
-.tsj-ui-overlay { position: fixed; inset: 0; z-index: 10010; display: none; padding: 24px; background: repeating-linear-gradient(135deg, #1c4442ed 0 20px, #244c49ed 20px 40px); pointer-events: auto; align-items: center; justify-content: center; overscroll-behavior: contain; }
+.tsj-ui-overlay { position: fixed; inset: 0; z-index: 10010; display: none; padding: 24px; background: radial-gradient(ellipse at 50% 40%, #222a2fdb, #0c0f11f0); pointer-events: auto; align-items: center; justify-content: center; overscroll-behavior: contain; }
 .tsj-ui-overlay.is-open { display: flex; }
 .tsj-ui-overlay[hidden], .tsj-ui-dialog [hidden] { display: none !important; }
 .tsj-ui-dialog {
   width: min(820px, 100%); max-height: 100%; display: flex; flex-direction: column; box-sizing: border-box;
-  border: 4px solid #292340; border-radius: 12px; background: var(--tsj-surface); color: var(--tsj-ink);
-  box-shadow: 9px 10px 0 #18122799, inset 0 0 0 3px #fff8e0; font: 14px/1.55 var(--tsj-font); overflow: hidden;
+  border: 1px solid #0b0d0f; border-radius: 14px; background: var(--tsj-surface); color: var(--tsj-ink);
+  box-shadow: 0 24px 60px #000a, 0 4px 14px #0007; font: 14px/1.55 var(--tsj-font); overflow: hidden;
 }
 .tsj-ui-dialog-header { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 26px; border-bottom: 1px solid var(--tsj-panel-line); background: var(--tsj-chrome); color: var(--tsj-panel-ink); }
 .tsj-ui-dialog-header h2 { margin: 0; color: var(--tsj-panel-ink); font: 600 18px/1.35 var(--tsj-font); letter-spacing: -.02em; }
@@ -415,35 +419,67 @@ body.tsj-reduced-motion .tsj-ui-overlay * { animation: none !important; transiti
 .tsj-chip-pinout-diagram { display: block; width: 100%; height: auto; margin: 10px 0; border-radius: 6px; }
 .tsj-interaction-notice { z-index: 10005; padding: 9px 16px; border: 1px solid #889f8d; border-radius: 7px; background: #213b30ee; color: #f2f1e4; box-shadow: 0 4px 14px #12271b30; font: 13px/1.5 'Segoe UI', sans-serif; pointer-events: none; }
 
-/* Service-desk presentation: chunky lettering, ink outlines and hard-offset shadows. */
-.tsj-ui-dialog-header { background: linear-gradient(90deg,#315d67,#463358); border-bottom: 3px solid #292340; }
-.tsj-ui-dialog-header h2 { font-weight: 900; letter-spacing: .025em; }
+/* Bench presentation: graphite chrome with the meter's amber, and warm paper for the job. */
+.tsj-workbench-shell { background: linear-gradient(#333b42, #22282d); border-bottom-color: #0e1113; }
+body.tsj-workbench-ui .tsj-workbench-toolbar-host { background: linear-gradient(#22282d 55px, #2a3136 55px, #20262a); box-shadow: inset 0 -3px 0 #101315; border-bottom: 1px solid #0b0d0f; }
+.tsj-workbench-brand strong { font: 800 20px var(--tsj-font); letter-spacing: -.01em; text-shadow: 0 -1px 0 #000; }
+.tsj-workbench-brand > .tsj-ui-icon { color: var(--tsj-highlight); }
+.tsj-workbench-brand div > span { letter-spacing: .2em; }
+.tsj-alpha-badge { color: var(--tsj-highlight); border-color: #8a6128; }
+.tsj-ui-strip > button, .tsj-tool-trigger,
+body.tsj-workbench-ui .tsj-power-button,
+body.tsj-workbench-ui .tsj-workbench-toolbar-host button.topButton {
+  border: 1px solid #10141699; border-radius: 7px; background: var(--tsj-key); color: var(--tsj-panel-ink);
+  box-shadow: var(--tsj-key-shadow); font-family: var(--tsj-font); cursor: pointer;
+}
+.tsj-ui-strip > button:hover, .tsj-tool-trigger:hover,
+body.tsj-workbench-ui .tsj-power-button:hover { background: linear-gradient(#56626b, #3b444c); border-color: var(--tsj-panel-line); }
+.tsj-ui-strip > button:active, .tsj-tool-trigger:active,
+body.tsj-workbench-ui .tsj-power-button:active { transform: translateY(1px); box-shadow: 0 1px 0 #0e1113; }
+.tsj-ui-strip > button:disabled { background: #2a3035; }
+body.tsj-workbench-ui .tsj-workbench-toolbar-host button.topButton { min-height: 40px; padding: 6px 12px; font-size: 12px; font-weight: 600; }
+.tsj-ui-strip > .tsj-product-primary { background: linear-gradient(#d47d1f, #a85b08); border-color: #5f3003; color: #fff; }
+.tsj-ui-strip > .tsj-product-primary:hover { background: linear-gradient(#e48d2c, #b8660f); }
+.tsj-tool-trigger:has(+ :popover-open) { background: linear-gradient(#d47d1f, #a85b08); border-color: #ffd9a0; }
+body.tsj-workbench-ui .tsj-component-panel,
+body.tsj-workbench-ui .tsj-native-popover { border-radius: 12px; border-color: #0b0d0f; box-shadow: 0 16px 40px #0009, inset 0 1px 0 #ffffff14; }
+
+.tsj-ui-dialog-header { background: linear-gradient(#353e45, #252b30); border-bottom: 3px solid var(--tsj-highlight, #f7a93d); }
+.tsj-ui-dialog-header h2 { font-weight: 800; letter-spacing: .02em; }
 .tsj-product-intro { text-align: center; padding-top: 17px; }
 .tsj-product-intro > p:not(.tsj-product-eyebrow) { margin-left: auto; margin-right: auto; }
-.tsj-product-intro .tsj-retro-title { margin: 8px 0 13px; color: #ffcc59; font: 900 66px/.98 Impact,'Arial Black',sans-serif; letter-spacing: .01em; transform: rotate(-2deg); -webkit-text-stroke: 2px #342545; text-shadow: 4px 5px 0 #342545; }
-.tsj-product-process { justify-content: center; font-weight: 900; color: #49344f; }
-.tsj-product-process li { border-bottom: 3px solid #cea760; padding-bottom: 5px; }
+.tsj-product-intro .tsj-retro-title { margin: 8px 0 12px; color: var(--tsj-ink); font: 800 52px/1.05 'Segoe UI',system-ui,sans-serif; letter-spacing: -.035em; }
+.tsj-product-process { justify-content: center; font-weight: 700; color: var(--tsj-ink); }
+.tsj-product-process li { border-bottom: 3px solid #f7a93d; padding-bottom: 5px; }
 .tsj-product-new-board { margin-top: 6px; padding: 16px 22px; }
 .tsj-product-new-board > h3 { margin-bottom: 3px; font-size: 20px; }
-.tsj-product-new-board > .tsj-product-primary { background: #efad39; color: #30253f; font: 900 19px/1.2 'Trebuchet MS',sans-serif; min-height: 46px; text-transform: uppercase; border-color: #594768; }
-.tsj-product-new-board > .tsj-product-primary:hover { background: #ffd567; }
-.tsj-product-exact, .tsj-product-replay-disclosure, .tsj-product-about { margin-top: 14px; padding-top: 11px; border-top: 2px dotted #af956f; }
-.tsj-product-exact > summary, .tsj-product-replay-disclosure > summary, .tsj-product-about > summary { cursor: pointer; font-weight: 900; color: var(--tsj-ink); }
+.tsj-product-new-board > .tsj-product-primary { font: 800 18px/1.2 var(--tsj-font); min-height: 46px; letter-spacing: .04em; text-transform: uppercase; }
+.tsj-product-form { border: 1px solid var(--tsj-line); border-radius: 12px; box-shadow: 0 3px 10px #0000001a; }
+.tsj-product-exact, .tsj-product-replay-disclosure, .tsj-product-about { margin-top: 14px; padding-top: 11px; border-top: 1px solid var(--tsj-line); }
+.tsj-product-exact > summary, .tsj-product-replay-disclosure > summary, .tsj-product-about > summary { cursor: pointer; font-weight: 700; color: var(--tsj-ink); }
 .tsj-product-about .tsj-product-support { border: 0; margin-top: 0; }
 .tsj-product-identity { margin-top: 13px; }
-.tsj-workbench-brand strong { font: 900 20px 'Trebuchet MS',sans-serif; text-shadow: 2px 2px 0 #111026; }
-.tsj-workbench-toolbar-host { box-shadow: inset 0 -4px 0 #18172c; }
-.tsj-generation-progress { margin: 25px 0 12px; padding: 20px; border: 3px solid #49334e; border-radius: 9px; background: var(--tsj-paper); box-shadow: 5px 5px 0 #b59d7a; }
-.tsj-generation-progress progress { display: inline-block; width: calc(100% - 64px); height: 29px; border: 3px solid #30253f; border-radius: 3px; background: #c6b99c; vertical-align: middle; appearance: none; }
-.tsj-generation-progress progress::-webkit-progress-bar { background: #c6b99c; box-shadow: inset 2px 2px 0 #8c7f74; }
-.tsj-generation-progress progress::-webkit-progress-value { background: repeating-linear-gradient(90deg,#318781 0 14px,#8ed6a4 14px 17px); }
-.tsj-generation-progress progress::-moz-progress-bar { background: #318781; }
-.tsj-generation-progress > strong { display: inline-block; width: 56px; text-align: right; font: 900 22px Consolas,monospace; }
-.tsj-progress-stages { display: grid; grid-template-columns: repeat(6,1fr); gap: 6px; padding: 0; list-style: none; font-size: 10px; font-weight: 900; }
-.tsj-progress-stages li { padding: 8px 2px; border-bottom: 4px solid #b3a28e; text-align: center; }
-.tsj-progress-stages .is-done { border-color: #247d78; color: #195f5c; }
-.tsj-progress-stages .is-current { background: #f7ce74; border-color: #75516d; }
-@media(max-width:700px) { .tsj-product-intro .tsj-retro-title { font-size: 49px; } .tsj-progress-stages { grid-template-columns: repeat(3,1fr); } }
+/* The ticket reads as a sheet of paper pinned over the bench. */
+.tsj-product-ticket { border-color: #d8d1c0; border-left-width: 5px; border-radius: 4px; box-shadow: 0 1px 0 #fff inset, 0 4px 12px #0000001f; }
+.tsj-generation-progress { margin: 25px 0 12px; padding: 20px; border: 1px solid var(--tsj-line); border-radius: 12px; background: var(--tsj-paper); box-shadow: 0 3px 10px #0000001a; }
+.tsj-generation-progress progress { display: inline-block; width: calc(100% - 64px); height: 18px; border: 0; border-radius: 9px; overflow: hidden; background: #d9d3c4; vertical-align: middle; appearance: none; }
+.tsj-generation-progress progress::-webkit-progress-bar { background: #d9d3c4; box-shadow: inset 0 2px 4px #0000002e; }
+.tsj-generation-progress progress::-webkit-progress-value { background: linear-gradient(#f9b85a, #d27c14); border-radius: 9px; }
+.tsj-generation-progress progress::-moz-progress-bar { background: #d27c14; }
+.tsj-generation-progress > strong { display: inline-block; width: 56px; text-align: right; font: 800 20px Consolas,monospace; }
+.tsj-progress-stages { display: grid; grid-template-columns: repeat(6,1fr); gap: 6px; padding: 0; list-style: none; font-size: 10px; font-weight: 700; }
+.tsj-progress-stages li { padding: 8px 2px; border-bottom: 4px solid #cbc4b4; text-align: center; }
+.tsj-progress-stages .is-done { border-color: #d27c14; color: #874604; }
+.tsj-progress-stages .is-current { background: var(--tsj-accent-soft); border-color: #874604; }
+@media(max-width:700px) { .tsj-product-intro .tsj-retro-title { font-size: 40px; } .tsj-progress-stages { grid-template-columns: repeat(3,1fr); } }
+/* Shop pictures are coloured like the parts on the board. */
+.tsj-store-card { border-radius: 10px; box-shadow: 0 2px 8px #0000001a; }
+.tsj-store-component { background: linear-gradient(#2f6b52, #245642); stroke: #d7dee1; stroke-width: 2; }
+.tsj-store-component-body { fill: #2b3236; stroke: #0f1315; }
+.tsj-store-component[data-part="RESISTOR"] .tsj-store-component-body { fill: #d8c8a1; stroke: #8a7650; }
+.tsj-store-component[data-part="CAPACITOR"] .tsj-store-component-body { fill: #34518a; stroke: #101a30; }
+.tsj-store-component[data-part="LED"] .tsj-store-component-body { fill: #d63b35; stroke: #6d1512; }
+.tsj-store-component[data-part="RELAY"] .tsj-store-component-body { fill: #2d66a8; stroke: #123355; }
 
 /* Context actions use the same paper/ink palette as the service desk. The
  * generic component title is light on the dark toolbar, not on this paper. */

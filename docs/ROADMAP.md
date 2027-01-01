@@ -29,7 +29,7 @@ customer retest. Sessions can be saved and restored.
 
 ## Milestone status
 
-70 complete · 1 in progress · 1 parked · 4 unstarted.
+71 complete · 1 in progress · 1 parked · 3 unstarted.
 
 | Lane | Complete | In progress / parked | Unstarted |
 |---|---|---|---|
@@ -44,7 +44,7 @@ customer retest. Sessions can be saved and restored.
 | Microcontroller | MCU-1, MCU-2 | | |
 | Circuit import | IMPORT-1 – IMPORT-5 | | |
 | Advanced (X) | X01, X02, X03, X04, X07, X08 | X09 (in progress) | X05, X06 |
-| Visual (V) | V01, V02 | | V03 |
+| Visual (V) | V01 – V03 | | |
 
 "Complete" means accepted within the scope written on the milestone card. Those
 scopes are bounded: fixed seed corpora, the reference PC, and EASY/MEDIUM only.
@@ -150,8 +150,8 @@ part of REL-1.
   ([record](task-evidence/V01/README.md)).
 - **V02 · Board and parts** (complete): shaded, more lifelike parts, leads, joints and
   board ([record](task-evidence/V02/README.md)).
-- **V03 · The rest of the screen** (next): top bar, tool buttons, ticket and dialogs, shop,
-  parts tray and bench.
+- **V03 · The rest of the screen** (complete): one theme across the top bar, dialogs,
+  ticket, shop and tray ([record](task-evidence/V03/README.md)).
 
 Later, not scheduled:
 

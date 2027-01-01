@@ -64,7 +64,7 @@ body.tsj-workbench-ui .tsj-bench-meter.is-backlit .tsj-meter-display { backgroun
 .tsj-meter-extras { position: absolute; display: flex; gap: 4px; left: 17px; right: 17px; top: 112px; }
 body.tsj-workbench-ui .tsj-bench-meter .tsj-meter-extras button {
   flex: 1; min-width: 0; min-height: 18px; padding: 1px; border: 1px solid #0e1011; border-radius: 9px;
-  font-size: 7px; font-weight: 800; background: linear-gradient(#f4c542, #d39d17); color: #201a08;
+  font-size: 6.5px; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; background: linear-gradient(#f4c542, #d39d17); color: #201a08;
   box-shadow: 0 2px 0 #0e1011;
 }
 body.tsj-workbench-ui .tsj-bench-meter button:disabled { opacity: 1; color: #868e93; cursor: not-allowed; background: #3a3f43; border-color: #17191b; box-shadow: 0 1px 0 #0e1011; }
