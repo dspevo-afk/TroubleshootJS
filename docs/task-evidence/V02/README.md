@@ -27,8 +27,8 @@ a sheen and a cut edge. Sizes, positions, hit areas, probe points and markings a
 | Browser, `timed-lamp` seed 2: power off; lift C2's lead; CAP reads 1.65 uF on the lifted lead; remove C2; tray shows it | PASS |
 | Browser, same board: all five resistors' bands read as their exact colours along the middle | PASS |
 | Browser, `relay` seed 3: relay, diode, MOSFET and terminals drawn | PASS (looked at) |
-| `verify-browser.ps1` pixel checks | NOT RUN |
-| Full gate (`verify-current-contracts.ps1`) | PENDING |
+| `verify-browser.ps1`, no switches | NOT CERTIFIED: stopped after five developer routes timed out; the Player build has no developer hooks. Colour-reading flows not run |
+| Full gate (`verify-current-contracts.ps1`) | PASS: 252 suites |
 
 ![Board](board.jpg)
 ![Removed part](removed-part.jpg)

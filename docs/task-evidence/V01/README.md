@@ -26,8 +26,8 @@ no measurement code did.
 | Browser, `led` seed 3: DC V selected and both probes placed with real clicks; 12 V read | PASS |
 | Browser: scope and generator opened; their panels fit the face | PASS |
 | Browser, scripted: each of the 11 functions sets the mode, dial position and highlight; arrow and Home keys; no console errors | PASS |
-| `tests/contracts/bench_meter_contract.mjs`, updated for the new layout | NOT RUN: jsdom is not installed |
-| Java suites | NOT RUN: no Java or build input changed since the 252-suite pass on `196e53aa` |
+| `tests/contracts/bench_meter_contract.mjs`, updated for the new layout, on the visual pass's final source | PASS: 385 checks (jsdom 31.3.0) |
+| Full gate on the visual pass's final source (this stage changed no Java) | PASS: 252 suites |
 
 ![Before](before.jpg)
 ![DC volts](dc-volts.jpg)

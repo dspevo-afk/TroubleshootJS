@@ -20,7 +20,9 @@ Styles only, plus one attribute that tells the shop's stylesheet which part it i
 | Check | Result |
 |---|---|
 | Browser: main menu, new board, ticket, workbench, shop, supply popover, settings, high contrast on and off; no console errors | PASS (looked at) |
-| `tests/contracts/u04_ui_contract.mjs` | NOT RUN: jsdom is not installed |
+| `tests/contracts/u04_ui_contract.mjs` | PASS: 168 assertions (jsdom 31.3.0) |
+| `tests/contracts/tray_drawer_contract.mjs` | PASS: 22 checks |
+| Full gate (`verify-current-contracts.ps1`) | PASS: 252 suites |
 
 ![Menu](menu.jpg)
 ![Ticket](ticket.jpg)

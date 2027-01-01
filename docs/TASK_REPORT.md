@@ -10,12 +10,17 @@ The previous checkpoint is in
 The meter looks like a handheld, with its functions around the dial; see the
 [V01 record](task-evidence/V01/README.md). The board and parts are repainted with shading and
 detail ([V02 record](task-evidence/V02/README.md)). The rest of the screen shares one theme
-([V03 record](task-evidence/V03/README.md)). Full gate: pending.
+([V03 record](task-evidence/V03/README.md)).
+
+The full gate passed on the final source: 252 Java suites with the independent oracles. Both
+jsdom tests pass (385 meter checks, 168 workbench checks), as do the tray drawer, Quick Play
+entropy and collection integrity scripts.
 
 ## Not verified
 
-The two jsdom tests (`bench_meter_contract.mjs`, updated here, and `u04_ui_contract.mjs`) were
-not run, because jsdom is not installed.
+`verify-browser.ps1` is not certified. One run with no switches was stopped after its first five
+routes timed out: they are developer pages, and the Player build does not contain their hooks.
+Its colour-reading player flows were not run; resistor bands were read from the canvas directly.
 
 ## Resources
 
