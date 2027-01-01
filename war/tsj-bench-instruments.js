@@ -4,12 +4,29 @@
   var panel, grip, dial, note, observer, latest, scene = null, state = null;
   // A board owns its placement; menu/retest/flip refreshes do not reset it.
   var placements = new WeakMap();
-  var modes = ['NONE', 'DC_VOLTAGE', 'AC_VOLTAGE', 'RESISTANCE', 'CONTINUITY', 'DIODE', 'DC_CURRENT', 'LOGIC', 'SCOPE', 'GENERATOR', 'TEMPERATURE', 'CAPACITANCE'];
-  var names = ['Off', 'DC voltage', 'AC voltage RMS', 'Resistance', 'Continuity', 'Diode test', 'DC current', 'Logic probe', 'Oscilloscope', 'Signal generator', 'Temperature', 'Capacitance'];
-  var angles = [-150, -55, 0, 55, -120, 120, 90, -90, 180, 150, -30, 30];
+  // Listed clockwise around the dial, 30 degrees apart, so the arrow keys step one detent.
+  var modes = ['NONE', 'DC_VOLTAGE', 'AC_VOLTAGE', 'RESISTANCE', 'CONTINUITY', 'DIODE', 'CAPACITANCE', 'TEMPERATURE', 'DC_CURRENT', 'SCOPE', 'GENERATOR', 'LOGIC'];
+  var names = ['Off', 'DC voltage', 'AC voltage RMS', 'Resistance', 'Continuity', 'Diode test', 'Capacitance', 'Temperature', 'DC current', 'Oscilloscope', 'Signal generator', 'Logic probe'];
+  var faces = ['OFF', 'V\u2393', 'V~', '\u03A9', '', '', 'CAP', '\u00B0C', 'mA', 'Hz', 'GEN', 'LOGIC'];
+  var tips = ['Turn multimeter off', 'DC voltage', 'AC voltage RMS', 'Resistance', 'Continuity', 'Diode test', 'Capacitance',
+    'Temperature of the selected part', 'DC current in milliamps', 'Oscilloscope / frequency', 'Signal generator',
+    'Logic probe: black on ground, red on a logic point'];
+  var angles = modes.map(function (mode, index) { return index * 30 - 150; });
+  // Continuity and diode are printed as symbols; text glyphs for them are too small to read.
+  var symbols = {
+    CONTINUITY: 'M2 7h1M7 4q3 3 0 6M11 2q5 5 0 10M15 0q7 7 0 14',
+    DIODE: 'M1 7h6M7 2l8 5-8 5zM15 2v10M15 7h6'
+  };
+  // Dial centre and label radius, in unscaled case pixels.
+  var DIAL_X = 116, DIAL_Y = 234, RING = 86;
   function add(parent, tag, text, cls) {
     var node = document.createElement(tag); node.textContent = text || '';
     if (cls) node.className = cls; parent.appendChild(node); return node;
+  }
+  function symbol(parent, path) {
+    var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), line = document.createElementNS(ns, 'path');
+    svg.setAttribute('viewBox', '0 0 22 14'); svg.setAttribute('aria-hidden', 'true'); line.setAttribute('d', path);
+    svg.appendChild(line); parent.appendChild(svg);
   }
   function control(parent, text, label, callback, cls) {
     var node = add(parent, 'button', text, cls); node.type = 'button';
@@ -31,7 +48,6 @@
     note.textContent = result || 'Click a mode, or turn the dial. Left / right click: red / black probe.';
     sync();
   }
-  function selectMode(id) { select(modes.indexOf(id)); }
   function sync() {
     if (!panel || !dial) return;
     var scope = panel.getAttribute('data-mode') === 'SCOPE';
@@ -55,7 +71,7 @@
     var off = panel.querySelector('.tsj-meter-off');
     off.disabled = !available;
     off.setAttribute('aria-pressed', String(index === 0));
-    Array.prototype.forEach.call(panel.querySelectorAll('.tsj-meter-future [data-instrument-mode]'), function (button) {
+    Array.prototype.forEach.call(panel.querySelectorAll('.tsj-meter-position[data-instrument-mode]'), function (button) {
       button.disabled = !available;
       button.setAttribute('aria-pressed', String(button.getAttribute('data-instrument-mode') === modes[index]));
     });
@@ -165,31 +181,37 @@
     grip = control(cell, 'TSJ MM-90', 'Move multimeter: drag, or use arrow keys. Home resets its position.', null, 'tsj-meter-grip');
     add(cell, 'span', 'DIGITAL MULTIMETER', 'tsj-meter-brand');
     var extras = add(cell, 'div', '', 'tsj-meter-extras');
-    [['HOLD','Hold'], ['RANGE','Manual range'], ['MIN/MAX','Minimum / maximum']].forEach(function (item) {
+    [['HOLD','Hold'], ['RANGE','Manual range'], ['MIN/MAX','Minimum / maximum'], ['%','Duty cycle']].forEach(function (item) {
       var b = control(extras, item[0], item[1] + ' / not implemented', null, 'tsj-meter-placeholder'); b.disabled = true;
     });
     var light = control(extras, 'LIGHT', 'Toggle meter backlight', function () {
       var on = !panel.classList.contains('is-backlit'); panel.classList.toggle('is-backlit', on);
       light.setAttribute('aria-pressed', String(on));
     }, 'tsj-meter-light'); light.setAttribute('aria-pressed', 'false');
-    dial = add(cell, 'div', '', 'tsj-meter-dial'); dial.tabIndex = 0;
+    var ring = add(cell, 'div', '', 'tsj-meter-ring');
+    dial = add(ring, 'div', '', 'tsj-meter-dial'); dial.tabIndex = 0;
     dial.setAttribute('role', 'slider'); dial.setAttribute('aria-label', 'Meter and oscilloscope function selector');
     dial.setAttribute('aria-valuemin', '0'); dial.setAttribute('aria-valuemax', String(modes.length - 1));
     dial.setAttribute('aria-orientation', 'horizontal');
     add(dial, 'span', '', 'tsj-meter-knob');
-    control(cell, 'OFF', 'Turn multimeter off', function () { select(0); }, 'tsj-meter-off');
-    var future = add(cell, 'div', '', 'tsj-meter-future');
-    [['V~','AC voltage RMS', 'AC_VOLTAGE'], ['\u00b0C','Temperature of the selected part', 'TEMPERATURE'], ['mA','DC current in milliamps', 'DC_CURRENT'], ['GEN','Signal generator', 'GENERATOR'],
-      ['CAP','Capacitance', 'CAPACITANCE'], ['Hz','Oscilloscope / frequency', 'SCOPE'], ['%','Duty cycle'], ['LOGIC','Logic probe: black on ground, red on a logic point', 'LOGIC']].forEach(function (item) {
-      var b = control(future, item[0], item[1] + (item[2] ? '' : ' / not implemented'),
-        item[2] ? function () { selectMode(item[2]); } : null, 'tsj-meter-placeholder');
-      b.disabled = !item[2];
-      if (item[2]) b.setAttribute('data-instrument-mode', item[2]);
+    modes.forEach(function (mode, index) {
+      var radians = angles[index] * Math.PI / 180;
+      var tick = add(ring, 'span', '', 'tsj-meter-tick');
+      tick.style.left = (DIAL_X + 57 * Math.sin(radians)).toFixed(1) + 'px';
+      tick.style.top = (DIAL_Y - 57 * Math.cos(radians)).toFixed(1) + 'px';
+      var b = control(ring, faces[index], tips[index], function () { select(index); },
+        'tsj-meter-position' + (index === 0 ? ' tsj-meter-off' : ''));
+      b.style.left = (DIAL_X + RING * Math.sin(radians)).toFixed(1) + 'px';
+      b.style.top = (DIAL_Y - RING * Math.cos(radians)).toFixed(1) + 'px';
+      if (index) b.setAttribute('data-instrument-mode', mode);
+      if (symbols[mode]) symbol(b, symbols[mode]);
     });
-    add(cell, 'span', 'GREYED FUNCTIONS: NOT IMPLEMENTED', 'tsj-meter-future-label');
     var jacks = add(cell, 'div', '', 'tsj-meter-jacks');
-    [['mA','current'], ['COM','common'], ['V Ω','volts']].forEach(function (item) {
-      var jack = add(jacks, 'span', item[0], 'tsj-meter-jack ' + item[1]); jack.setAttribute('aria-hidden', 'true');
+    [['mA','current'], ['COM','common'], ['V \u03A9','volts']].forEach(function (item) {
+      var jack = add(jacks, 'span', '', 'tsj-meter-jack ' + item[1]); jack.setAttribute('aria-hidden', 'true');
+      add(jack, 'i', '', 'tsj-meter-socket');
+      if (item[1] !== 'current') add(jack, 'i', '', 'tsj-meter-plug');
+      add(jack, 'b', item[0]);
     });
     note = add(cell, 'p', 'Click a mode, or turn the dial. Left / right click: red / black probe.', 'tsj-meter-note');
     note.setAttribute('role', 'status');

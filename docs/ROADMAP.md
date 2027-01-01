@@ -29,7 +29,7 @@ customer retest. Sessions can be saved and restored.
 
 ## Milestone status
 
-68 complete · 1 in progress · 1 parked · 3 unstarted.
+69 complete · 1 in progress · 1 parked · 5 unstarted.
 
 | Lane | Complete | In progress / parked | Unstarted |
 |---|---|---|---|
@@ -44,6 +44,7 @@ customer retest. Sessions can be saved and restored.
 | Microcontroller | MCU-1, MCU-2 | | |
 | Circuit import | IMPORT-1 – IMPORT-5 | | |
 | Advanced (X) | X01, X02, X03, X04, X07, X08 | X09 (in progress) | X05, X06 |
+| Visual (V) | V01 | | V02, V03 |
 
 "Complete" means accepted within the scope written on the milestone card. Those
 scopes are bounded: fixed seed corpora, the reference PC, and EASY/MEDIUM only.
@@ -140,13 +141,20 @@ display board. Records are in
 small boards stay one-sided and bottom-side parts wait for SMD packages
 ([record](task-evidence/board-realism/README.md)).
 
-## Later: graphics overhaul and 3D
+## Visual pass and 3D
 
-The owner wants these at a later date. Neither is scheduled or started, and neither
-is part of REL-1.
+The owner asked for the visual pass on 2026-12-31, without 3D. Neither this nor 3D is
+part of REL-1.
 
-- **Graphics overhaul:** a full pass on the UI and graphics, more realistic parts,
-  and a meter that looks like a real one, with its buttons around the dial.
+- **V01 · Meter** (complete): a handheld with its functions around the dial
+  ([record](task-evidence/V01/README.md)).
+- **V02 · Board and parts** (next): parts that look like the real ones, and a board
+  surface with more depth. Geometry, hit areas and probe targets stay as they are.
+- **V03 · The rest of the screen:** top bar, tool buttons, ticket and dialogs, shop,
+  parts tray and bench.
+
+Later, not scheduled:
+
 - **3D option:** the board floating in space, rotatable by the player, as a second
   view of the same electrical board.
 

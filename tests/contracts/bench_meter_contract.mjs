@@ -40,7 +40,7 @@ const grip=d.querySelector('.tsj-meter-grip'), display=d.querySelector('.tsj-met
 const dial=d.querySelector('.tsj-meter-dial');
 const acButton=d.querySelector('[data-instrument-mode="AC_VOLTAGE"]');
 const scopeButton=d.querySelector('[data-instrument-mode="SCOPE"]');
-const unsupportedButton=d.querySelector('.tsj-meter-future button:not([data-instrument-mode])');
+const unsupportedButton=d.querySelector('.tsj-meter-extras button:not(.tsj-meter-light)');
 check(acButton && scopeButton,'visible V~ and Hz controls are present in the bench presentation');
 check(acButton.textContent==='V~' && scopeButton.textContent==='Hz','V~ and Hz keep their meter-face labels');
 check(acButton.getAttribute('aria-label')==='AC voltage RMS' && acButton.title==='AC voltage RMS' &&
@@ -59,7 +59,7 @@ check(panel.dataset.mode==='AC_VOLTAGE' && dial.getAttribute('aria-valuenow')===
 scopeButton.click();
 check(meterCalls.length===2 && meterCalls[1].join('|')==='1|0|meter|SCOPE||',
   'Hz dispatches the exact SCOPE meter action through the product bridge');
-check(panel.dataset.mode==='SCOPE' && dial.getAttribute('aria-valuenow')==='8' &&
+check(panel.dataset.mode==='SCOPE' && dial.getAttribute('aria-valuenow')==='9' &&
   dial.getAttribute('aria-valuetext')==='Oscilloscope' && acButton.getAttribute('aria-pressed')==='false' &&
   scopeButton.getAttribute('aria-pressed')==='true',
   'SCOPE publication synchronizes the dial and button accessibility state');
@@ -197,6 +197,8 @@ assert.deepEqual(position(),electricalPosition); checks++;
 const css=fs.readFileSync(new URL('../../war/tsj-bench-instruments.css',import.meta.url),'utf8');
 check(css.includes('position: absolute') && !css.includes('position: fixed'),'meter uses canvas-projected absolute layout, not fixed HUD');
 check(css.includes('cursor: grab') && css.includes('cursor: grabbing') && css.includes('touch-action: none'),'header drag affordance and touch ownership retained');
-check(css.includes(".tsj-meter-future button[aria-pressed='true']:not(:disabled)"), 'enabled active V~/Hz buttons receive visible selected-state styling');
+check(css.includes("button.tsj-meter-position[aria-pressed='true']:not(:disabled)"), 'the selected dial position receives visible selected-state styling');
+const ring=Array.from(d.querySelectorAll('.tsj-meter-position'));
+check(ring.length===12 && ring.filter(b=>b.dataset.instrumentMode).length===11,'OFF and all eleven functions surround the dial');
 check(releases>=10,'capture cleanup exercised repeatedly');
 dom.window.close(); console.log('bench meter contracts '+checks+' PASS');
