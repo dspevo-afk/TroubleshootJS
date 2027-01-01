@@ -367,15 +367,18 @@ final class StandardPhysicalPartRenderProviders {
 
         private void drawResistorBody(Graphics graphics, PhysicalPartRenderContext context,
                 ResistorNameplate nameplate, Rectangle body) {
-            WorkbenchVisualTheme.body(graphics, body, WorkbenchVisualTheme.RESISTOR,
-                "#ece0c0", true);
             boolean horizontal = body.width >= body.height;
             int length = horizontal ? body.width : body.height;
+            int thickness = horizontal ? body.height : body.width;
+            WorkbenchVisualTheme.softShadow(graphics, body.x, body.y, body.width, body.height,
+                thickness * .4);
+            graphics.setColor(WorkbenchVisualTheme.RESISTOR);
+            resistorPath(graphics, body, horizontal);
+            graphics.context.fill();
             int bandWidth = Math.max(1, Math.min(context.scale(6), length / 9));
             ResistorColorBand[] bands = ResistorColorCode.getFourBandCode(nameplate);
             graphics.context.save();
-            WorkbenchVisualTheme.roundedPath(graphics, body.x, body.y, body.width,
-                body.height, Math.min(body.width, body.height) * .38);
+            resistorPath(graphics, body, horizontal);
             graphics.context.clip();
             for (int index = 0; index < bands.length; index++) {
                 int position = length * (index == 3 ? 80 : 20 + index * 17) / 100;
@@ -385,14 +388,56 @@ final class StandardPhysicalPartRenderProviders {
                 else
                     graphics.fillRect(body.x, body.y + position - bandWidth / 2, body.width, bandWidth);
             }
-            graphics.setColor("rgba(255,255,255,0.16)");
-            if (horizontal)
-                graphics.fillRect(body.x + 2, body.y + Math.max(1, body.height / 4),
-                    Math.max(0, body.width - 4), Math.max(1, body.height / 7));
-            else
-                graphics.fillRect(body.x + Math.max(1, body.width / 4), body.y + 2,
-                    Math.max(1, body.width / 7), Math.max(0, body.height - 4));
             graphics.context.restore();
+            resistorPath(graphics, body, horizontal);
+            WorkbenchVisualTheme.cylinder(graphics, body);
+            graphics.setColor("#8a7650");
+            graphics.setLineWidth(1);
+            resistorPath(graphics, body, horizontal);
+            graphics.context.stroke();
+        }
+
+        /** Dog-bone outline along the longer axis of the body. */
+        private void resistorPath(Graphics graphics, Rectangle b, boolean horizontal) {
+            double length = horizontal ? b.width : b.height;
+            double across = horizontal ? b.height : b.width;
+            double cap = Math.min(length * .22, across * .85), slope = across * .22;
+            double waist = across * .09, corner = across * .36;
+            graphics.context.beginPath();
+            move(graphics, b, horizontal, corner, 0, true);
+            move(graphics, b, horizontal, cap, 0, false);
+            curve(graphics, b, horizontal, cap + slope * .5, 0, cap + slope, waist);
+            move(graphics, b, horizontal, length - cap - slope, waist, false);
+            curve(graphics, b, horizontal, length - cap - slope * .5, 0, length - cap, 0);
+            move(graphics, b, horizontal, length - corner, 0, false);
+            curve(graphics, b, horizontal, length, 0, length, corner);
+            move(graphics, b, horizontal, length, across - corner, false);
+            curve(graphics, b, horizontal, length, across, length - corner, across);
+            move(graphics, b, horizontal, length - cap, across, false);
+            curve(graphics, b, horizontal, length - cap - slope * .5, across,
+                length - cap - slope, across - waist);
+            move(graphics, b, horizontal, cap + slope, across - waist, false);
+            curve(graphics, b, horizontal, cap + slope * .5, across, cap, across);
+            move(graphics, b, horizontal, corner, across, false);
+            curve(graphics, b, horizontal, 0, across, 0, across - corner);
+            move(graphics, b, horizontal, 0, corner, false);
+            curve(graphics, b, horizontal, 0, 0, corner, 0);
+            graphics.context.closePath();
+        }
+
+        private void move(Graphics graphics, Rectangle b, boolean horizontal, double along,
+                double across, boolean start) {
+            double x = horizontal ? b.x + along : b.x + across;
+            double y = horizontal ? b.y + across : b.y + along;
+            if (start) graphics.context.moveTo(x, y); else graphics.context.lineTo(x, y);
+        }
+
+        private void curve(Graphics graphics, Rectangle b, boolean horizontal, double controlAlong,
+                double controlAcross, double along, double across) {
+            if (horizontal) graphics.context.quadraticCurveTo(b.x + controlAlong, b.y + controlAcross,
+                b.x + along, b.y + across);
+            else graphics.context.quadraticCurveTo(b.x + controlAcross, b.y + controlAlong,
+                b.x + across, b.y + along);
         }
     }
 
@@ -452,6 +497,10 @@ final class StandardPhysicalPartRenderProviders {
                 WorkbenchVisualTheme.BODY_LIGHT, true);
             WorkbenchVisualTheme.polarityStripe(graphics, body, anode, cathode,
                 Math.max(3, context.scale(7)), WorkbenchVisualTheme.METAL_LIGHT);
+            // The band wraps the same cylinder as the case.
+            double radius = Math.min(body.width, body.height) * .38;
+            WorkbenchVisualTheme.roundedPath(graphics, body.x, body.y, body.width, body.height, radius);
+            WorkbenchVisualTheme.cylinder(graphics, body);
         }
     }
 
@@ -505,23 +554,37 @@ final class StandardPhysicalPartRenderProviders {
 
         private void drawLens(Graphics graphics, PhysicalPartRenderContext context,
                 LedNameplate nameplate, Rectangle b, Point anode, Point cathode, double glow) {
-            WorkbenchVisualTheme.ellipse(graphics, b.x + 1, b.y + 2, b.width, b.height,
-                WorkbenchVisualTheme.SHADOW);
-            WorkbenchVisualTheme.ellipse(graphics, b.x, b.y, b.width, b.height,
-                WorkbenchVisualTheme.BODY_EDGE);
-            int rim = Math.max(1, Math.min(b.width, b.height) / 12);
-            WorkbenchVisualTheme.ellipse(graphics, b.x + rim, b.y + rim,
-                b.width - rim * 2, b.height - rim * 2,
-                lensColor(nameplate, 24, 128 + (int) Math.round(90 * glow)));
-            WorkbenchVisualTheme.ellipse(graphics, b.x + b.width * .25, b.y + b.height * .17,
-                b.width * .35, b.height * .27, "rgba(255,255,255,0.27)");
+            double cx = b.x + b.width / 2.0, cy = b.y + b.height / 2.0;
+            double reach = Math.max(b.width, b.height) / 2.0;
             if (glow > 0) {
+                // Light spilling onto the board, in the lamp's own colour.
+                String tint = "rgba(" + (int) Math.round(130 + nameplate.getRed() * 125) + "," +
+                    (int) Math.round(60 + nameplate.getGreen() * 125) + "," +
+                    (int) Math.round(60 + nameplate.getBlue() * 125) + ",";
+                double spill = reach * 1.9;
                 graphics.context.save();
-                graphics.context.setGlobalAlpha(glow);
-                WorkbenchVisualTheme.ellipse(graphics, b.x + b.width * .25, b.y + b.height * .17,
-                    b.width * .35, b.height * .27, lensColor(nameplate, 174, 80));
+                graphics.context.setGlobalAlpha(Math.min(1, glow));
+                WorkbenchVisualTheme.ellipsePath(graphics, cx - spill, cy - spill, spill * 2, spill * 2);
+                WorkbenchVisualTheme.halo(graphics, cx, cy, spill, tint + ".6)", tint + "0)");
                 graphics.context.restore();
             }
+            WorkbenchVisualTheme.ellipse(graphics, b.x + 1, b.y + b.height * .08 + 1, b.width, b.height,
+                WorkbenchVisualTheme.SHADOW);
+            // Flange.
+            WorkbenchVisualTheme.ellipse(graphics, b.x, b.y, b.width, b.height,
+                lensColor(nameplate, 14, 92));
+            int rim = Math.max(1, Math.min(b.width, b.height) / 10);
+            int lift = (int) Math.round(90 * glow);
+            WorkbenchVisualTheme.ellipse(graphics, b.x + rim, b.y + rim,
+                b.width - rim * 2, b.height - rim * 2,
+                lensColor(nameplate, 24, 128 + lift));
+            WorkbenchVisualTheme.ellipsePath(graphics, b.x + rim, b.y + rim,
+                b.width - rim * 2, b.height - rim * 2);
+            WorkbenchVisualTheme.dome(graphics, cx, cy, reach - rim, new double[] { 0, .35, .75, 1 },
+                new String[] { glow > 0 ? "rgba(255,255,255,.8)" : "rgba(255,255,255,.36)",
+                    "rgba(255,255,255,.04)", "rgba(0,0,0,.05)", "rgba(0,0,0,.42)" });
+            WorkbenchVisualTheme.ellipse(graphics, b.x + b.width * .27, b.y + b.height * .2,
+                b.width * .22, b.height * .15, "rgba(255,255,255,0.65)");
             graphics.context.save();
             WorkbenchVisualTheme.ellipsePath(graphics, b.x, b.y, b.width, b.height);
             graphics.context.clip();
@@ -704,50 +767,54 @@ final class StandardPhysicalPartRenderProviders {
 
         private void drawElectrolyticBody(Graphics graphics, PhysicalPartRenderContext context,
                 CapacitorSpecification specification, Rectangle b, Point plus, Point minus) {
-            WorkbenchVisualTheme.ellipse(graphics, b.x + 1, b.y + 2, b.width, b.height,
+            double cx = b.x + b.width / 2.0, cy = b.y + b.height / 2.0;
+            double reach = Math.max(b.width, b.height) / 2.0;
+            WorkbenchVisualTheme.ellipse(graphics, b.x + 2, b.y + 3, b.width, b.height,
                 WorkbenchVisualTheme.SHADOW);
-            WorkbenchVisualTheme.ellipse(graphics, b.x, b.y, b.width, b.height,
-                WorkbenchVisualTheme.BODY_EDGE);
-            int rim = Math.max(1, Math.min(b.width, b.height) / 10);
+            WorkbenchVisualTheme.ellipse(graphics, b.x, b.y, b.width, b.height, "#0d1526");
+            int rim = Math.max(1, Math.min(b.width, b.height) / 14);
             WorkbenchVisualTheme.ellipse(graphics, b.x + rim, b.y + rim,
-                b.width - rim * 2, b.height - rim * 2, WorkbenchVisualTheme.BODY_LIGHT);
+                b.width - rim * 2, b.height - rim * 2, "#2b3f68");
+            WorkbenchVisualTheme.ellipsePath(graphics, b.x + rim, b.y + rim,
+                b.width - rim * 2, b.height - rim * 2);
+            WorkbenchVisualTheme.dome(graphics, cx, cy, reach, new double[] { 0, .6, 1 },
+                new String[] { "rgba(160,190,240,.35)", "rgba(0,0,0,0)", "rgba(0,0,0,.45)" });
             graphics.context.save();
             WorkbenchVisualTheme.ellipsePath(graphics, b.x + rim, b.y + rim,
                 b.width - rim * 2, b.height - rim * 2);
             graphics.context.clip();
             WorkbenchVisualTheme.polarityStripe(graphics, b, plus, minus,
-                Math.max(2, Math.min(b.width, b.height) / 5), WorkbenchVisualTheme.METAL_LIGHT);
+                Math.max(2, Math.min(b.width, b.height) / 5), "#d7dde6");
             graphics.context.restore();
-            int inset = Math.max(2, Math.min(b.width, b.height) / 4);
-            WorkbenchVisualTheme.ellipse(graphics, b.x + inset, b.y + inset,
-                b.width - inset * 2, b.height - inset * 2, WorkbenchVisualTheme.METAL);
+            int inset = Math.max(2, Math.min(b.width, b.height) / 6);
             int lidWidth = b.width - inset * 2, lidHeight = b.height - inset * 2;
+            WorkbenchVisualTheme.ellipse(graphics, b.x + inset, b.y + inset, lidWidth, lidHeight,
+                WorkbenchVisualTheme.METAL);
+            WorkbenchVisualTheme.ellipsePath(graphics, b.x + inset, b.y + inset, lidWidth, lidHeight);
+            WorkbenchVisualTheme.dome(graphics, cx, cy, reach - inset, new double[] { 0, .55, 1 },
+                new String[] { "#f3f6f7", "#bcc5c8", "#7d8a8e" });
             if (lidWidth >= 16 && lidHeight >= 16) {
+                // The pressure-vent score pressed into the lid.
                 graphics.context.save();
                 WorkbenchVisualTheme.ellipsePath(graphics, b.x + inset, b.y + inset,
                     lidWidth, lidHeight);
                 graphics.context.clip();
-                int stroke = Math.max(1, context.scale(1));
-                graphics.setLineWidth(stroke);
-                graphics.setColor(WorkbenchVisualTheme.METAL_LIGHT);
-                WorkbenchVisualTheme.ellipsePath(graphics, b.x + inset + 1, b.y + inset + 1,
-                    lidWidth - 2, lidHeight - 2);
-                graphics.context.stroke();
-                int left = b.x + inset + lidWidth / 4, right = b.x + inset + lidWidth * 3 / 4;
-                int top = b.y + inset + lidHeight / 4, bottom = b.y + inset + lidHeight * 3 / 4;
-                graphics.setColor(WorkbenchVisualTheme.BODY_LIGHT);
+                graphics.setLineWidth(Math.max(1, context.scale(1)));
+                int left = b.x + inset + lidWidth / 5, right = b.x + inset + lidWidth * 4 / 5;
+                int top = b.y + inset + lidHeight / 5, bottom = b.y + inset + lidHeight * 4 / 5;
+                graphics.setColor("rgba(255,255,255,.75)");
+                graphics.drawLine(left + 1, top + 1, right + 1, bottom + 1);
+                graphics.drawLine(left + 1, bottom + 1, right + 1, top + 1);
+                graphics.setColor("rgba(70,84,90,.5)");
                 graphics.drawLine(left, top, right, bottom);
                 graphics.drawLine(left, bottom, right, top);
-                graphics.setColor("rgba(220,227,222,0.55)");
-                int highlight = Math.max(1, stroke / 2);
-                graphics.drawLine(left, top + highlight, right, bottom + highlight);
-                graphics.drawLine(left, bottom + highlight, right, top + highlight);
+                graphics.setLineWidth(1);
                 graphics.context.restore();
             }
             Rectangle markingBounds = WorkbenchVisualTheme.electrolyticMarkingBounds(b);
             if (markingBounds != null)
                 WorkbenchVisualTheme.marking(graphics, specification.getNameplate().getMarking(),
-                    markingBounds, Math.max(8, context.scale(10)), WorkbenchVisualTheme.SILK);
+                    markingBounds, Math.max(8, context.scale(10)), "#14202b");
         }
     }
 
@@ -806,8 +873,13 @@ final class StandardPhysicalPartRenderProviders {
                 "#8e5938");
             WorkbenchVisualTheme.ellipse(graphics, body.x + 1, body.y + 1,
                 Math.max(1, body.width - 2), Math.max(1, body.height - 3), WorkbenchVisualTheme.CERAMIC);
-            WorkbenchVisualTheme.ellipse(graphics, body.x + body.width * .2, body.y + body.height * .12,
-                body.width * .4, body.height * .2, "rgba(255,237,199,0.24)");
+            WorkbenchVisualTheme.ellipsePath(graphics, body.x + 1, body.y + 1,
+                Math.max(1, body.width - 2), Math.max(1, body.height - 3));
+            WorkbenchVisualTheme.dome(graphics, centerX, centerY, Math.max(halfWidth, halfHeight),
+                new double[] { 0, .5, 1 },
+                new String[] { "rgba(255,235,190,.5)", "rgba(255,220,170,0)", "rgba(60,25,5,.45)" });
+            WorkbenchVisualTheme.ellipse(graphics, body.x + body.width * .24, body.y + body.height * .14,
+                body.width * .24, body.height * .14, "rgba(255,248,225,0.5)");
             Rectangle markingBounds = WorkbenchVisualTheme.ceramicMarkingBounds(body,
                 geometry.getTerminal(0).getPadBounds(), geometry.getTerminal(1).getPadBounds());
             if (markingBounds != null)
@@ -873,10 +945,15 @@ final class StandardPhysicalPartRenderProviders {
                 radius * 2, radius * 2, WorkbenchVisualTheme.BODY_EDGE);
             WorkbenchVisualTheme.ellipse(graphics, point.x - radius + 1, point.y - radius + 1,
                 Math.max(1, radius * 2 - 2), Math.max(1, radius * 2 - 2), WorkbenchVisualTheme.METAL_LIGHT);
-            graphics.setColor(WorkbenchVisualTheme.METAL);
-            graphics.setLineWidth(1);
+            WorkbenchVisualTheme.ellipsePath(graphics, point.x - radius + 1, point.y - radius + 1,
+                Math.max(1, radius * 2 - 2), Math.max(1, radius * 2 - 2));
+            WorkbenchVisualTheme.dome(graphics, point.x, point.y, radius, new double[] { 0, .6, 1 },
+                new String[] { "#ffffff", "#c3ccc9", "#758480" });
+            graphics.setColor("#47534f");
+            graphics.setLineWidth(Math.max(1, radius / 3));
             graphics.drawLine(point.x - radius / 2, point.y + radius / 2,
                 point.x + radius / 2, point.y - radius / 2);
+            graphics.setLineWidth(1);
         }
     }
 
@@ -997,6 +1074,13 @@ final class StandardPhysicalPartRenderProviders {
     private static final class InductorRenderer extends MultiTerminalRenderer {
         protected void drawPackageBody(Graphics graphics, PhysicalPartRenderContext context, Rectangle bounds) {
             WorkbenchVisualTheme.body(graphics, bounds, "#51412c", "#a88753", true);
+            graphics.setColor("rgba(214,141,66,.55)");
+            graphics.setLineWidth(Math.max(1, context.scale(2)));
+            for (int turn = 1; turn < 8; turn++) {
+                int x = bounds.x + bounds.width * turn / 8;
+                graphics.drawLine(x, bounds.y + bounds.height / 10, x, bounds.y + bounds.height * 9 / 10);
+            }
+            graphics.setLineWidth(1);
             WorkbenchVisualTheme.marking(graphics, "20 mH", bounds, Math.max(8, context.scale(10)), "#f4e9ce");
         }
     }
@@ -1011,6 +1095,10 @@ final class StandardPhysicalPartRenderProviders {
     private static final class TransformerRenderer extends MultiTerminalRenderer {
         protected void drawPackageBody(Graphics graphics, PhysicalPartRenderContext context, Rectangle bounds) {
             WorkbenchVisualTheme.body(graphics,bounds,"#76644c","#bbaa8a",false);
+            graphics.setColor("rgba(40,32,22,.35)");
+            for (int plate = bounds.x + bounds.width / 6; plate < bounds.x + bounds.width * 5 / 6;
+                    plate += Math.max(3, context.scale(5)))
+                graphics.fillRect(plate, bounds.y + 2, 1, Math.max(0, bounds.height - 4));
             WorkbenchVisualTheme.marking(graphics,"T",bounds,Math.max(9,context.scale(12)),
                 WorkbenchVisualTheme.TEXT);
         }
@@ -1018,12 +1106,12 @@ final class StandardPhysicalPartRenderProviders {
 
     private static final class RelayRenderer extends MultiTerminalRenderer {
         protected void drawPackageBody(Graphics graphics, PhysicalPartRenderContext context, Rectangle bounds) {
-            WorkbenchVisualTheme.body(graphics, bounds, "#b9c5b8", "#dce3d5", false);
+            WorkbenchVisualTheme.body(graphics, bounds, "#2d66a8", "#5b93cf", false);
             Rectangle label = new Rectangle(bounds.x + bounds.width / 8, bounds.y + bounds.height / 4,
                 bounds.width * 3 / 4, bounds.height / 2);
             WorkbenchVisualTheme.marking(graphics, "SPDT", label, Math.max(9, context.scale(12)),
-                WorkbenchVisualTheme.TEXT);
-            graphics.setColor(WorkbenchVisualTheme.MUTED_TEXT);
+                "#f2f7fc");
+            graphics.setColor("#cfe0f2");
             graphics.fillRect(bounds.x + Math.max(2, bounds.width / 10),
                 bounds.y + bounds.height - Math.max(3, bounds.height / 7),
                 Math.max(2, bounds.width / 7), Math.max(1, bounds.height / 18));
@@ -1040,21 +1128,35 @@ final class StandardPhysicalPartRenderProviders {
 
     private static final class FuseRenderer extends MultiTerminalRenderer {
         protected void drawPackageBody(Graphics graphics, PhysicalPartRenderContext context, Rectangle bounds) {
-            WorkbenchVisualTheme.body(graphics, bounds, "#dedecd", "#f3f2e4", true);
+            WorkbenchVisualTheme.body(graphics, bounds, "#cfe0da", "#eef7f4", true);
             boolean horizontal = bounds.width >= bounds.height;
             int cap = Math.max(1, (horizontal ? bounds.width : bounds.height) / 6);
+            graphics.setColor("#6d7c78");
+            if (horizontal)
+                graphics.drawLine(bounds.x + cap, bounds.y + bounds.height / 2,
+                    bounds.x + bounds.width - cap, bounds.y + bounds.height / 2);
+            else
+                graphics.drawLine(bounds.x + bounds.width / 2, bounds.y + cap,
+                    bounds.x + bounds.width / 2, bounds.y + bounds.height - cap);
+            double radius = Math.min(bounds.width, bounds.height) * .38;
+            graphics.context.save();
+            WorkbenchVisualTheme.roundedPath(graphics, bounds.x, bounds.y, bounds.width,
+                bounds.height, radius);
+            graphics.context.clip();
             graphics.setColor(WorkbenchVisualTheme.METAL_LIGHT);
             if (horizontal) {
-                graphics.fillRect(bounds.x + 1, bounds.y + 1, cap, Math.max(1, bounds.height - 2));
-                graphics.fillRect(bounds.x + bounds.width - cap - 1, bounds.y + 1, cap,
-                    Math.max(1, bounds.height - 2));
+                graphics.fillRect(bounds.x, bounds.y, cap, bounds.height);
+                graphics.fillRect(bounds.x + bounds.width - cap, bounds.y, cap, bounds.height);
             } else {
-                graphics.fillRect(bounds.x + 1, bounds.y + 1, Math.max(1, bounds.width - 2), cap);
-                graphics.fillRect(bounds.x + 1, bounds.y + bounds.height - cap - 1,
-                    Math.max(1, bounds.width - 2), cap);
+                graphics.fillRect(bounds.x, bounds.y, bounds.width, cap);
+                graphics.fillRect(bounds.x, bounds.y + bounds.height - cap, bounds.width, cap);
             }
+            graphics.context.restore();
+            WorkbenchVisualTheme.roundedPath(graphics, bounds.x, bounds.y, bounds.width,
+                bounds.height, radius);
+            WorkbenchVisualTheme.cylinder(graphics, bounds);
             WorkbenchVisualTheme.marking(graphics, "FUSE", bounds, Math.max(8, context.scale(10)),
-                WorkbenchVisualTheme.MUTED_TEXT);
+                WorkbenchVisualTheme.TEXT);
         }
     }
 
@@ -1072,8 +1174,11 @@ final class StandardPhysicalPartRenderProviders {
         WorkbenchVisualTheme.ellipse(graphics, b.x, b.y, b.width, b.height, WorkbenchVisualTheme.BODY_EDGE);
         WorkbenchVisualTheme.ellipse(graphics, b.x + 1, b.y + 1,
             Math.max(1, b.width - 2), Math.max(1, b.height - 2), WorkbenchVisualTheme.BODY);
-        WorkbenchVisualTheme.ellipse(graphics, b.x + b.width * .18, b.y + b.height * .1,
-            b.width * .56, b.height * .2, WorkbenchVisualTheme.BODY_LIGHT);
+        WorkbenchVisualTheme.ellipsePath(graphics, b.x + 1, b.y + 1,
+            Math.max(1, b.width - 2), Math.max(1, b.height - 2));
+        WorkbenchVisualTheme.dome(graphics, b.x + b.width / 2.0, b.y + b.height / 2.0,
+            Math.max(b.width, b.height) / 2.0, new double[] { 0, .55, 1 },
+            new String[] { "rgba(190,205,210,.4)", "rgba(255,255,255,0)", "rgba(0,0,0,.45)" });
         if (b.width >= 32 && b.height >= 32) {
             graphics.context.save();
             WorkbenchVisualTheme.ellipsePath(graphics, b.x + 1, b.y + 1,

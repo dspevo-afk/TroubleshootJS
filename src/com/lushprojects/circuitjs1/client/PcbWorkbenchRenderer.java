@@ -128,18 +128,27 @@ class PcbWorkbenchRenderer implements PhysicalProbeProjection, CopperProbeProjec
 
     private void drawBoard(Graphics graphics) {
         Rectangle outline = screenRectForProvider(layout.getBoardOutline());
-        graphics.setColor(WorkbenchVisualTheme.SHADOW);
-        graphics.fillRect(outline.x + 3, outline.y + 5, outline.width, outline.height);
-        graphics.setColor(WorkbenchVisualTheme.BOARD);
-        graphics.fillRect(outline.x, outline.y, outline.width, outline.height);
+        // Rounded only as far as a real routed board is, so nothing near a corner is hidden.
+        double corner = Math.max(1, Math.min(8, scaleInt(6)));
+        WorkbenchVisualTheme.softShadow(graphics, outline.x, outline.y + 2, outline.width,
+            outline.height, corner);
+        // The laminate's cut edge shows below the solder mask.
         graphics.setColor(WorkbenchVisualTheme.BOARD_EDGE);
-        graphics.setLineWidth(1);
-        graphics.drawRect(outline.x, outline.y, outline.width, outline.height);
-        graphics.fillRect(outline.x + 1, outline.y + outline.height - 3,
-            Math.max(0, outline.width - 2), 2);
+        WorkbenchVisualTheme.roundedPath(graphics, outline.x, outline.y + 3, outline.width,
+            outline.height, corner);
+        graphics.context.fill();
+        graphics.setColor(WorkbenchVisualTheme.BOARD);
+        WorkbenchVisualTheme.roundedPath(graphics, outline.x, outline.y, outline.width,
+            outline.height, corner);
+        graphics.context.fill();
+        WorkbenchVisualTheme.shade(graphics, outline.x, outline.y, outline.x + outline.width,
+            outline.y + outline.height, new double[] { 0, .45, 1 }, new String[] {
+                "rgba(210,255,225,.09)", "rgba(210,255,225,0)", "rgba(0,18,8,.14)" });
         graphics.setColor(WorkbenchVisualTheme.BOARD_BEVEL);
-        graphics.drawLine(outline.x + 1, outline.y + 1, outline.x + outline.width - 1, outline.y + 1);
-        graphics.drawLine(outline.x + 1, outline.y + 1, outline.x + 1, outline.y + outline.height - 2);
+        graphics.setLineWidth(1);
+        WorkbenchVisualTheme.roundedPath(graphics, outline.x + .5, outline.y + .5,
+            Math.max(0, outline.width - 1), Math.max(0, outline.height - 1), corner);
+        graphics.context.stroke();
         PcbConductorGraph.Snapshot copper = instance.getCurrentConductorSnapshot();
         for (PcbCopperViewCache.Entry entry:copperView.entries(copper,projection,viewingFace,PcbCopperViewCache.POLICY_VERSION)) {
             if(entry.surface.edgeId==null)continue;

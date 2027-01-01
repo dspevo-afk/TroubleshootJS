@@ -1,5 +1,7 @@
 package com.lushprojects.circuitjs1.client;
 
+import com.google.gwt.canvas.dom.client.CanvasGradient;
+
 /** Shared paint palette and bounded material primitives; never owns geometry or electrical state. */
 final class WorkbenchVisualTheme {
     static final String FONT = "'Segoe UI', sans-serif";
@@ -137,22 +139,85 @@ final class WorkbenchVisualTheme {
         g.context.fill();
     }
 
+    /** Fills the current path with a gradient running from (x0,y0) to (x1,y1). */
+    static void shade(Graphics g, double x0, double y0, double x1, double y1,
+            double[] stops, String[] colors) {
+        if (x0 == x1 && y0 == y1) return;
+        CanvasGradient gradient = g.context.createLinearGradient(x0, y0, x1, y1);
+        for (int i = 0; i < stops.length; i++) gradient.addColorStop(stops[i], colors[i]);
+        g.context.save();
+        g.context.setFillStyle(gradient);
+        g.context.fill();
+        g.context.restore();
+    }
+
+    /** Fills the current path as a dome lit from the upper left of the given circle. */
+    static void dome(Graphics g, double cx, double cy, double radius, double[] stops, String[] colors) {
+        if (radius <= 0) return;
+        CanvasGradient gradient = g.context.createRadialGradient(cx - radius * .35, cy - radius * .4,
+            radius * .05, cx, cy, radius);
+        for (int i = 0; i < stops.length; i++) gradient.addColorStop(stops[i], colors[i]);
+        g.context.save();
+        g.context.setFillStyle(gradient);
+        g.context.fill();
+        g.context.restore();
+    }
+
+    /** Fills the current path with light that fades evenly outward from a centre. */
+    static void halo(Graphics g, double cx, double cy, double radius, String centre, String edge) {
+        if (radius <= 0) return;
+        CanvasGradient gradient = g.context.createRadialGradient(cx, cy, radius * .25, cx, cy, radius);
+        gradient.addColorStop(0, centre);
+        gradient.addColorStop(1, edge);
+        g.context.save();
+        g.context.setFillStyle(gradient);
+        g.context.fill();
+        g.context.restore();
+    }
+
+    private static final double[] ROUND_STOPS = { 0, .14, .24, .4, .6, .82, 1 };
+    private static final String[] ROUND_COLORS = { "rgba(0,0,0,.26)", "rgba(255,255,255,.28)",
+        "rgba(255,255,255,.42)", "rgba(255,255,255,0)", "rgba(0,0,0,0)", "rgba(0,0,0,.24)",
+        "rgba(0,0,0,.46)" };
+
+    /** Light and shade across a lying cylinder; the current path is the cylinder's outline. */
+    static void cylinder(Graphics g, Rectangle b) {
+        if (b.width >= b.height) shade(g, b.x, b.y, b.x, b.y + b.height, ROUND_STOPS, ROUND_COLORS);
+        else shade(g, b.x, b.y, b.x + b.width, b.y, ROUND_STOPS, ROUND_COLORS);
+    }
+
+    /** A soft contact shadow under a part, falling down and to the right. */
+    static void softShadow(Graphics g, double x, double y, double w, double h, double radius) {
+        double spread = Math.max(1, Math.min(4, Math.min(w, h) * .07));
+        g.setColor("rgba(5,20,15,.13)");
+        roundedPath(g, x + spread * .6, y + spread * 1.4, w + spread, h + spread, radius + spread);
+        g.context.fill();
+        g.setColor(SHADOW);
+        roundedPath(g, x + spread * .5, y + spread, w, h, radius);
+        g.context.fill();
+    }
+
     static void body(Graphics g, Rectangle b, String color, String light, boolean capsule) {
         if (b.width <= 0 || b.height <= 0) return;
-        double radius = capsule ? Math.min(b.width, b.height) * .38 : Math.min(3, b.height * .1);
-        g.setColor(SHADOW);
-        roundedPath(g, b.x + 1, b.y + 2, b.width, b.height, radius);
-        g.context.fill();
+        double radius = capsule ? Math.min(b.width, b.height) * .38
+            : Math.min(b.width, b.height) * .08 + 1;
+        softShadow(g, b.x, b.y, b.width, b.height, radius);
         g.setColor(color);
         roundedPath(g, b.x, b.y, b.width, b.height, radius);
         g.context.fill();
-        g.context.save();
-        g.context.clip();
-        g.setColor(light);
-        g.fillRect(b.x + 1, b.y + 1, Math.max(0, b.width - 2), Math.max(1, b.height / 5));
-        g.setColor(SHADOW);
-        g.fillRect(b.x, b.y + b.height * 4 / 5, b.width, Math.max(1, b.height / 5));
-        g.context.restore();
+        if (capsule) cylinder(g, b);
+        else {
+            shade(g, b.x, b.y, b.x, b.y + b.height, new double[] { 0, .35, .65, 1 },
+                new String[] { "rgba(255,255,255,.17)", "rgba(255,255,255,0)", "rgba(0,0,0,0)",
+                    "rgba(0,0,0,.3)" });
+            // The moulded top face sits inside a narrow chamfer.
+            double chamfer = Math.max(1, Math.min(b.width, b.height) / 12.0);
+            g.setColor(light);
+            g.setLineWidth(1);
+            roundedPath(g, b.x + chamfer, b.y + chamfer, b.width - chamfer * 2,
+                b.height - chamfer * 2, radius);
+            g.context.stroke();
+        }
         g.setColor(BODY_EDGE);
         g.setLineWidth(1);
         roundedPath(g, b.x + .5, b.y + .5, Math.max(0, b.width - 1),
@@ -161,6 +226,12 @@ final class WorkbenchVisualTheme {
     }
 
     static void lead(Graphics g, Point start, Point end, int width) {
+        if (width > 1) {
+            g.setColor("rgba(5,20,15,.24)");
+            g.setLineWidth(width);
+            g.drawLine(start.x + width / 2, start.y + width / 2 + 1, end.x + width / 2,
+                end.y + width / 2 + 1);
+        }
         g.setColor(METAL);
         g.setLineWidth(width);
         g.drawLine(start.x, start.y, end.x, end.y);
@@ -173,19 +244,27 @@ final class WorkbenchVisualTheme {
     }
 
     static void platedLand(Graphics g, int x, int y, int radius) {
-        ellipse(g, x - radius, y - radius, radius * 2, radius * 2, PLATING);
-        if (radius > 2)
-            ellipse(g, x - radius + 1, y - radius + 1, radius * 2 - 2,
-                radius * 2 - 2, PLATING_LIGHT);
+        if (radius <= 2) { ellipse(g, x - radius, y - radius, radius * 2, radius * 2, PLATING); return; }
+        ellipse(g, x - radius, y - radius, radius * 2, radius * 2, "#7d6c3f");
+        g.setColor(PLATING_LIGHT);
+        ellipsePath(g, x - radius + 1, y - radius + 1, radius * 2 - 2, radius * 2 - 2);
+        g.context.fill();
+        dome(g, x, y, radius - 1, new double[] { 0, .6, 1 },
+            new String[] { "#fff4cf", "#dcc485", "#a58c52" });
     }
 
     /** Stylized modeled contact; all metal stays within the already exposed land. */
     static void contactCollar(Graphics g, int x, int y, int landRadius) {
         int radius = landRadius - 1;
         if (radius < 1) return;
-        ellipse(g, x - radius, y - radius, radius * 2, radius * 2, METAL);
-        ellipse(g, x - radius * .75, y - radius * .8, radius * 1.4, radius * 1.4, METAL_LIGHT);
-        ellipse(g, x - radius * .35, y - radius * .35, radius * .7, radius * .7, METAL);
+        // A solder fillet: bright on the lit side, with the clipped lead end in the middle.
+        g.setColor(METAL);
+        ellipsePath(g, x - radius, y - radius, radius * 2, radius * 2);
+        g.context.fill();
+        dome(g, x, y, radius, new double[] { 0, .45, .85, 1 },
+            new String[] { "#ffffff", "#cfd8d5", "#8f9e9a", "#6f7f7b" });
+        ellipse(g, x - radius * .34, y - radius * .34, radius * .68, radius * .68, METAL);
+        ellipse(g, x - radius * .3, y - radius * .32, radius * .4, radius * .4, METAL_LIGHT);
     }
 
     /** Stripe follows the physical terminal axis, including rotations and reversals. */
