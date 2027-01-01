@@ -1051,6 +1051,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
         @{ Name = 'PcbSavedLargeGeometryContractTest'; Marker = 'saved placement5 geometry contracts ' },
         @{ Name = 'PcbSingleGroupDensityContractTest'; Marker = 'focused single-group density contracts ' },
         @{ Name = 'PcbSilkscreenScaleContractTest'; Marker = 'PCB silkscreen scale contracts: ' },
+        @{ Name = 'PcbBoardFinishContractTest'; Marker = 'PCB board finish contracts: ' },
         @{ Name = 'PcbScreenLabelLayoutContractTest'; Marker = 'PcbScreenLabelLayoutContractTest: ' },
         # The former single 60s child could not finish eleven real constructions. Split 6+5,
         # retaining 60s per JVM and a maximum 120s total verifier budget; app limits stay 90s/640/5s.

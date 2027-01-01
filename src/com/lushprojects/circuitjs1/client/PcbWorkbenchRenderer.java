@@ -11,6 +11,7 @@ class PcbWorkbenchRenderer implements PhysicalProbeProjection, CopperProbeProjec
     private final GeneratedBoardInstance instance;
     private final BoardModificationController modifications;
     private final PcbBoardLayout layout;
+    private final PcbBoardFinish finish;
     private final PhysicalPartRenderRegistry renderRegistry;
     private PcbBoardSide viewingFace = PcbBoardSide.TOP;
     private PcbViewport viewport;
@@ -94,6 +95,7 @@ class PcbWorkbenchRenderer implements PhysicalProbeProjection, CopperProbeProjec
         this.instance = instance;
         this.modifications = modifications;
         this.layout = layout;
+        this.finish = PcbBoardFinish.of(layout);
         this.viewport = new PcbViewport(layout.getBoardOutline());
         this.viewport.setWorkbenchBounds(getWorkbenchBounds());
         this.projection = viewport.current();
@@ -127,39 +129,19 @@ class PcbWorkbenchRenderer implements PhysicalProbeProjection, CopperProbeProjec
     }
 
     private void drawBoard(Graphics graphics) {
-        Rectangle outline = screenRectForProvider(layout.getBoardOutline());
-        // Rounded only as far as a real routed board is, so nothing near a corner is hidden.
-        double corner = Math.max(1, Math.min(8, scaleInt(6)));
-        WorkbenchVisualTheme.softShadow(graphics, outline.x, outline.y + 2, outline.width,
-            outline.height, corner);
-        // The laminate's cut edge shows below the solder mask.
-        graphics.setColor(WorkbenchVisualTheme.BOARD_EDGE);
-        WorkbenchVisualTheme.roundedPath(graphics, outline.x, outline.y + 3, outline.width,
-            outline.height, corner);
-        graphics.context.fill();
-        graphics.setColor(WorkbenchVisualTheme.BOARD);
-        WorkbenchVisualTheme.roundedPath(graphics, outline.x, outline.y, outline.width,
-            outline.height, corner);
-        graphics.context.fill();
-        WorkbenchVisualTheme.shade(graphics, outline.x, outline.y, outline.x + outline.width,
-            outline.y + outline.height, new double[] { 0, .45, 1 }, new String[] {
-                "rgba(210,255,225,.09)", "rgba(210,255,225,0)", "rgba(0,18,8,.14)" });
-        graphics.setColor(WorkbenchVisualTheme.BOARD_BEVEL);
-        graphics.setLineWidth(1);
-        WorkbenchVisualTheme.roundedPath(graphics, outline.x + .5, outline.y + .5,
-            Math.max(0, outline.width - 1), Math.max(0, outline.height - 1), corner);
-        graphics.context.stroke();
+        finish.paintBoard(graphics, projection);
+        finish.paintMarkings(graphics, projection, viewingFace == PcbBoardSide.TOP);
         PcbConductorGraph.Snapshot copper = instance.getCurrentConductorSnapshot();
         for (PcbCopperViewCache.Entry entry:copperView.entries(copper,projection,viewingFace,PcbCopperViewCache.POLICY_VERSION)) {
             if(entry.surface.edgeId==null)continue;
             int traceWidth = Math.max(1, scaleInt(entry.traceWidth));
             // Both material strokes stay centered on the exact current conductor.
             // The highlight is narrower; it adds no copper or probe surface.
-            graphics.setColor(WorkbenchVisualTheme.COPPER);
+            graphics.setColor(finish.palette.copper);
             graphics.setLineWidth(traceWidth);
             graphics.drawLine(entry.firstX,entry.firstY,entry.secondX,entry.secondY);
             if (traceWidth >= 3) {
-                graphics.setColor(WorkbenchVisualTheme.COPPER_LIGHT);
+                graphics.setColor(finish.palette.copperLight);
                 graphics.setLineWidth(Math.max(1, traceWidth / 3));
                 graphics.drawLine(entry.firstX,entry.firstY,entry.secondX,entry.secondY);
             }
@@ -221,14 +203,14 @@ class PcbWorkbenchRenderer implements PhysicalProbeProjection, CopperProbeProjec
             double dx = b.x - a.x, dy = b.y - a.y;
             int ax = a.x + (int) Math.round(dx * .38), ay = a.y + (int) Math.round(dy * .38);
             int bx = b.x - (int) Math.round(dx * .38), by = b.y - (int) Math.round(dy * .38);
-            graphics.setColor(WorkbenchVisualTheme.COPPER);
+            graphics.setColor(finish.palette.copper);
             graphics.setLineWidth(width);
             graphics.drawLine(a.x, a.y, ax, ay);
             graphics.drawLine(b.x, b.y, bx, by);
             int mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, radius = Math.max(5, width);
             graphics.setColor(new Color(240, 130, 60));
             graphics.fillOval(mx - radius, my - radius, radius * 2, radius * 2);
-            graphics.setColor(WorkbenchVisualTheme.BOARD);
+            graphics.setColor(finish.palette.board);
             graphics.fillOval(mx - radius + 2, my - radius + 2, radius * 2 - 4, radius * 2 - 4);
         }
         graphics.setLineWidth(1);
@@ -286,11 +268,11 @@ class PcbWorkbenchRenderer implements PhysicalProbeProjection, CopperProbeProjec
             double cy = (first.y + second.y) / 2.0 + dx / length * bow;
             int width = Math.max(2, scaleInt(10));
             graphics.setLineWidth(width + 2);
-            graphics.setColor(new Color(20, 40, 84));
+            graphics.setColor(finish.palette.jumperEdge);
             graphics.context.beginPath(); graphics.context.moveTo(first.x, first.y);
             graphics.context.quadraticCurveTo(cx, cy, second.x, second.y); graphics.context.stroke();
             graphics.setLineWidth(width);
-            graphics.setColor(new Color(58, 118, 214));
+            graphics.setColor(finish.palette.jumper);
             graphics.context.beginPath(); graphics.context.moveTo(first.x, first.y);
             graphics.context.quadraticCurveTo(cx, cy, second.x, second.y); graphics.context.stroke();
             graphics.setColor(WorkbenchVisualTheme.COPPER_LIGHT);
@@ -1375,7 +1357,7 @@ class PcbWorkbenchRenderer implements PhysicalProbeProjection, CopperProbeProjec
     }
 
     private Rectangle getWorkbenchBounds() {
-        Rectangle bounds = layout.getBoardOutline().union(getMeterHome());
+        Rectangle bounds = finish.bounds.union(getMeterHome());
         return drawer == null ? bounds.union(layout.getPartsTray()) : bounds;
     }
 
