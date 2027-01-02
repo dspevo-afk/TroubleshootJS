@@ -49,9 +49,9 @@ public final class P07RelaxedDistanceBoundContractTest {
     }
     private static void runCloneFixture(final String runId,final CloneFixture selected) {
         Rb56Plan plan=Rb56Plan.resolve(selected.rootSeed,selected.placementVersion);
-        require(SeededPcbLayoutGenerator.CURRENT_VERSION==26 &&
-            "tsj-generation-dependencies-v30".equals(GenerationDependencyContext.INTERPRETATION_EPOCH),
-            "clone canary input is pinned to the current layout-26/dependency-30 epoch");
+        require(SeededPcbLayoutGenerator.CURRENT_VERSION==27 &&
+            "tsj-generation-dependencies-v31".equals(GenerationDependencyContext.INTERPRETATION_EPOCH),
+            "clone canary input is pinned to the current layout-27/dependency-31 epoch");
         require(plan.seed==selected.rootSeed && plan.placementInterpretationVersion==selected.placementVersion &&
             plan.layoutSeed==selected.placementSeed && plan.routingSeed==selected.routingSeed,
             "clone fixture preserves the exact signed root and named generation seeds");

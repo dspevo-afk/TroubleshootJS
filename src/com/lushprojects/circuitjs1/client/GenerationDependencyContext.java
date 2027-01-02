@@ -23,7 +23,7 @@ final class GenerationDependencyContext {
     /** Current interpretation epoch.  Caches are valid only in this runtime. */
     // The E02 regulator admits a reversed passive ENABLE stimulus inside its
     // absolute envelope; reject prior v29 dependency identities.
-    static final String INTERPRETATION_EPOCH = "tsj-generation-dependencies-v30";
+    static final String INTERPRETATION_EPOCH = "tsj-generation-dependencies-v31";
     static final String CIRCUIT_DUMP_EPOCH =
         "circuitjs-source-load-model-inputs-no-transient-dump-v7";
     static final String POWER_REFERENCE_STORAGE_SEAM = "power-domain-contract-v1";

@@ -41,8 +41,8 @@ public final class ProceduralFamilyContractTest {
             boolean normalEnabled = PlayerFamilyCatalog.isNormalPlayerEnabled(family);
             DifficultyProfile candidateProfile = PlayerFamilyCatalog.candidateProfile(family);
             if (Rb56Plan.FAMILY_ID.equals(family)) {
-                check(candidateProfile == DifficultyProfile.MEDIUM && normalEnabled,
-                    "RB56 normal admission retains its current MEDIUM declaration");
+                check(candidateProfile == DifficultyProfile.HARD && normalEnabled,
+                    "RB56 normal admission retains its current HARD declaration");
             }
             for (DifficultyProfile profile:DifficultyProfile.values()) {
                 boolean selectable = normalEnabled && profile == candidateProfile;
@@ -93,7 +93,7 @@ public final class ProceduralFamilyContractTest {
                     int declaredPackages = Rb56Plan.resolve(seed).physicalPackageCount();
                     check(packages == declaredPackages && packages >= 40 && packages <= 60 &&
                         owner.getPcbLayout().getComponents().size() == packages,
-                        "RB56 structural cohort retains its exact MEDIUM 40..60 package population: " + seed);
+                        "RB56 structural cohort retains its exact HARD 40..60 package population: " + seed);
                 }
                 String fine=fingerprint(owner),macro=macro(owner);
                 if (cohort==0 && seed==17 && family.equals("COMPOSED_CONTROLLED_INDICATOR")) {

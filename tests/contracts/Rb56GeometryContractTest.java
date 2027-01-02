@@ -125,8 +125,10 @@ public final class Rb56GeometryContractTest {
                 "does not match its board realization", "an otherwise identical foreign board cannot consume the token");
             reject(new Runnable() { public void run() { admission.requireNormal(null); } },
                 "not attached to this player owner", "construction eligibility alone is not an attached normal player owner");
-            reject(new Runnable() { public void run() { PcbTwoLayerRules.requireDeveloperAdmission(layout, false); } },
-                "requires developer-only construction", "the unchanged P09 guard still rejects an unadmitted two-face layout");
+            boolean refused = false;
+            try { SupportedEnvelope.current().requireBounds(board, layout); }
+            catch (SupportedEnvelope.Rejected expected) { refused = true; }
+            require(refused, "an RB56 layout cannot pass as a small board");
             layout.seal();
             admission.requireConstruction(board, layout.copySealed());
             require(layout.isSealed(), "accepted geometry can be frozen without changing admission identity");

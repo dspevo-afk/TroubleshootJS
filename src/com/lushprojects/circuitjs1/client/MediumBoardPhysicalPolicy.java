@@ -24,6 +24,8 @@ final class MediumBoardPhysicalPolicy {
     static final int PLACEMENT_CANDIDATES = PcbPlacementPlanner.OUTLINE_CANDIDATES;
     /** Route only the cheapest bounded subset after all placements are ranked. */
     static final int ROUTING_CANDIDATES = 3;
+    /** A shared-layout board that has not routed yet goes on through its other arrangements. */
+    static final int ROUTING_LIMIT = PLACEMENT_CANDIDATES;
     /** A P07 probe may replace P05 only with a measurable quality improvement. */
     static final int TWO_LAYER_QUALITY_IMPROVEMENT_PERCENT = 10;
     static final long TWO_LAYER_MIN_QUALITY_IMPROVEMENT = 5000L;
@@ -42,7 +44,7 @@ final class MediumBoardPhysicalPolicy {
 
     static String canonical() {
         return IDENTITY + ";placements=" + PLACEMENT_CANDIDATES +
-            ";routeSubset=" + ROUTING_CANDIDATES +
+            ";routeSubset=" + ROUTING_CANDIDATES + ";untilRouted=" + ROUTING_LIMIT +
             ";routeOrder=" + P05_ONE_FACE + ">" + P07_FULLER_TWO_LAYER +
             ";p05=existing-bounded-recovery;" +
             "p07=existing-bounded-fuller-two-layer;" +
@@ -649,7 +651,7 @@ final class MediumBoardPhysicalPolicy {
             Vector<OrderingSearchReceipt> receipts = orderingSearchReceipts == null ?
                 new Vector<OrderingSearchReceipt>() :
                 new Vector<OrderingSearchReceipt>(orderingSearchReceipts);
-            if (receipts.size() > ROUTING_CANDIDATES)
+            if (receipts.size() > ROUTING_LIMIT)
                 throw new IllegalArgumentException("Too many P07 ordering-search receipts");
             if (!receipts.isEmpty() && receipts.size() != twoLayerAttempts)
                 throw new IllegalArgumentException("P07 ordering-search receipt count does not match physical requests");

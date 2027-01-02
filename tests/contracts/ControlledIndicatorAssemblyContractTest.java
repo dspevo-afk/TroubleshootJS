@@ -256,7 +256,16 @@ public final class ControlledIndicatorAssemblyContractTest {
                 Rectangle envelope = placement.getRoutingCourtyard();
                 int left = envelope.x - outline.x;
                 int right = outline.x + outline.width - envelope.x - envelope.width;
-                require(Math.min(left, right) <= 90, "procedural connector remains at a board edge");
+                // The connector's own pin labels sit between it and the edge.
+                require(Math.min(left, right) <= 100, "procedural connector remains at a board edge: seed=" +
+                    board.getSeed() + " " + id + " left=" + left + " right=" + right);
+                // No other part may sit between the connector and the edge it belongs to.
+                for (String other : ids) {
+                    Rectangle peer = layout.getComponent(other).getRoutingCourtyard();
+                    require(left <= right ? peer.x >= envelope.x :
+                            peer.x + peer.width <= envelope.x + envelope.width,
+                        "a part sits between a connector and its board edge: " + other + "/" + id);
+                }
                 connector.append(id).append('@').append(left <= right ? 'L' : 'R')
                     .append(':').append(placement.getY()).append(';');
             }

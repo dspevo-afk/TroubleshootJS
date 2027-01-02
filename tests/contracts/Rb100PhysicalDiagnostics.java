@@ -163,12 +163,12 @@ public final class Rb100PhysicalDiagnostics {
     static void runPlacementDiagnosticContracts() {
         long suiteStarted = System.nanoTime();
         int beforeAssertions = assertions;
-        require(SeededPcbLayoutGenerator.CURRENT_VERSION == 26 &&
-                "tsj-generation-dependencies-v30".equals(
+        require(SeededPcbLayoutGenerator.CURRENT_VERSION == 27 &&
+                "tsj-generation-dependencies-v31".equals(
                     GenerationDependencyContext.INTERPRETATION_EPOCH) &&
                 Rb100Plan.PLAN_VERSION == 1 && Rb100Plan.MODEL_VERSION == 4 &&
                 Rb100Placement.INTENT_VERSION == 9,
-            "placement diagnostics identify current layout26/dependency-v30/plan1/model4/intent9 inputs");
+            "placement diagnostics identify current layout27/dependency-v31/plan1/model4/intent9 inputs");
         PlacementDiagnosticCase[] cases = new PlacementDiagnosticCase[] {
             runStructuralPlacementDiagnostic(), runCorridorWitnessPlacementDiagnostic()
         };
@@ -318,12 +318,12 @@ public final class Rb100PhysicalDiagnostics {
         final String probeOperationId="QUALITY_PROBE";
         Rb100Plan.Variant variant=Rb100Plan.Variant.SEPARATE_DIRECT_SWITCHING;
         require(graphTarget!=null && purpose!=null &&
-            SeededPcbLayoutGenerator.CURRENT_VERSION==26 &&
-            "tsj-generation-dependencies-v30".equals(
+            SeededPcbLayoutGenerator.CURRENT_VERSION==27 &&
+            "tsj-generation-dependencies-v31".equals(
                 GenerationDependencyContext.INTERPRETATION_EPOCH) &&
             Rb100Plan.PLAN_VERSION==1 && Rb100Plan.MODEL_VERSION==4 &&
             Rb100Placement.INTENT_VERSION==9,
-            "quality scalar diagnostic identifies current layout26/dependency-v30/plan1/model4/intent9 inputs");
+            "quality scalar diagnostic identifies current layout27/dependency-v31/plan1/model4/intent9 inputs");
         require(CASE_LIMIT_NANOS==90000000000L && WORK_LIMIT==640 &&
             UNIT_LIMIT_NANOS==5000000000L && CLEANUP_LIMIT_MILLIS==120000L &&
             QualityScalarProbe.MAX_MANUAL_STEPS_PER_UNIT==32768,
@@ -731,12 +731,12 @@ public final class Rb100PhysicalDiagnostics {
             result.phase = "CURRENT_SOURCE_IDENTITY";
             unit(budget, "p07-source-identity", new UnitAction() {
                 public void run() {
-                    require(SeededPcbLayoutGenerator.CURRENT_VERSION == 26 &&
-                        "tsj-generation-dependencies-v30".equals(
+                    require(SeededPcbLayoutGenerator.CURRENT_VERSION == 27 &&
+                        "tsj-generation-dependencies-v31".equals(
                             GenerationDependencyContext.INTERPRETATION_EPOCH) &&
                         Rb100Plan.PLAN_VERSION == 1 && Rb100Plan.MODEL_VERSION == 4 &&
                         Rb100Placement.INTENT_VERSION == 9,
-                        "P07 observation identifies layout26/dependency-v30/plan1/model4/intent9");
+                        "P07 observation identifies layout27/dependency-v31/plan1/model4/intent9");
                     require(MediumBoardPhysicalPolicy.PLACEMENT_CANDIDATES == 6 &&
                         MediumBoardPhysicalPolicy.ROUTING_CANDIDATES == 3 &&
                         PcbLayerRoutingPrototype.MAX_EXPANSIONS == 1000000 &&
@@ -1758,12 +1758,12 @@ public final class Rb100PhysicalDiagnostics {
             result.phase = "CURRENT_SOURCE_IDENTITY";
             unit(budget, "p07-branch-source-identity", new UnitAction() {
                 public void run() {
-                    require(SeededPcbLayoutGenerator.CURRENT_VERSION == 26 &&
-                        "tsj-generation-dependencies-v30".equals(
+                    require(SeededPcbLayoutGenerator.CURRENT_VERSION == 27 &&
+                        "tsj-generation-dependencies-v31".equals(
                             GenerationDependencyContext.INTERPRETATION_EPOCH) &&
                         Rb100Plan.PLAN_VERSION == 1 && Rb100Plan.MODEL_VERSION == 4 &&
                         Rb100Placement.INTENT_VERSION == 9,
-                        "fixed branch observation identifies layout26/dependency-v30/plan1/model4/intent9");
+                        "fixed branch observation identifies layout27/dependency-v31/plan1/model4/intent9");
                     require(PcbLayerRoutingPrototype.MAX_EXPANSIONS == 1000000 &&
                         PcbLayerRoutingPrototype.MAX_BRANCH_EXPANSIONS == 100000 &&
                         PcbLayerRoutingPrototype.MAX_CELLS == 250000 &&
@@ -2099,10 +2099,10 @@ public final class Rb100PhysicalDiagnostics {
     static void runCorridorOrientationContracts() {
         long started = System.nanoTime();
         int beforeAssertions = assertions;
-        require(SeededPcbLayoutGenerator.CURRENT_VERSION == 26 &&
-                "tsj-generation-dependencies-v30".equals(
+        require(SeededPcbLayoutGenerator.CURRENT_VERSION == 27 &&
+                "tsj-generation-dependencies-v31".equals(
                     GenerationDependencyContext.INTERPRETATION_EPOCH),
-            "orientation contract identifies layout26/dependency-v30 interpretation");
+            "orientation contract identifies layout27/dependency-v31 interpretation");
         require(Rb100Plan.PLAN_VERSION == 1 && Rb100Plan.MODEL_VERSION == 4 &&
                 Rb100Placement.INTENT_VERSION == 9,
             "orientation contract identifies current plan1/model4/physical-intent9");
@@ -2434,10 +2434,10 @@ public final class Rb100PhysicalDiagnostics {
                     require(result.nullGeometry.equals(result.observedGeometry) &&
                         result.nullGeometry.equals(result.retryGeometry),
                         "null/observed and post-abort null placements have exact canonical pose parity");
-                    require(result.nullGeometry.startsWith("layout=26|"),
+                    require(result.nullGeometry.startsWith("layout=27|"),
                         "generic20 control has the current layout epoch prefix");
                     require("d0ca6b24/41787".equals(key("layout=20|" +
-                            result.nullGeometry.substring("layout=26|".length()))),
+                            result.nullGeometry.substring("layout=27|".length()))),
                         "generic20 geometry retains its recorded key with only the epoch masked");
                     require(counts[0].snapshotCalls == 0 && counts[0].totalOutcomes() > 0,
                         "accepted positive control reports fit outcomes without a failure snapshot");
@@ -8977,7 +8977,7 @@ public final class Rb100PhysicalDiagnostics {
                     load12Metrics.nodeCount==222 && load12Metrics.planarLength==2170 &&
                     load12Metrics.bends==2 && load12Metrics.flips==4 &&
                     load12PreGeometrySha256.equals(
-                        "7c963bb9ba10f7419d2e6abaecff4cfc1504ba2744914d6874ffd02ca475c447"),
+                        "03436b6fe9840ee04b23d1d0fb36aee418d51ca337e09b627f0f9c49e7339602"),
                     "actual original LOAD12 cursor matches the independent path, goal and pre-geometry oracles");
             }
             load12PreHoleIds=ids;

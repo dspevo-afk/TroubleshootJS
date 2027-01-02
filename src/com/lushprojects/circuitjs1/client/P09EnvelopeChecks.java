@@ -52,22 +52,16 @@ final class P09EnvelopeChecks {
             for(int i=0;i<count;i++) holes.addHole(PcbTwoLayerRules.via("unqualified-via-"+i,board.getNetIds().firstElement(),60+20*i,60));
             rejects(SupportedEnvelope.Reason.HOLE_POLICY,new Runnable(){public void run(){envelope.requireBounds(board,holes);}});
         }
-        PcbCopperLayer visible=board.getPlacementConstraints().routingLayer;
-        final PcbCopperLayer other=visible==PcbCopperLayer.TOP?PcbCopperLayer.BOTTOM:PcbCopperLayer.TOP;
-        final PcbBoardLayout mixed=copy(layout,null,null,false);
-        Vector<PcbTraceGeometry> wrong=new Vector<PcbTraceGeometry>(mixed.getTraces());
-        PcbTraceGeometry t=wrong.firstElement();
-        wrong.set(0,new PcbTraceGeometry(t.getSourceId(),t.getNetId(),t.getStartPadId(),t.getEndPadId(),
-            other,t.getExposure(),t.getXPoints(),t.getYPoints())); mixed.replaceTraces(wrong);
-        rejects(SupportedEnvelope.Reason.LAYER_POLICY,new Runnable(){public void run(){envelope.requireBounds(board,mixed);}});
+        PcbTraceGeometry t=layout.getTraces().firstElement();
         final PcbBoardLayout covered=copy(layout,null,null,false);
         Vector<PcbTraceGeometry> masked=covered.getTraces();
         masked.set(0,new PcbTraceGeometry(t.getSourceId(),t.getNetId(),t.getStartPadId(),t.getEndPadId(),
-            visible,PcbCopperAccess.Exposure.COVERED,t.getXPoints(),t.getYPoints())); covered.replaceTraces(masked);
+            t.getLayer(),PcbCopperAccess.Exposure.COVERED,t.getXPoints(),t.getYPoints())); covered.replaceTraces(masked);
         rejects(SupportedEnvelope.Reason.ACCESS_FLOOR,new Runnable(){public void run(){envelope.requireBounds(board,covered);}});
         for(PcbTraceGeometry trace:layout.getTraces()) {
+            PcbCopperLayer other=trace.getLayer()==PcbCopperLayer.TOP?PcbCopperLayer.BOTTOM:PcbCopperLayer.TOP;
             check(!PcbCopperAccess.canProbe(trace.getLayer(),trace.getExposure(),other.getFace()),"hidden copper not ordinarily selectable");
-            check(PcbCopperAccess.canProbe(trace.getLayer(),trace.getExposure(),visible.getFace()),"visible copper target retained");
+            check(PcbCopperAccess.canProbe(trace.getLayer(),trace.getExposure(),trace.getLayer().getFace()),"visible copper target retained");
         }
         for(PhysicalPackage replacement:new PhysicalPackage[]{PhysicalPackages.DEV_SMD_0805,PhysicalPackages.RAISED_FACTORY_LINK}) {
             PcbComponentPlacement old=layout.getComponents().firstElement();
@@ -107,7 +101,7 @@ final class P09EnvelopeChecks {
         for(PcbPadPlacement p:source.getPads()) result.addPad(pad!=null && pad.getPadId().equals(p.getPadId())?pad:p);
         for(PcbSilkscreenLabel label:source.getSilkscreenLabels()) result.addSilkscreenLabel(label);
         for(PcbLayoutRegion region:source.getRegions()) result.addRegion(region);
-        for(PcbBoardHole hole:source.getHoles()) result.addHole(hole);
+        if(!omitCopper) for(PcbBoardHole hole:source.getHoles()) result.addHole(hole);
         if(!omitCopper) for(PcbTraceGeometry trace:source.getTraces()) result.addTrace(trace);
         return result;
     }

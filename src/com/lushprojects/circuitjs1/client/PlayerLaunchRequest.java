@@ -2,7 +2,7 @@ package com.lushprojects.circuitjs1.client;
 
 /** Public replay identity. Parsing never normalizes an unknown seed, family or epoch. */
 final class PlayerLaunchRequest {
-    static final String EPOCH = "tsj-alpha/7";
+    static final String EPOCH = "tsj-alpha/8";
     final String familyId;
     final long seed;
     final DifficultyProfile profile;
@@ -26,6 +26,18 @@ final class PlayerLaunchRequest {
     /** Entropy selection is explicit. Exact constructors and replay never call it. */
     static PlayerLaunchRequest random(String familyId, String entropyText, String profileText) {
         return new PlayerLaunchRequest(familyId, entropyText, profileText, true);
+    }
+
+    /** Difficulty is the player's whole choice: one entropy value deals the circuit and its board. */
+    static PlayerLaunchRequest randomBoard(String entropyText, String profileText) {
+        java.util.Vector<String> families =
+            PlayerFamilyCatalog.families(DifficultyProfile.parseAvailable(profileText));
+        if (families.isEmpty()) throw new IllegalArgumentException("This difficulty has no boards");
+        long mixed = parseSeed(entropyText);
+        mixed = (mixed ^ (mixed >>> 30)) * 0xbf58476d1ce4e5b9L;
+        mixed = (mixed ^ (mixed >>> 27)) * 0x94d049bb133111ebL;
+        mixed ^= mixed >>> 31;
+        return random(families.get((int)((mixed >>> 1) % families.size())), entropyText, profileText);
     }
 
     private static long parseSeed(String text) {

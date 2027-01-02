@@ -996,6 +996,7 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
     if ($Rb100ConvergenceTrace) { $sourcePaths += $nativeE02TraceShim }
     $testDefinitions = @(
         @{ Name = 'StagedFamilyRegistrationContractTest'; Marker = 'staged family registration contracts ' },
+        @{ Name = 'SharedLayoutContractTest'; Marker = 'shared layout contracts ' },
         @{ Name = 'GeneratedExternalPowerBindingsControlObservationContractTest'; Marker = 'generated power control observation contracts assertions=' },
         @{ Name = 'ProceduralFamilyContractTest'; Marker = 'procedural family contracts ' },
         @{ Name = 'QuickPlayPhysicalMatrixContractTest'; Marker = 'Quick Play physical matrix contracts ' },
@@ -1418,7 +1419,9 @@ boolean outputChanged = changed(lastOutputDrop, evaluationDrop);
                 for ($rowIndex = 0; $rowIndex -lt $matrixRows.Count; $rowIndex++) {
                     $fields = $matrixRows[$rowIndex] -split '\|'
                     $family = $group.Families[$rowIndex]
-                    $profile = if ($family -in @('PUSH_TOGGLE','PUSH_COUNTER','SIGNAL_AMP','WARM_RAIL','TIMED_LAMP','COMPOSED_CONTROLLED_INDICATOR','RB30_CONTROL','RB56_CONTROL')) { 'MEDIUM' } else { 'EASY' }
+                    $profile = if ($family -in @('RB30_CONTROL','RB56_CONTROL')) { 'HARD' }
+                    elseif ($family -in @('LED_INDICATOR','LED_INDICATOR_B','DIODE_PROTECTED_INDICATOR','PARALLEL_DUAL_INDICATOR','RC_DELAY','SUPPLY_WARNING','BATTERY_CHECK','SEGMENT_DISPLAY','MOTOR_DRIVER','NPN_LOW_SIDE_SWITCH','NMOS_LOW_SIDE_SWITCH')) { 'EASY' }
+                    else { 'MEDIUM' }
                     if ($fields.Count -ne 13 -or $fields[1] -ne $family -or $fields[2] -ne $profile -or
                             $fields[3] -ne '20' -or $fields[4] -ne '20' -or
                             [int]$fields[11] -gt 48 -or [int]$fields[11] -lt 20) {

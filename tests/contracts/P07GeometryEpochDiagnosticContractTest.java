@@ -77,10 +77,10 @@ public final class P07GeometryEpochDiagnosticContractTest {
         String dependencyEpoch = GenerationDependencyContext.INTERPRETATION_EPOCH;
         if (!((layoutVersion == 22 &&
                     "tsj-generation-dependencies-v23".equals(dependencyEpoch)) ||
-                (layoutVersion == 26 &&
-                    "tsj-generation-dependencies-v30".equals(dependencyEpoch))))
+                (layoutVersion == 27 &&
+                    "tsj-generation-dependencies-v31".equals(dependencyEpoch))))
             throw new IllegalStateException("Expected the frozen layout22/dependency23 or current " +
-                "layout26/dependency30 source pair; found layout=" + layoutVersion +
+                "layout27/dependency31 source pair; found layout=" + layoutVersion +
                 " dependency=" + dependencyEpoch);
         String runId = UUID.randomUUID().toString();
         long started = System.nanoTime();
@@ -120,10 +120,10 @@ public final class P07GeometryEpochDiagnosticContractTest {
         String dependencyEpoch = GenerationDependencyContext.INTERPRETATION_EPOCH;
         if (!((layoutVersion == 22 &&
                     "tsj-generation-dependencies-v23".equals(dependencyEpoch)) ||
-                (layoutVersion == 26 &&
-                    "tsj-generation-dependencies-v30".equals(dependencyEpoch))))
+                (layoutVersion == 27 &&
+                    "tsj-generation-dependencies-v31".equals(dependencyEpoch))))
             throw new IllegalStateException("Expected the frozen layout22/dependency23 or current " +
-                "layout26/dependency30 source pair; found layout=" + layoutVersion +
+                "layout27/dependency31 source pair; found layout=" + layoutVersion +
                 " dependency=" + dependencyEpoch);
         String runId = UUID.randomUUID().toString();
         long started = System.nanoTime();

@@ -273,7 +273,7 @@ final class PlayerSessionController {
                 ImportedAnalysis analysis = ImportedAnalysis.run(design);
                 PlayerFamilyCatalog.importFamily(new ImportedFamilyCapability(analysis));
                 launch(PlayerLaunchRequest.random(ImportedBoardGenerator.FAMILY_ID, entropy,
-                    DifficultyProfile.EASY.name()));
+                    PlayerFamilyCatalog.candidateProfile(ImportedBoardGenerator.FAMILY_ID).name()));
                 refresh();
             }
             result.put("ok", JSONBoolean.getInstance(true));
@@ -311,7 +311,9 @@ final class PlayerSessionController {
             return "This qualification board cannot be saved, shared or replaced.";
         try {
             if ("launch".equals(action)) launch(new PlayerLaunchRequest(first, second, third));
-            else if ("random".equals(action)) launch(PlayerLaunchRequest.random(first, second, third));
+            else if ("random".equals(action)) launch(first == null || first.length() == 0 ?
+                PlayerLaunchRequest.randomBoard(second, third) :
+                PlayerLaunchRequest.random(first, second, third));
             else if ("replay".equals(action)) launch(PlayerLaunchRequest.parse(first));
             else if ("load-session".equals(action) && ImportedShare.looksLike(first)) {
                 if (view != viewToken) return "This file selection belongs to a closed view.";

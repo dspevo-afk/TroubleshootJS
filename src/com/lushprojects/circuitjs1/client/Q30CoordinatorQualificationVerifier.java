@@ -80,7 +80,7 @@ final class Q30CoordinatorQualificationVerifier {
 
     private static void requireRegisteredNormalCatalog() {
         if (!PlayerFamilyCatalog.contains(Rb30Plan.FAMILY_ID) ||
-                !QuickPlayAdmission.supports(Rb30Plan.FAMILY_ID, DifficultyProfile.MEDIUM))
+                !QuickPlayAdmission.supports(Rb30Plan.FAMILY_ID, DifficultyProfile.HARD))
             throw new IllegalStateException("Q30 coordinator qualification requires the current normal-medium catalog");
     }
 

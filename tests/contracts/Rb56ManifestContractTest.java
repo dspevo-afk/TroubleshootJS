@@ -33,7 +33,7 @@ public final class Rb56ManifestContractTest {
                 if (!root.equals(Long.toString(exact))) throw new AssertionError("Signed-long identity changed");
                 GenerationRequest request = partition == 0 ?
                     GenerationRequest.forFamilyQualification(Rb56Plan.FAMILY_ID, exact) :
-                    GenerationRequest.player(PlayerLaunchRequest.random(Rb56Plan.FAMILY_ID, root, "MEDIUM"));
+                    GenerationRequest.player(PlayerLaunchRequest.random(Rb56Plan.FAMILY_ID, root, "HARD"));
                 if (request.candidateCount() != (partition == 0 ? 1 : 4))
                     throw new AssertionError("Candidate population changed");
                 StringBuilder output = new StringBuilder("RB56_MANIFEST {\"partition\":\"");

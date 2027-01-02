@@ -529,15 +529,15 @@ public final class PcbConnectedPocketPackingContractTest {
         simulator.gridRound = 7;
         CircuitElm.sim = simulator;
         try {
-            first = new DiodeProtectedIndicatorGenerator().generate(0L);
+            first = new DiodeProtectedIndicatorGenerator().generate(8L);
             PcbBoardLayout layout = first.getPcbLayout();
             String graph = graphSnapshot(first.getBoard());
             layout.validateGeometry(first.getBoard());
             check(graph.equals(graphSnapshot(first.getBoard())),
-                "actual diode root0 final physical validation preserves its source graph");
+                "actual diode root8 final physical validation preserves its source graph");
             PcbPackingProbeReceipt receipt = layout.getPackingProbeReceipt();
             check(receipt != null && receipt.attempts == 1,
-                "actual diode root0 completes its optional routed probe");
+                "actual diode root8 completes its optional routed probe");
             receipt.requireGeometry(layout);
             Rectangle outline = layout.getBoardOutline();
             boolean offRoutingPhase = false;
@@ -546,7 +546,7 @@ public final class PcbConnectedPocketPackingContractTest {
                         (pad.getY() - outline.y) % 10 != 0) offRoutingPhase = true;
             check(offRoutingPhase,
                 "the real finished display crop remains off-phase and is not a router input");
-            repeated = new DiodeProtectedIndicatorGenerator().generate(0L);
+            repeated = new DiodeProtectedIndicatorGenerator().generate(8L);
             check(layout.geometryFingerprint().equals(repeated.getPcbLayout().geometryFingerprint()),
                 "retained plan-frame routing gives exact repeated final geometry");
         } finally {

@@ -24,6 +24,7 @@ class TroubleshootBoard {
         if (constraints == null || placementConstraints != null) throw new IllegalArgumentException("Physical demand already declared");
         constraints.validate(this); placementConstraints=constraints;
     }
+    boolean hasPlacementConstraints() { return placementConstraints != null; }
     PcbPlacementConstraints getPlacementConstraints() {
         return placementConstraints == null ? PcbPlacementConstraints.standard(this) : placementConstraints;
     }

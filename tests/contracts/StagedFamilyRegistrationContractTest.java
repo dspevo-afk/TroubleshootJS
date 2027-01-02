@@ -71,7 +71,7 @@ public final class StagedFamilyRegistrationContractTest {
         GenerationRequest search = GenerationRequest.stagedQuickPlay(
             new QuickPlaySelection(SECOND_FAMILY, seed), registry);
         require(search.getFamilyId().equals(SECOND_FAMILY) && !search.isPrivateDiagnosticQualification() &&
-            search.isCandidateSearch() && search.getDifficulty() == DifficultyProfile.MEDIUM &&
+            search.isCandidateSearch() && search.getDifficulty() == DifficultyProfile.HARD &&
             search.getExecutionPolicy() == GenerationExecutionPolicy.NORMAL_MEDIUM &&
             search.candidateCount() == QuickPlayAdmission.MAX_CANDIDATES,
             "generic staged request selects a second normal-medium provider without a family branch");
@@ -81,7 +81,7 @@ public final class StagedFamilyRegistrationContractTest {
         require(!exact.isCandidateSearch() && exact.getFamilyId().equals(SECOND_FAMILY) &&
             exact.getDescriptor().getRootSeed() == candidateSeed &&
             exact.getExecutionPolicy() == GenerationExecutionPolicy.NORMAL_MEDIUM &&
-            exact.getDifficulty() == DifficultyProfile.MEDIUM &&
+            exact.getDifficulty() == DifficultyProfile.HARD &&
             search.candidateManifest(2).startsWith("candidate=02;") &&
             search.candidateManifest(2).contains("fixture-plan@1;seed=" + Long.toString(candidateSeed)),
             "candidate derivation retains the provider, exact seed and family-owned identity");
@@ -128,18 +128,18 @@ public final class StagedFamilyRegistrationContractTest {
         PlayerFamilyCatalog.RegistrationBoundary registration =
             PlayerFamilyCatalog.newRegistrationBoundary();
         registration.setNormalPlayerEnabled(Rb56Plan.FAMILY_ID, true);
-        require(PlayerFamilyCatalog.candidateProfile(Rb56Plan.FAMILY_ID) == DifficultyProfile.MEDIUM &&
-                QuickPlayAdmission.supports(Rb56Plan.FAMILY_ID, DifficultyProfile.MEDIUM, registration) &&
-                !DifficultyProfile.HARD.isAvailable() && !DifficultyProfile.PSYCHOTIC.isAvailable(),
-            "RB56 candidate declares available MEDIUM without enabling higher bands");
+        require(PlayerFamilyCatalog.candidateProfile(Rb56Plan.FAMILY_ID) == DifficultyProfile.HARD &&
+                QuickPlayAdmission.supports(Rb56Plan.FAMILY_ID, DifficultyProfile.HARD, registration) &&
+                !DifficultyProfile.PSYCHOTIC.isAvailable(),
+            "RB56 candidate declares available HARD without enabling PSYCHOTIC");
         for (long root : new long[] {-1017L, -1067L, -1022L, Long.MIN_VALUE,
                 9007199254740993L, Long.MAX_VALUE}) {
             GenerationRequest search = GenerationRequest.stagedQuickPlay(
                 new QuickPlaySelection(Rb56Plan.FAMILY_ID, root), registration);
             require(search.getExecutionPolicy() == GenerationExecutionPolicy.RB56 &&
-                    search.getDifficulty() == DifficultyProfile.MEDIUM &&
+                    search.getDifficulty() == DifficultyProfile.HARD &&
                     search.candidateCount() == 4 && !search.isPrivateDiagnosticQualification(),
-                "normal MEDIUM RB56 retains its four-candidate execution contract");
+                "normal HARD RB56 retains its four-candidate execution contract");
             for (int ordinal = 0; ordinal < search.candidateCount(); ordinal++) {
                 long exactSeed = QuickPlayAdmission.candidateSeed(root, ordinal);
                 GenerationRequest exact = search.candidate(ordinal);
@@ -150,7 +150,7 @@ public final class StagedFamilyRegistrationContractTest {
                         exact.getRb56PlacementInterpretationVersion() == 0 &&
                         canonical.startsWith("tsj-generation-request/5;advanced-control@2;") &&
                         canonical.contains(";plan=" + current.canonical() + ";route=") &&
-                        canonical.contains(";difficulty=MEDIUM@" + DifficultyProfile.VERSION) &&
+                        canonical.contains(";difficulty=HARD@" + DifficultyProfile.VERSION) &&
                         canonical.contains(";assessment=" + DifficultyAssessment.VERSION),
                     "normal exact signed-long candidate resolves the current accepted placement, not legacy");
             }
@@ -163,7 +163,7 @@ public final class StagedFamilyRegistrationContractTest {
         public String familyId() { return SECOND_FAMILY; }
         public String displayName() { return "Staged registration fixture"; }
         public String routeId() { return "staged-registration-fixture"; }
-        public DifficultyProfile candidateProfile() { return DifficultyProfile.MEDIUM; }
+        public DifficultyProfile candidateProfile() { return DifficultyProfile.HARD; }
         public GenerationExecutionPolicy executionPolicy() { return GenerationExecutionPolicy.NORMAL_MEDIUM; }
         public String physicalAdmissionIdentity() { return MediumBoardNormalAdmission.IDENTITY; }
         public boolean supportsPrivateQualification() { return false; }

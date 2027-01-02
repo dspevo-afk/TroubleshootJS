@@ -23,7 +23,7 @@ public final class Q30NormalExecutionPolicyContractTest {
     }
 
     private static GenerationRequest medium(long seed) {
-        return new PlayerLaunchRequest(Rb30Plan.FAMILY_ID, Long.toString(seed), "MEDIUM").generation();
+        return new PlayerLaunchRequest(Rb30Plan.FAMILY_ID, Long.toString(seed), "HARD").generation();
     }
 
     private static void requestContracts() throws Exception {
@@ -56,7 +56,7 @@ public final class Q30NormalExecutionPolicyContractTest {
                 "private measurements cannot share normal request proof identities");
         }
         GenerationRequest search = PlayerLaunchRequest.random(Rb30Plan.FAMILY_ID,
-            "9223372036854775807", "MEDIUM").generation();
+            "9223372036854775807", "HARD").generation();
         require(search.candidateCount() == 4, "normal medium retains the four-candidate bound");
         for (int i = 0; i < 4; i++) {
             GenerationRequest exact = search.candidate(i);

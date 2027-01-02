@@ -42,7 +42,7 @@ public final class RelBSessionIdentityContractTest {
             "existing public session wire bytes remain exact");
         PlayerLaunchRequest request = new PlayerLaunchRequest(
             "LED_INDICATOR", "9007199254740993", "EASY");
-        check("tsj-alpha/7/EASY/LED_INDICATOR/9007199254740993".equals(request.replay()),
+        check("tsj-alpha/8/EASY/LED_INDICATOR/9007199254740993".equals(request.replay()),
             "normal replay identity uses the current epoch");
         check(request.replay().equals(PlayerSessionReplay.parse(request.replay()).canonical()) &&
             !PlayerSessionReplay.parse(request.replay()).isPrivateQualification(),
@@ -68,8 +68,8 @@ public final class RelBSessionIdentityContractTest {
                 GenerationDependencyContext.INTERPRETATION_EPOCH + "/rb56-placement-3/RB56_CONTROL/1");
         } }, "public parser refuses the private placement-3 replay namespace");
         reject(new Attempt() { public void run() {
-            PlayerLaunchRequest.parse(PlayerLaunchRequest.EPOCH + "/HARD/LED_INDICATOR/1");
-        } }, "public parser continues refusing unavailable HARD");
+            PlayerLaunchRequest.parse(PlayerLaunchRequest.EPOCH + "/PSYCHOTIC/LED_INDICATOR/1");
+        } }, "public parser continues refusing unavailable PSYCHOTIC");
     }
 
     /** An available profile must not turn a registered private family into a public request. */
@@ -98,7 +98,7 @@ public final class RelBSessionIdentityContractTest {
         }
         final String heldReplay = PlayerLaunchRequest.EPOCH + "/MEDIUM/RB56_CONTROL/0";
         final String heldWire = U06SessionSaveContractTest.crossEnvironmentFixture().replace(
-            "47:tsj-alpha/7/EASY/LED_INDICATOR/9007199254740993\n",
+            "47:tsj-alpha/8/EASY/LED_INDICATOR/9007199254740993\n",
             heldReplay.length() + ":" + heldReplay + "\n");
         check(heldWire.contains(heldReplay.length() + ":" + heldReplay + "\n"),
             "held public wire has the current epoch and correct independent field length");
@@ -118,12 +118,12 @@ public final class RelBSessionIdentityContractTest {
             GenerationRequest request =
                 GenerationRequest.forFamilyQualification(Rb56Plan.FAMILY_ID, value);
             PlayerSessionReplay identity = PlayerSessionReplay.forQualification(request);
-            String expected = "tsj-private-session/15/" +
-                GenerationDependencyContext.INTERPRETATION_EPOCH + "/rb56-placement-15/RB56_CONTROL/" + seed;
+            String expected = "tsj-private-session/16/" +
+                GenerationDependencyContext.INTERPRETATION_EPOCH + "/rb56-placement-16/RB56_CONTROL/" + seed;
             check(request.getRb56PlacementInterpretationVersion() ==
                     GenerationRequest.RB56_PLACEMENT_INTERPRETATION_CURRENT &&
                     expected.equals(identity.canonical()) && identity.matches(request),
-                "exact signed-long fresh private identity selects placement 15: " + seed);
+                "exact signed-long fresh private identity selects placement 16: " + seed);
             PlayerSessionSave original = emptySave(identity.canonical());
             PlayerSessionSave parsed = PlayerSessionSave.parse(original.encode());
             check(original.encode().equals(parsed.encode()) &&
@@ -280,14 +280,14 @@ public final class RelBSessionIdentityContractTest {
                 !request.canonical().equals(canvasRequest.canonical()) &&
                 !canvasRequest.canonical().equals(nearestVacancyRequest.canonical()) &&
                 !nearestVacancyRequest.canonical().equals(roleWidthsRequest.canonical()),
-                "placement 1, 2, 12, 13, 14 and 15 have distinct plan-cache/request identities: " + seed);
+                "placement 1, 2, 12, 13, 14 and 16 have distinct plan-cache/request identities: " + seed);
             check(compactRequest.canonical().contains("placement-interpretation=2;") &&
                 roleWidthsRequest.canonical().contains("placement-interpretation=12;") &&
                 nearestVacancyRequest.canonical().contains("placement-interpretation=13;") &&
                 canvasRequest.canonical().contains("placement-interpretation=14;") &&
-                request.canonical().contains("placement-interpretation=15;") &&
+                request.canonical().contains("placement-interpretation=16;") &&
                 legacyRequest.canonical().indexOf("placement-interpretation=") < 0,
-                "legacy canonical stays exact while saved12, saved13, saved14 and current15 are explicitly keyed: " + seed);
+                "legacy canonical stays exact while saved12, saved13, saved14 and current16 are explicitly keyed: " + seed);
         }
         reject(new Attempt() { public void run() {
             PlayerLaunchRequest.parse("tsj-private-session/5/"+GenerationDependencyContext.INTERPRETATION_EPOCH+
@@ -314,7 +314,7 @@ public final class RelBSessionIdentityContractTest {
                 "tsj-private-session/15/tsj-generation-dependencies-v20/rb56-placement-15/RB56_CONTROL/1",
                 "tsj-private-session/15/tsj-generation-dependencies-v21/rb56-placement-15/RB56_CONTROL/1",
                 "tsj-private-session/15/" + GenerationDependencyContext.INTERPRETATION_EPOCH + "/rb56-placement-15/RB56_CONTROL/1/extra",
-                "tsj-private-session/16/" + GenerationDependencyContext.INTERPRETATION_EPOCH + "/rb56-placement-16/RB56_CONTROL/1",
+                "tsj-private-session/17/" + GenerationDependencyContext.INTERPRETATION_EPOCH + "/rb56-placement-17/RB56_CONTROL/1",
                 "tsj-private-session/7/" + GenerationDependencyContext.INTERPRETATION_EPOCH + "/RB56_CONTROL/1",
                 "tsj-private-session/7/" + GenerationDependencyContext.INTERPRETATION_EPOCH + "/rb56-placement-4/RB56_CONTROL/1",
                 "tsj-private-session/7/tsj-generation-dependencies-v15/rb56-placement-7/RB56_CONTROL/1",
@@ -449,7 +449,7 @@ public final class RelBSessionIdentityContractTest {
      */
     private static void verifyPriorEpochIntakeBeforeCoordinatorStart(CirSim sim,
             GenerationCoordinator coordinator, long seed) {
-        check("tsj-generation-dependencies-v30".equals(
+        check("tsj-generation-dependencies-v31".equals(
                 GenerationDependencyContext.INTERPRETATION_EPOCH),
             "prior-epoch intake cases are derived from the current v30 identity");
         for (final int placementVersion : new int[] {

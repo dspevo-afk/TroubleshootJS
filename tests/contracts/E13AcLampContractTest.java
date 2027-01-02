@@ -17,8 +17,8 @@ public final class E13AcLampContractTest {
             }
             zeroCrossing();
             latching();
-            check(PlayerFamilyCatalog.candidateProfile(FAMILY) == DifficultyProfile.EASY,
-                "the AC lamp board is offered as EASY");
+            check(PlayerFamilyCatalog.candidateProfile(FAMILY) == DifficultyProfile.MEDIUM,
+                "the AC lamp board is offered as MEDIUM");
             routingOverJobSteps();
             replacement("AC_LAMP_Q1_SHORT", "Q1", ServiceChipSpecification.BT136);
             replacement("AC_LAMP_U1_OUTPUT_OPEN", "U1", ServiceChipSpecification.MOC3063);

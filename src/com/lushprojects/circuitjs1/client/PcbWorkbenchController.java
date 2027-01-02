@@ -630,8 +630,9 @@ class PcbWorkbenchController implements WorkbenchCapabilityContext {
         viewPanel.add(jumperStatus);
         refreshJumperStatus();
         viewPanel.add(styledLabel("Cut tool", "tsj-component-title"));
-        viewPanel.add(new Label("Switch the board off and view the copper side. With the tool on, click a trace " +
-            "to cut it, or a cut mark to resolder it. Right-click leaves the tool."));
+        viewPanel.add(new Label("Switch the board off first. Copper runs on both sides. With the tool on, click a trace " +
+            "on the side you are viewing to cut it, or a cut mark to resolder it. Right-click " +
+            "leaves the tool."));
         cutButton = viewButton(cutMode ? "Stop cutting" : "Cut trace tool", new Runnable() {
             public void run() { setCutMode(!cutMode); }});
         viewPanel.add(cutButton);
@@ -674,7 +675,7 @@ class PcbWorkbenchController implements WorkbenchCapabilityContext {
         String cutMark = renderer.findCutMarkAt(x, y);
         String edge = cutMark == null ? renderer.findTraceEdgeAt(x, y) : null;
         if (cutMark == null && edge == null) {
-            viewFeedback.setText("No visible trace there. View the copper side to reach it.");
+            viewFeedback.setText("No visible trace there. It may be on the other side of the board.");
             return false;
         }
         if (!sim.getBoardPowerController().isElectricallyUnpowered()) {

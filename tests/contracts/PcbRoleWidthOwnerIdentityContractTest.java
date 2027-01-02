@@ -19,7 +19,7 @@ public final class PcbRoleWidthOwnerIdentityContractTest {
             GenerationRequest request14=privateRequest(
                 GenerationRequest.RB56_PLACEMENT_INTERPRETATION_CANVAS,0L);
             GenerationRequest request15=privateRequest(
-                GenerationRequest.RB56_PLACEMENT_INTERPRETATION_CURRENT,0L);
+                GenerationRequest.RB56_PLACEMENT_INTERPRETATION_DENSITY15,0L);
             PlayerSessionReplay replay11=PlayerSessionReplay.forQualification(request11);
             PlayerSessionReplay replay12=PlayerSessionReplay.forQualification(roleWidthsRequest12);
             PlayerSessionReplay replay13=PlayerSessionReplay.forQualification(request13);

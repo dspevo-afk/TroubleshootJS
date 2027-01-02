@@ -98,8 +98,10 @@ final class ArchitectureDeveloperVerifier {
     static void verifyRasterConnectivity(PcbBoardLayout layout, TroubleshootBoard board) {
         HashMap<String,String> parent = new HashMap<String,String>();
         for (PcbTraceGeometry trace : layout.getTraces()) {
-            require(trace.getLayer() == board.getPlacementConstraints().routingLayer,
+            require(board.getPlacementConstraints().usesSharedLayout() ||
+                    trace.getLayer() == board.getPlacementConstraints().routingLayer,
                 "canary unexpectedly changed its declared single routing layer");
+            String face = trace.getLayer().name() + ",";
             int[] x = trace.getXPoints(), y = trace.getYPoints();
             for (int i = 1; i < x.length; i++) {
                 require((x[i] == x[i-1]) != (y[i] == y[i-1]), "non-Manhattan or empty canary segment");
@@ -107,9 +109,16 @@ final class ArchitectureDeveloperVerifier {
                 int dy = y[i] == y[i-1] ? 0 : y[i] > y[i-1] ? 1 : -1;
                 int px=x[i-1], py=y[i-1];
                 while (px != x[i] || py != y[i]) {
-                    joinRaster(parent, px+","+py, (px+dx)+","+(py+dy)); px+=dx; py+=dy;
+                    joinRaster(parent, face+px+","+py, face+(px+dx)+","+(py+dy)); px+=dx; py+=dy;
                 }
             }
+        }
+        // Only a via or a through-hole land carries copper from one face to the other.
+        for (PcbBoardHole hole : layout.getHoles())
+            if (hole.kind == PcbBoardHole.Kind.VIA) joinFaces(parent, hole.x + "," + hole.y);
+        for (String id : board.getPadIds()) {
+            PcbPadPlacement pad = layout.getPad(id);
+            joinFaces(parent, pad.getX() + "," + pad.getY());
         }
         for (String id : board.getComponentIds()) {
             BoardComponent component = board.getComponent(id);
@@ -124,13 +133,17 @@ final class ArchitectureDeveloperVerifier {
                 "independent copper raster disagrees with declared connectivity: " + a + "/" + b);
     }
     private static String rasterPad(PcbBoardLayout layout, String id) {
-        PcbPadPlacement pad=layout.getPad(id); return pad.getX()+","+pad.getY();
+        PcbPadPlacement pad=layout.getPad(id); return PcbCopperLayer.BOTTOM.name()+","+pad.getX()+","+pad.getY();
     }
     private static String rasterRoot(HashMap<String,String> parent, String key) {
         if (!parent.containsKey(key)) parent.put(key,key);
         String root=key; while (!parent.get(root).equals(root)) root=parent.get(root);
         while (!parent.get(key).equals(root)) { String next=parent.get(key); parent.put(key,root); key=next; }
         return root;
+    }
+    private static void joinFaces(HashMap<String,String> parent, String point) {
+        joinRaster(parent, PcbCopperLayer.TOP.name() + "," + point,
+            PcbCopperLayer.BOTTOM.name() + "," + point);
     }
     private static void joinRaster(HashMap<String,String> parent, String a, String b) {
         parent.put(rasterRoot(parent,a),rasterRoot(parent,b));

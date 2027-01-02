@@ -27,8 +27,8 @@ public final class QuickPlayGateContractTest {
         check(epoch2,"Previous physical interpretation silently reinterpreted");
         check(QuickPlayAdmission.supports(ControlledIndicatorBlockContributions.FAMILY_ID, DifficultyProfile.MEDIUM),
             "Procedural Medium family omitted from broad-seed admission");
-        check(QuickPlayAdmission.supports(Rb30Plan.FAMILY_ID, DifficultyProfile.MEDIUM),
-            "Normal Q30 MEDIUM family omitted from broad-seed admission");
+        check(QuickPlayAdmission.supports(Rb30Plan.FAMILY_ID, DifficultyProfile.HARD),
+            "Normal Q30 HARD family omitted from broad-seed admission");
         stagedCatalogSelection();
         boolean old=false; try {PlayerLaunchRequest.parse("tsj-alpha/1/EASY/RB15_CONTROL/0");} catch(IllegalArgumentException expected){old=true;}
         check(old,"Old interpretation silently accepted");
@@ -37,16 +37,16 @@ public final class QuickPlayGateContractTest {
     }
     private static void replayEpoch() {
         boolean stale = false;
-        try { PlayerLaunchRequest.parse("tsj-alpha/4/MEDIUM/RB30_CONTROL/13"); }
+        try { PlayerLaunchRequest.parse("tsj-alpha/4/HARD/RB30_CONTROL/13"); }
         catch (IllegalArgumentException expected) {
             stale = "Unsupported replay identity or epoch".equals(expected.getMessage());
         }
         check(stale, "A v4 Q30 replay silently adopted the v6 interpretation");
         for (long seed : new long[] {Long.MIN_VALUE, Long.MIN_VALUE + 1, -9007199254740993L,
                 -1, 0, 1, 9007199254740993L, Long.MAX_VALUE - 1, Long.MAX_VALUE}) {
-            String replay = "tsj-alpha/7/MEDIUM/RB30_CONTROL/" + Long.toString(seed);
+            String replay = "tsj-alpha/8/HARD/RB30_CONTROL/" + Long.toString(seed);
             PlayerLaunchRequest decoded = PlayerLaunchRequest.parse(replay);
-            check(decoded.seed == seed && decoded.profile == DifficultyProfile.MEDIUM &&
+            check(decoded.seed == seed && decoded.profile == DifficultyProfile.HARD &&
                     Rb30Plan.FAMILY_ID.equals(decoded.familyId) && replay.equals(decoded.replay()),
                 "Current v6 replay rounded or reinterpreted signed-long seed " + seed);
         }
@@ -55,18 +55,18 @@ public final class QuickPlayGateContractTest {
     private static void heldRegistration() {
         PlayerFamilyCatalog.RegistrationBoundary registration =
             PlayerFamilyCatalog.newRegistrationBoundary();
-        check(DifficultyProfile.MEDIUM.isAvailable() &&
-                QuickPlayAdmission.supports(Rb30Plan.FAMILY_ID, DifficultyProfile.MEDIUM, registration),
-            "Available MEDIUM registered-family positive is required for the held-family canary");
+        check(DifficultyProfile.HARD.isAvailable() &&
+                QuickPlayAdmission.supports(Rb30Plan.FAMILY_ID, DifficultyProfile.HARD, registration),
+            "Available HARD registered-family positive is required for the held-family canary");
         registration.setNormalPlayerEnabled(Rb30Plan.FAMILY_ID, false);
         check(registration.isRegistered(Rb30Plan.FAMILY_ID) &&
                 !registration.isNormalPlayerEnabled(Rb30Plan.FAMILY_ID) &&
-                !QuickPlayAdmission.supports(Rb30Plan.FAMILY_ID, DifficultyProfile.MEDIUM, registration),
+                !QuickPlayAdmission.supports(Rb30Plan.FAMILY_ID, DifficultyProfile.HARD, registration),
             "Registration alone must not advertise broad-seed admission for a held available profile");
         registration.setNormalPlayerEnabled(Rb30Plan.FAMILY_ID, true);
-        check(QuickPlayAdmission.supports(Rb30Plan.FAMILY_ID, DifficultyProfile.MEDIUM, registration) &&
+        check(QuickPlayAdmission.supports(Rb30Plan.FAMILY_ID, DifficultyProfile.HARD, registration) &&
                 PlayerFamilyCatalog.isNormalPlayerEnabled(Rb30Plan.FAMILY_ID) &&
-                QuickPlayAdmission.supports(Rb30Plan.FAMILY_ID, DifficultyProfile.MEDIUM),
+                QuickPlayAdmission.supports(Rb30Plan.FAMILY_ID, DifficultyProfile.HARD),
             "Local reenablement restores support without changing the live catalog");
         check(PlayerFamilyCatalog.isRegistered(Rb56Plan.FAMILY_ID) &&
                 QuickPlayAdmission.supports(Rb56Plan.FAMILY_ID) &&
@@ -80,7 +80,7 @@ public final class QuickPlayGateContractTest {
     }
 
     private static void selection(long seed) {
-        PlayerLaunchRequest launch=PlayerLaunchRequest.random(Rb15Plan.FAMILY_ID,Long.toString(seed),"EASY");
+        PlayerLaunchRequest launch=PlayerLaunchRequest.random(Rb15Plan.FAMILY_ID,Long.toString(seed),"MEDIUM");
         GenerationRequest request=launch.generation(); HashSet<Long> seen=new HashSet<Long>();
         check(launch.seed==seed && launch.candidateSearch && request.candidateCount()==4,"Entropy was remapped");
         check(QuickPlayFamilyRegistry.selectNormalPlayerSeed(Rb15Plan.FAMILY_ID,seed)==seed,"Hidden whitelist");
@@ -126,7 +126,7 @@ public final class QuickPlayGateContractTest {
     }
     private static void normalMediumSelection(long seed) {
         PlayerLaunchRequest launch = PlayerLaunchRequest.random(Rb30Plan.FAMILY_ID,
-            Long.toString(seed), "MEDIUM");
+            Long.toString(seed), "HARD");
         GenerationRequest request = launch.generation();
         check(launch.seed == seed && launch.candidateSearch && request.candidateCount() == 4 &&
             request.getDescriptor().getRootSeed() == seed &&
@@ -144,7 +144,7 @@ public final class QuickPlayGateContractTest {
                 "Normal Q30 candidates changed order or repeated exact signed-long seeds");
             PlayerLaunchRequest accepted = launch.accepted(expected);
             PlayerLaunchRequest exact = PlayerLaunchRequest.parse(accepted.replay());
-            check(!exact.candidateSearch && exact.profile == DifficultyProfile.MEDIUM &&
+            check(!exact.candidateSearch && exact.profile == DifficultyProfile.HARD &&
                 exact.seed == expected && exact.generation().candidateCount() == 1 &&
                 exact.generation().getExecutionPolicy() == GenerationExecutionPolicy.NORMAL_MEDIUM &&
                 MediumBoardNormalAdmission.IDENTITY.equals(
@@ -199,7 +199,7 @@ public final class QuickPlayGateContractTest {
 
     private static void session() {
         PlayerSession session=new PlayerSession();
-        PlayerLaunchRequest launch=PlayerLaunchRequest.random(Rb15Plan.FAMILY_ID,"7","EASY");
+        PlayerLaunchRequest launch=PlayerLaunchRequest.random(Rb15Plan.FAMILY_ID,"7","MEDIUM");
         Object owner=new Object(); int token=session.begin(launch);
         check(!session.prepared(token,launch,owner),"Search entropy became an accepted replay");
         PlayerLaunchRequest accepted=launch.accepted(QuickPlayAdmission.candidateSeed(7,2));
@@ -227,7 +227,7 @@ public final class QuickPlayGateContractTest {
     }
     private static void newBoardIdentity() {
         QuickPlayIdentityAllocator allocator = new QuickPlayIdentityAllocator();
-        PlayerLaunchRequest first = PlayerLaunchRequest.random(Rb15Plan.FAMILY_ID, "7", "EASY");
+        PlayerLaunchRequest first = PlayerLaunchRequest.random(Rb15Plan.FAMILY_ID, "7", "MEDIUM");
         PlayerLaunchRequest second = allocator.allocate(first);
         PlayerLaunchRequest third = allocator.allocate(first);
         check(second.seed == 7 && third.seed != 7 && second.seed != third.seed,

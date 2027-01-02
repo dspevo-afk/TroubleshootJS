@@ -22,8 +22,8 @@ public final class E10SequentialBoardsContractTest {
                     healthy(FAMILIES[board], seed);
                     faults(FAMILIES[board], seed, FAULTS[board]);
                 }
-                check(PlayerFamilyCatalog.candidateProfile(FAMILIES[board]) == DifficultyProfile.EASY,
-                    FAMILIES[board] + " is offered as EASY");
+                check(PlayerFamilyCatalog.candidateProfile(FAMILIES[board]) == DifficultyProfile.MEDIUM,
+                    FAMILIES[board] + " is offered as MEDIUM");
                 routingOverJobSteps(FAMILIES[board]);
                 replacement(FAMILIES[board]);
             }

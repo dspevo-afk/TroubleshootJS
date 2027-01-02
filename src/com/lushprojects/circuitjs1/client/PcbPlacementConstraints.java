@@ -13,6 +13,9 @@ final class PcbPlacementConstraints {
     static final int CONNECTED_POCKET_PACKING_VERSION = 4;
     /** Board realism: parts slide together after placement (PcbPlacementPlanner.compactGravity). */
     static final int GRAVITY_COMPACTION_VERSION = 1;
+    /** Every playable board, whatever its part count: gravity compaction, a tight
+     * border and a seeded preferred copper face for each net. */
+    static final int SHARED_LAYOUT_VERSION = 2;
 
     enum Anchor { NONE, LEFT, RIGHT, EDGE }
     static final class TerminalDomain {
@@ -120,7 +123,8 @@ final class PcbPlacementConstraints {
             PcbCopperLayer routingLayer, String policyId, int policyVersion, int densityVersion,
             boolean requiresTwoLayerRouting, PcbTraceWidthProfile traceWidthProfile,
             int packingVersion, int compactionVersion) {
-        if (compactionVersion != 0 && compactionVersion != GRAVITY_COMPACTION_VERSION)
+        if (compactionVersion != 0 && compactionVersion != GRAVITY_COMPACTION_VERSION &&
+                compactionVersion != SHARED_LAYOUT_VERSION)
             throw new IllegalArgumentException("Unknown placement compaction interpretation");
         this.compactionVersion = compactionVersion;
         if (traceWidthProfile == null)
@@ -177,6 +181,14 @@ final class PcbPlacementConstraints {
             physicalPolicyId, physicalPolicyVersion, placementDensityVersion,
             requiresTwoLayerRouting, traceWidthProfile, placementPackingVersion,
             GRAVITY_COMPACTION_VERSION);
+    }
+    boolean usesSharedLayout() { return compactionVersion == SHARED_LAYOUT_VERSION; }
+    /** The one physical interpretation of a playable board. Parts, regions, anchors,
+     * barriers and trace widths are the only things a family declares. */
+    PcbPlacementConstraints asSharedLayout() {
+        return new PcbPlacementConstraints(getParts(), getBarriers(), PcbCopperLayer.BOTTOM,
+            MediumBoardPhysicalPolicy.ID, MediumBoardPhysicalPolicy.VERSION, 1, true,
+            traceWidthProfile, CONNECTED_POCKET_PACKING_VERSION, SHARED_LAYOUT_VERSION);
     }
     String getPhysicalPolicyIdentity() {
         return physicalPolicyId + "@" + physicalPolicyVersion;

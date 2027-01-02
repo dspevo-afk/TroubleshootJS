@@ -5,7 +5,7 @@ final class Rb56PlayerFamilyCapability implements VersionedPlacementStagedFamily
     public String familyId() { return Rb56Plan.FAMILY_ID; }
     public String displayName() { return "Isolated AC control board"; }
     public String routeId() { return "isolated-ac-control"; }
-    public DifficultyProfile candidateProfile() { return DifficultyProfile.MEDIUM; }
+    public DifficultyProfile candidateProfile() { return DifficultyProfile.HARD; }
     public GenerationExecutionPolicy executionPolicy() { return GenerationExecutionPolicy.RB56; }
     public String physicalAdmissionIdentity() { return MediumBoardNormalAdmission.RB56_IDENTITY; }
     public boolean supportsPrivateQualification() { return true; }

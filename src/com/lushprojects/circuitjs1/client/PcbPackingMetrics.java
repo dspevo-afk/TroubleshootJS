@@ -43,12 +43,13 @@ final class PcbPackingMetrics {
      */
     static boolean selects(PcbPackingMetrics baseline, PcbPackingMetrics candidate, int rule) {
         if (rule == 0) return strictlyImproves(baseline, candidate);
-        if (rule != PcbPlacementConstraints.GRAVITY_COMPACTION_VERSION)
+        if (rule != PcbPlacementConstraints.GRAVITY_COMPACTION_VERSION &&
+                rule != PcbPlacementConstraints.SHARED_LAYOUT_VERSION)
             throw new IllegalArgumentException("Unknown PCB packing selection rule");
         if (baseline == null || candidate == null)
             throw new IllegalArgumentException("Missing PCB packing metrics");
         return candidate.area * 20L <= baseline.area * 19L &&
-            candidate.vias <= baseline.vias &&
+            (candidate.vias <= baseline.vias || rule == PcbPlacementConstraints.SHARED_LAYOUT_VERSION) &&
             candidate.copper * 4L <= baseline.copper * 5L;
     }
 

@@ -23,8 +23,8 @@ public final class E14MotorDriveContractTest {
                 relayHealthy(seed);
                 faults(REVERSING, seed, 4);
             }
-            check(PlayerFamilyCatalog.candidateProfile(REVERSING) == DifficultyProfile.EASY,
-                "the reversing board is offered as EASY");
+            check(PlayerFamilyCatalog.candidateProfile(REVERSING) == DifficultyProfile.MEDIUM,
+                "the reversing board is offered as MEDIUM");
             routingOverJobSteps(REVERSING);
             relayReplacement();
         } finally { CircuitElm.sim = prior; }

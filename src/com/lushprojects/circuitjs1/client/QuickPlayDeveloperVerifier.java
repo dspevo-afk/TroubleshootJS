@@ -177,12 +177,12 @@ final class QuickPlayDeveloperVerifier {
         require(registered.size() == 35 && registered.equals(expectedRegistered) &&
             PlayerFamilyCatalog.isNormalPlayerEnabled(Rb30Plan.FAMILY_ID) &&
             PlayerFamilyCatalog.isNormalPlayerEnabled(Rb56Plan.FAMILY_ID) &&
-            PlayerFamilyCatalog.candidateProfile(Rb56Plan.FAMILY_ID) == DifficultyProfile.MEDIUM,
-            "Enabled families retain exact registered identities and MEDIUM RB56 profile");
+            PlayerFamilyCatalog.candidateProfile(Rb56Plan.FAMILY_ID) == DifficultyProfile.HARD,
+            "Enabled families retain exact registered identities and HARD RB56 profile");
         boolean heldRejected = false;
-        try { PlayerLaunchRequest.random(Rb56Plan.FAMILY_ID, "0", "HARD"); }
+        try { PlayerLaunchRequest.random(Rb56Plan.FAMILY_ID, "0", "PSYCHOTIC"); }
         catch (IllegalArgumentException unavailableProfile) { heldRejected = true; }
-        require(heldRejected, "Unavailable HARD RB56 entered an ordinary player request");
+        require(heldRejected, "Unavailable PSYCHOTIC RB56 entered an ordinary player request");
 
         long[] roots = { Long.MIN_VALUE, 9007199254740993L, Long.MAX_VALUE };
         for (int familyIndex = 0; familyIndex < catalog.size(); familyIndex++) {

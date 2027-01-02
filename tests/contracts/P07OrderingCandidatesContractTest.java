@@ -533,9 +533,9 @@ public final class P07OrderingCandidatesContractTest {
 
     private static PreparedStreamCase prepareStreamCase(StreamFixture selected) {
         Rb56Plan plan=Rb56Plan.resolve(selected.rootSeed,selected.placementVersion);
-        require(SeededPcbLayoutGenerator.CURRENT_VERSION==26 &&
-            "tsj-generation-dependencies-v30".equals(GenerationDependencyContext.INTERPRETATION_EPOCH),
-            "AO saved fixture is explicitly pinned to the current layout-26/dependency-30 interpretation");
+        require(SeededPcbLayoutGenerator.CURRENT_VERSION==27 &&
+            "tsj-generation-dependencies-v31".equals(GenerationDependencyContext.INTERPRETATION_EPOCH),
+            "AO saved fixture is explicitly pinned to the current layout-27/dependency-31 interpretation");
         require(plan.seed==selected.rootSeed &&
             plan.placementInterpretationVersion==selected.placementVersion &&
             plan.layoutSeed==selected.placementSeed && plan.routingSeed==selected.routingSeed,
@@ -2009,9 +2009,9 @@ public final class P07OrderingCandidatesContractTest {
 
     private static Rb56Plan requestBoundaryPlan() {
         Rb56Plan plan=Rb56Plan.resolve(42L,7);
-        require(SeededPcbLayoutGenerator.CURRENT_VERSION==26 &&
-            "tsj-generation-dependencies-v30".equals(GenerationDependencyContext.INTERPRETATION_EPOCH),
-            "actual request-boundary fixture is pinned to layout-26/dependency-30 interpretation");
+        require(SeededPcbLayoutGenerator.CURRENT_VERSION==27 &&
+            "tsj-generation-dependencies-v31".equals(GenerationDependencyContext.INTERPRETATION_EPOCH),
+            "actual request-boundary fixture is pinned to layout-27/dependency-31 interpretation");
         require(plan.seed==42L && plan.placementInterpretationVersion==7 &&
             plan.layoutSeed==5526715536693200536L && plan.routingSeed==4493419427463069983L &&
             "RB56_CH2_SHARED_HYSTERETIC_A_NMOS_B_BJT_S5_true_S12_true_F2_O0_B5_false"

@@ -102,7 +102,7 @@ final class PcbLayerRoutingPrototype {
                 int selectedPlacementAttempt,int routeRequestIndex,String rawPlacementFingerprint) {
             if(eligiblePlacementAttempts==null || eligiblePlacementAttempts.length<1 ||
                     eligiblePlacementAttempts.length>6 || selectedPlacementAttempt<0 ||
-                    routeRequestIndex<0 || routeRequestIndex>=MediumBoardPhysicalPolicy.ROUTING_CANDIDATES || rawPlacementFingerprint==null ||
+                    routeRequestIndex<0 || routeRequestIndex>=MediumBoardPhysicalPolicy.ROUTING_LIMIT || rawPlacementFingerprint==null ||
                     rawPlacementFingerprint.length()==0 || rawPlacementFingerprint.length()>1048576)
                 throw new IllegalArgumentException("Invalid actual fixed-prefix capture context");
             int selectedIndex=-1;
@@ -1065,6 +1065,8 @@ final class PcbLayerRoutingPrototype {
         private boolean guidanceStarted,comparisonComplete;
         /** Owner opt-in: a guided stream stops at its first accepted route. */
         private boolean firstSuccessOnly;
+        /** Optional preferred face ordinal for each net; absent nets use the declared face. */
+        private java.util.Map<String,Integer> netFaces;
         private Throwable diagnosticFailure;
         private DetachedOrderingContinuation detachedOrderingContinuation;
         private boolean orderingLeaseClosed;
@@ -1091,7 +1093,7 @@ final class PcbLayerRoutingPrototype {
             previousFailedNet=source.previousFailedNet;
             fixedPrefixCaptureReserved=source.fixedPrefixCaptureReserved;
             guidanceStarted=source.guidanceStarted; comparisonComplete=source.comparisonComplete;
-            firstSuccessOnly=source.firstSuccessOnly;
+            firstSuccessOnly=source.firstSuccessOnly; netFaces=source.netFaces;
         }
 
         Session(TroubleshootBoard board,PcbBoardLayout placement,Policy policy,
@@ -1366,6 +1368,17 @@ final class PcbLayerRoutingPrototype {
                 throw new IllegalStateException("First-success stop must be chosen before a P07 stream starts");
             firstSuccessOnly=true;
             return this;
+        }
+        /** Preferred copper face by net. Cost only: a blocked net still uses the other face. */
+        Session preferNetFaces(java.util.Map<String,Integer> faces) {
+            if(search!=null || pass!=0 || budget.expanded!=0)
+                throw new IllegalStateException("Net faces must be chosen before P07 routing starts");
+            netFaces=faces==null?null:new java.util.TreeMap<String,Integer>(faces);
+            return this;
+        }
+        private int primaryFace(String net) {
+            Integer face=netFaces==null?null:netFaces.get(net);
+            return face==null?board.getPlacementConstraints().routingLayer.ordinal():face.intValue();
         }
         OrderingProgress advanceOrderingSlice() { return advanceOrderingSlice(WORK_QUANTUM); }
         /** Advances only the current pass; a ready route must be taken before successor work. */
@@ -2109,7 +2122,9 @@ final class PcbLayerRoutingPrototype {
         final Policy policy;
         final SeededPcbLayoutGenerator.AttemptObserver observer;
         final Budget budget;
-        final int pass,minX,minY,width,height,cells,primary,maximumVias,viaCost;
+        final int pass,minX,minY,width,height,cells,maximumVias,viaCost;
+        /** Cheaper face for the net being routed; fixed for the length of a branch. */
+        int primary;
         final PcbTwoLayerRules rules;
         final PcbNetRouter.Router[] faces=new PcbNetRouter.Router[2];
         final PcbPadPlacement[] pads;
@@ -2229,6 +2244,7 @@ final class PcbLayerRoutingPrototype {
             }
             if(netIndex<nets.size()) {
                 currentNet=nets.get(netIndex++);
+                primary=owner.primaryFace(currentNet);
                 currentPadIds=board.getNet(currentNet).getPadIds();
                 Collections.sort(currentPadIds);
                 if(currentPadIds.size()<2) {

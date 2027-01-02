@@ -524,7 +524,7 @@ final class SensorControlGenerator {
         }
         board.setPlacementConstraints(new PcbPlacementConstraints(parts,
             new Vector<PcbPlacementConstraints.Barrier>(), PcbCopperLayer.BOTTOM)
-            .withConnectedPocketPacking());
+            .asSharedLayout());
     }
 
     private BoardPhysicalSpecifications createSpecifications(RailRegulationContract rail,

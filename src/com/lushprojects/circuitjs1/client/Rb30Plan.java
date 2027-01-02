@@ -599,9 +599,7 @@ final class Rb30Plan {
         // stage. Select connected-pocket packing explicitly; private RB56
         // placement owns its legacy interpretation separately.
         return new PcbPlacementConstraints(parts,
-            new Vector<PcbPlacementConstraints.Barrier>(), PcbCopperLayer.BOTTOM,
-            MediumBoardPhysicalPolicy.ID, MediumBoardPhysicalPolicy.VERSION, 1, true)
-            .withConnectedPocketPacking().withGravityCompaction();
+            new Vector<PcbPlacementConstraints.Barrier>()).asSharedLayout();
     }
 
     private static String placementRegion(String id) {

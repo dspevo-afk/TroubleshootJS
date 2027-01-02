@@ -15,8 +15,8 @@ public final class McuFanControllerContractTest {
             supplyAndReset();
             faults();
             controllerReplacement();
-            check(PlayerFamilyCatalog.candidateProfile(FAN) == DifficultyProfile.EASY,
-                "the fan board is offered as EASY");
+            check(PlayerFamilyCatalog.candidateProfile(FAN) == DifficultyProfile.MEDIUM,
+                "the fan board is offered as MEDIUM");
             routingOverJobSteps(FAN);
         } finally { CircuitElm.sim = prior; }
         System.out.println("PASS: MCU fan controller contracts assertions=" + assertions);

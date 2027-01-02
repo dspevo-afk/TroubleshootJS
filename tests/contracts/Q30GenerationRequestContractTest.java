@@ -65,9 +65,9 @@ public final class Q30GenerationRequestContractTest {
             9007199254740993L, -1L, 0L, 1L };
         for (long root : roots) {
             PlayerLaunchRequest launch = PlayerLaunchRequest.random(Rb30Plan.FAMILY_ID,
-                Long.toString(root), "MEDIUM");
+                Long.toString(root), "HARD");
             GenerationRequest search = launch.generation();
-            require(launch.seed == root && launch.profile == DifficultyProfile.MEDIUM &&
+            require(launch.seed == root && launch.profile == DifficultyProfile.HARD &&
                 launch.candidateSearch && search.candidateCount() == 4 &&
                 search.getDescriptor().getRootSeed() == root && !search.isComposition() &&
                 !search.isQuickPlay() && search.requiresExplicitCompletion(),
@@ -89,7 +89,7 @@ public final class Q30GenerationRequestContractTest {
                     candidate.getExecutionPolicy() == GenerationExecutionPolicy.NORMAL_MEDIUM &&
                     MediumBoardNormalAdmission.IDENTITY.equals(
                         candidate.getRequiredPhysicalAdmissionIdentity()) &&
-                    candidate.getDifficulty() == DifficultyProfile.MEDIUM &&
+                    candidate.getDifficulty() == DifficultyProfile.HARD &&
                     manifest.compareTo(previousManifest) > 0,
                     "normal Q30 candidate changed its exact seed, profile, or immutable capability");
                 require(!candidates.contains(Long.valueOf(candidateSeed)),
@@ -102,7 +102,7 @@ public final class Q30GenerationRequestContractTest {
                 GenerationRequest exact = replay.generation();
                 require(!accepted.candidateSearch && !replay.candidateSearch &&
                     replay.familyId.equals(Rb30Plan.FAMILY_ID) &&
-                    replay.profile == DifficultyProfile.MEDIUM && replay.seed == candidateSeed &&
+                    replay.profile == DifficultyProfile.HARD && replay.seed == candidateSeed &&
                     replay.replay().equals(accepted.replay()) && exact.candidateCount() == 1 &&
                     exact.getDescriptor().getRootSeed() == candidateSeed &&
                     exact.getExecutionPolicy() == GenerationExecutionPolicy.NORMAL_MEDIUM &&
@@ -118,7 +118,7 @@ public final class Q30GenerationRequestContractTest {
         QuickPlaySelection selected = new QuickPlaySelection(Rb30Plan.FAMILY_ID,
             Long.MIN_VALUE);
         GenerationRequest staged = GenerationRequest.stagedQuickPlay(selected);
-        require(staged.isQuickPlay() && staged.getDifficulty() == DifficultyProfile.MEDIUM &&
+        require(staged.isQuickPlay() && staged.getDifficulty() == DifficultyProfile.HARD &&
             staged.getExecutionPolicy() == GenerationExecutionPolicy.NORMAL_MEDIUM &&
             MediumBoardNormalAdmission.IDENTITY.equals(
                 staged.getRequiredPhysicalAdmissionIdentity()) &&

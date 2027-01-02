@@ -91,6 +91,6 @@ final class Rb15Plan {
             parts.add(new PcbPlacementConstraints.Part(id,region,label,"low-voltage",anchor,20));
         }
         return new PcbPlacementConstraints(parts,new Vector<PcbPlacementConstraints.Barrier>(),PcbCopperLayer.BOTTOM)
-            .withConnectedPocketPacking();
+            .asSharedLayout();
     }
 }

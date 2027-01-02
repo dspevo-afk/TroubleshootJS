@@ -6,16 +6,19 @@ package com.lushprojects.circuitjs1.client;
  */
 final class ImportedFamilyCapability implements StagedFamilyCapability {
     private final ImportedAnalysis analysis;
+    private final DifficultyProfile profile;
 
     ImportedFamilyCapability(ImportedAnalysis analysis) {
         if (analysis == null) throw new IllegalArgumentException("Missing checked design");
         this.analysis = analysis;
+        profile = DifficultyProfile.forParts(
+            new ImportedBoardGenerator(analysis).createBoard().getComponentIds().size());
     }
 
     public String familyId() { return ImportedBoardGenerator.FAMILY_ID; }
     public String displayName() { return "Imported circuit"; }
     public String routeId() { return "imported"; }
-    public DifficultyProfile candidateProfile() { return DifficultyProfile.EASY; }
+    public DifficultyProfile candidateProfile() { return profile; }
     public GenerationExecutionPolicy executionPolicy() { return GenerationExecutionPolicy.SMALL_BOARD; }
     public String physicalAdmissionIdentity() { return SupportedEnvelope.current().identity(); }
     public boolean supportsPrivateQualification() { return false; }

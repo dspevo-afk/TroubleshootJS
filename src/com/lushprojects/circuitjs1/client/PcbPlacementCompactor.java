@@ -166,11 +166,12 @@ final class PcbPlacementCompactor {
             public int compare(int[] a, int[] b) { return a[0] < b[0] ? -1 : a[0] == b[0] ? 0 : 1; }
         });
         Vector<int[]> cuts = new Vector<int[]>();
+        int channel = constraints.usesSharedLayout() ? PcbPlacementPlanner.SHARED_GAP : CHANNEL;
         int end = intervals.get(0)[1], removed = 0;
         for (int i = 1; i < intervals.size(); i++) {
             int[] interval = intervals.get(i);
-            if (interval[0] > end + CHANNEL) {
-                int amount = (interval[0] - end - CHANNEL) / 10 * 10;
+            if (interval[0] > end + channel) {
+                int amount = (interval[0] - end - channel) / 10 * 10;
                 if (amount > 0) { cuts.add(new int[] { interval[0], amount }); removed += amount; }
             }
             end = Math.max(end, interval[1]);

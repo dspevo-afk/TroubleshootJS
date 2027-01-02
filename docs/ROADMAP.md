@@ -1,6 +1,6 @@
 # TroubleshootJS Roadmap
 
-**Updated:** 2026-12-31 · **Mainline:** `master` · **Catalog:** Edition 3.0 (73 milestones)
+**Updated:** 2027-01-01 · **Mainline:** `master` · **Catalog:** Edition 3.0 (73 milestones)
 
 This page is the status summary and the only current status source; the status
 lines inside the archived cards are not maintained. It stays short. The full milestone cards,
@@ -11,31 +11,31 @@ current working checkpoint is in [TASK_REPORT.md](TASK_REPORT.md).
 
 ## Where we are
 
-TroubleshootJS is a playable desktop alpha. A player picks a difficulty and board
-family, receives a customer complaint, probes a procedurally placed and routed PCB
+TroubleshootJS is a playable desktop alpha. A player picks a difficulty and presses
+Play (or picks a board family), receives a customer complaint, probes a procedurally placed and routed PCB
 with a solver-backed multimeter or scope, replaces parts from the shop, and runs a
 customer retest. Sessions can be saved and restored.
 
-- **Playable today:** thirty-five board families. EASY has twenty-seven (indicator, indicator B, protected
-  indicator, dual indicator, twin lamp panel, RC timing, 555 timer, level warning, guard interlock, digit display, lamp driver, supply warning, battery check, signal selector, motor driver, relay reversing, alarm latch, shift light, JK control, AC lamp switch, programmed fan controller, BJT driver,
-  MOSFET driver, relay output, intermittent faults, sensor control, 15-part procedural control). MEDIUM has eight (signal preamp, shared rail, delayed lamp, push-button
-  light, button counter, two-channel controller, 30-part multi-rail control, 56-part isolated AC control).
+- **Playable today:** thirty-five board families. Difficulty is a part count:
+  EASY 3-7 parts, MEDIUM 8-16, HARD 17 and up (the 30-part multi-rail and 56-part
+  isolated AC control boards). Every board uses one layout rule set, with copper
+  on both faces ([record](task-evidence/P10/README.md)).
 - **Circuit import:** a bounded subset of CircuitJS circuits, up to 12 tested parts
   ([support list](IMPORT-SUPPORT.md)).
-- **Not available:** HARD and PSYCHOTIC difficulty, 100-part boards.
+- **Not available:** PSYCHOTIC difficulty, 100-part boards.
 - **Release state:** REL-A (limited alpha) accepted. REL-B (advanced beta)
   accepted by the owner on 2026-11-15; the Player save/replay/restore gate it
   skipped passed on 2026-12-26 ([record](task-evidence/REL-B/save-check-2026-12-26/README.md)).
 
 ## Milestone status
 
-72 complete · 1 in progress · 1 parked · 3 unstarted.
+73 complete · 1 in progress · 1 parked · 3 unstarted.
 
 | Lane | Complete | In progress / parked | Unstarted |
 |---|---|---|---|
 | Baseline | T49, N00, R00 | | |
 | Architecture (A) | A01–A11 | | |
-| Physical board (P) | P01–P09 | | |
+| Physical board (P) | P01–P10 | | |
 | Workbench and instruments (U) | U01–U12 | | |
 | Electrical content (E) | E01–E14 | | |
 | Diagnostics (D) | D01 | | |
@@ -47,7 +47,7 @@ customer retest. Sessions can be saved and restored.
 | Visual (V) | V01 – V04 | | |
 
 "Complete" means accepted within the scope written on the milestone card. Those
-scopes are bounded: fixed seed corpora, the reference PC, and EASY/MEDIUM only.
+scopes are bounded: fixed seed corpora and the reference PC.
 None of them is an all-seeds or all-hosts guarantee.
 
 ### Parked
@@ -81,7 +81,8 @@ as a scoped task to build a large-board routing policy and envelope, not as more
 
 Found or confirmed by the 2026-12-28 audit, most important first.
 
-1. **The 56-part board is still slow to prepare:** 16-58 s, median 40, against
+1. **The 56-part board is still slow to prepare.** Since the shared layout (P10) two
+   browser runs took 54 s and 67 s against the 90 s limit. Before it: 16-58 s, median 40, against
    a 90 s limit (30 release seeds plus four others, all passed). Shortening the
    healthy and repair power-up wait took about 10% off. The 30-part board takes
    8-24 s (from 23-85 s) and the timing board about 1 s. Measured in a browser
@@ -115,8 +116,8 @@ Suggested order. Each needs its own authorization.
    support policy, licence notices and a keyboard fix
    ([record](task-evidence/X09/README.md)).
 3. **New content:** E11's scanning, driver and array parts wait for a board that uses them.
-   E14's discrete H-bridge was compared but not built, because it does not route on one
-   copper face ([record](task-evidence/E14/README.md)).
+   E14's discrete H-bridge was compared but not built, because it did not route on one
+   copper face; boards now have two, so it can be retried ([record](task-evidence/E14/README.md)).
 4. **Later lanes** enter through content that consumes them: the other X milestones.
    X01 is one board with three faults that show only while it runs
    ([record](task-evidence/X01/README.md)). X02 lets LEDs, transistors, MOSFETs, diodes,
@@ -168,7 +169,7 @@ Changing it is an owner decision, not yet taken.
 | Requirement | State |
 |---|---|
 | Q100, 100-part board | Parked; no layout has routed |
-| Four calibrated difficulty profiles | EASY and MEDIUM only. HARD has no milestone of its own; PSYCHOTIC is X05 |
+| Four calibrated difficulty profiles | EASY, MEDIUM and HARD by part count, not calibrated with players; PSYCHOTIC is X05 |
 | X05, blind test with technicians | Skipped so far |
 | X09, packaging, accessibility, support policy | In progress: clean-PC and screen-reader trials left |
 | Modest-machine evidence and independent review | Not done |

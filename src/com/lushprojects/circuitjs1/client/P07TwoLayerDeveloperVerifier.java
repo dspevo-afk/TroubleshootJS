@@ -79,8 +79,8 @@ final class P07TwoLayerDeveloperVerifier {
             require(copper==owner.getCurrentConductorSnapshot() && identity.equals(copper.getGraph().toCanonical()),
                 "inspection and negative cuts leave actual copper unchanged");
             boolean rejected=false;
-            try { PcbTwoLayerRules.requireDeveloperAdmission(owner.getPcbLayout(),false); }
-            catch(IllegalArgumentException expected) { rejected=true; }
+            try { SupportedEnvelope.current().requireNormal(owner); }
+            catch(SupportedEnvelope.Rejected expected) { rejected=true; }
             require(rejected,"two-layer prototype cannot silently enter normal generation");
             rejected=false;
             try { GeneratedDiagnosticSolvabilityAdmission.validate(owner); }

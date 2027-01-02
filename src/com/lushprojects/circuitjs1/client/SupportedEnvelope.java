@@ -4,13 +4,14 @@ import java.util.TreeSet;
 
 /** Physical admission limits, NOT a substitute for geometry or live CircuitJS proof. */
 final class SupportedEnvelope {
-    static final String ID="THT_SINGLE_FACE";
+    static final String ID="THT_TWO_FACE";
     static final int VERSION=1;
     private static final SupportedEnvelope CURRENT=new SupportedEnvelope();
     static final int MIN_EDGE=128, MAX_EDGE=2048, MAX_ASPECT=3;
     static final long MAX_AREA=2250000L, MAX_COPPER_LENGTH=16000L;
     static final int MAX_PARTS=16, MAX_PADS=40, MAX_NETS=16, MAX_NET_DEGREE=10;
     static final int MAX_SEGMENTS=160, MIN_PAD=26, MIN_PROBE=30;
+    static final int MAX_VIAS=PcbLayerRoutingPrototype.Policy.FULLER_TWO_LAYER.vias;
     static final double MAX_ROUTE_SCORE=70000;
     static final int MAX_PLACEMENTS=80, MAX_ROUTE_ATTEMPTS=800, MAX_EXPANSIONS=160000000;
     enum Reason { UNKNOWN_ENVELOPE, MISSING_LAYOUT, BOARD_SIZE, POPULATION, PACKAGE_MIX,
@@ -75,20 +76,34 @@ final class SupportedEnvelope {
         for(String id:board.getNetIds()) if(board.getNet(id).getPadIds().size()>MAX_NET_DEGREE)
             reject(Reason.NET_DEGREE,"net terminal degree exceeds the bound");
         for(PcbPadPlacement pad:layout.getPads()) requireAccess(pad);
-        if(!layout.getHoles().isEmpty()) reject(Reason.HOLE_POLICY,"no vias or extra drills are qualified");
+        // Copper may use either face. Every hole must be a via within the router's own bound.
+        if(layout.getHoles().size()>MAX_VIAS) reject(Reason.HOLE_POLICY,"too many vias");
+        for(PcbBoardHole hole:layout.getHoles()) if(hole.kind!=PcbBoardHole.Kind.VIA ||
+                !reaches(layout,hole,PcbCopperLayer.TOP) || !reaches(layout,hole,PcbCopperLayer.BOTTOM))
+            reject(Reason.HOLE_POLICY,"every hole must be a via joining its net's copper on both faces");
+        try { new PcbTwoLayerRules(board,layout).validate(layout); }
+        catch(RuntimeException invalid) { reject(Reason.LAYER_POLICY,invalid.getMessage()); }
         requireRoutes(board,layout);
         requireWork(layout);
     }
+    private static boolean reaches(PcbBoardLayout layout,PcbBoardHole via,PcbCopperLayer layer) {
+        for(PcbTraceGeometry trace:layout.getTraces()) {
+            if(trace.getLayer()!=layer || !trace.getNetId().equals(via.netId)) continue;
+            int[] x=trace.getXPoints(),y=trace.getYPoints();
+            for(int i=1;i<x.length;i++)
+                if(via.x>=Math.min(x[i-1],x[i]) && via.x<=Math.max(x[i-1],x[i]) &&
+                        via.y>=Math.min(y[i-1],y[i]) && via.y<=Math.max(y[i-1],y[i])) return true;
+        }
+        return false;
+    }
     private void requireRoutes(TroubleshootBoard board,PcbBoardLayout layout) {
         if (!board.getPlacementConstraints().getTraceWidthProfile().isLegacyUniform())
-            reject(Reason.ACCESS_FLOOR,"this qualified single-face envelope requires uniform trace widths");
+            reject(Reason.ACCESS_FLOOR,"this qualified envelope requires uniform trace widths");
         if(PcbTraceRules.TRACE_WIDTH<9 || PcbTraceRules.MIN_VISIBLE_CLEARANCE<6 ||
                 PcbTraceRules.MIN_CENTERLINE_CLEARANCE<PcbTraceRules.TRACE_WIDTH+6)
             reject(Reason.ACCESS_FLOOR,"display/clearance floor cannot be disabled by a profile");
         long segments=0;
         for(PcbTraceGeometry trace:layout.getTraces()) {
-            if(trace.getLayer()!=board.getPlacementConstraints().routingLayer)
-                reject(Reason.LAYER_POLICY,"copper differs from the one declared routing face");
             if(trace.getExposure()!=PcbCopperAccess.Exposure.EXPOSED)
                 reject(Reason.ACCESS_FLOOR,"covered trace surfaces are not qualified for normal inspection");
             segments+=trace.getXPoints().length-1;
@@ -136,7 +151,7 @@ final class SupportedEnvelope {
         out.append(";edge=").append(MIN_EDGE).append("..").append(MAX_EDGE).append(";aspect=").append(MAX_ASPECT)
             .append(";area=").append(MAX_AREA).append(";parts=").append(MAX_PARTS).append(";pads=").append(MAX_PADS)
             .append(";nets=").append(MAX_NETS).append(";degree=").append(MAX_NET_DEGREE)
-            .append(";domains=1;barriers=0;mount=TOP;rotation=DEG_0;attachment=PLATED_THROUGH_HOLE;layer=single-declared-TOP-or-BOTTOM;vias=0;links=0;extraDrills=0")
+            .append(";domains=1;barriers=0;mount=TOP;rotation=DEG_0;attachment=PLATED_THROUGH_HOLE;layer=TOP-and-BOTTOM;vias=0..").append(MAX_VIAS).append(";links=0;extraDrills=0")
             .append(";padFloor=").append(MIN_PAD).append(";probeFloor=").append(MIN_PROBE)
             .append(";traceExposure=EXPOSED;traceFloor=9;clearanceFloor=6;traceActual=").append(PcbTraceRules.TRACE_WIDTH)
             .append(";clearanceActual=").append(PcbTraceRules.MIN_VISIBLE_CLEARANCE)

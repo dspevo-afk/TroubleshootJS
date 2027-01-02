@@ -112,7 +112,7 @@ final class PhysicalConstructionMaterializer {
         }
         return new PcbPlacementConstraints(parts,
             new Vector<PcbPlacementConstraints.Barrier>(), PcbCopperLayer.BOTTOM)
-            .withConnectedPocketPacking();
+            .asSharedLayout();
     }
 
     private static void addEnvelopeNets(ElectricalRealizationSpec spec,

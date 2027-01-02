@@ -16,23 +16,18 @@ final class ProceduralPcbLayout {
     static void declare(TroubleshootBoard board) {
         if (board == null) throw new IllegalArgumentException("Missing procedural board");
         PcbPlacementConstraints demand = board.getPlacementConstraints();
-        if (demand.routingLayer == PcbCopperLayer.BOTTOM) {
-            // A bottom-face declaration has already crossed the board's
-            // immutable set-once boundary. Its owner must have selected the
-            // normal interpretation before this adapter is entered.
-            if (demand.placementPackingVersion !=
-                    PcbPlacementConstraints.CONNECTED_POCKET_PACKING_VERSION)
-                throw new IllegalStateException(
-                    "Normal bottom placement must select connected-pocket packing");
+        // A family may declare its parts, regions, anchors and barriers. How the
+        // board is packed and routed is the same for every family and part count.
+        if (demand.usesSharedLayout()) return;
+        if (!board.hasPlacementConstraints()) {
+            board.setPlacementConstraints(demand.asSharedLayout());
             return;
         }
-        // This entry point is the shared normal declaration. Select the
-        // interpretation explicitly before converting the exposed face;
-        // density alone is intentionally not a signal.
-        demand = demand.withConnectedPocketPacking();
-        // Retain declared parts, regions, anchors and isolation barriers. No net is
-        // merged or invented here. All copper is on the qualified exposed face.
-        board.setPlacementConstraints(toBottomRoutingConstraints(demand));
+        // A diagnostic fixture may keep its own complete bottom-face declaration. Anything
+        // else already declared is rejected before it can be routed under different rules.
+        if (demand.routingLayer != PcbCopperLayer.BOTTOM || demand.placementPackingVersion !=
+                PcbPlacementConstraints.CONNECTED_POCKET_PACKING_VERSION)
+            throw new IllegalStateException("A declared board must select the shared layout itself");
     }
 
     /** Converts the declared routing face without changing the selected policy. */

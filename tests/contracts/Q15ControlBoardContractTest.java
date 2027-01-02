@@ -40,7 +40,8 @@ public final class Q15ControlBoardContractTest {
                 require(PcbCopperAccess.canProbe(layout.getPad(pad),PcbBoardSide.BOTTOM),"every solder terminal is an exposed probe target");
                 require(owner.getSimulationBindings().getEndpoint(pad)!=null,"every target has a live electrical endpoint");
             }
-            for(PcbTraceGeometry trace:layout.getTraces()) require(trace.getLayer()==PcbCopperLayer.BOTTOM,"one copper layer, no implicit crossings");
+            // The copper graph rejects unrelated conductors that touch and proves every declared net.
+            layout.captureConductorGraph(board).pristine().requirePristineNetConnectivity(board);
             owner.getTemporalBehavior().getDependency(owner);
             verifySupportFixtureTargets(owner);
             require(owner.getDiagnosticProvider().getCorrectCatalogId(owner,"K1").equals("RELAY_12V"),"answer follows the twelve-volt topology");
@@ -114,7 +115,7 @@ public final class Q15ControlBoardContractTest {
         for (long value : entropy) {
             QuickPlaySelection quick = new QuickPlaySelector(new QuickPlayFixedRandomSource(
                 new long[]{rb15FamilyIndex,value})).select();
-            PlayerLaunchRequest button = PlayerLaunchRequest.random(Rb15Plan.FAMILY_ID,Long.toString(value),"EASY");
+            PlayerLaunchRequest button = PlayerLaunchRequest.random(Rb15Plan.FAMILY_ID,Long.toString(value),"MEDIUM");
             require(quick.getFamilyId().equals(Rb15Plan.FAMILY_ID) && quick.getSeed()==value && button.seed==value,
                 "Quick Play and New board preserve exact arbitrary candidate entropy");
             require(button.candidateSearch && button.generation().candidateCount()==4,"Random launch omitted bounded admission");

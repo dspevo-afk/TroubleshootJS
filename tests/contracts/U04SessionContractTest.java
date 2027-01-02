@@ -10,7 +10,7 @@ public final class U04SessionContractTest {
             PlayerLaunchRequest replay = PlayerLaunchRequest.parse(request.replay());
             check(replay.seed == Long.parseLong(seed), "exact signed-long replay");
             check(replay.replay().equals(request.replay()), "canonical replay round trip");
-            check(replay.generation().canonical().contains("difficulty=MEDIUM@1"), "request reaches admission");
+            check(replay.generation().canonical().contains("difficulty=MEDIUM@" + DifficultyProfile.VERSION), "request reaches admission");
         }
         verifyQ30PlayerRequestAndOwner();
         verifyQualificationSession();
@@ -19,7 +19,7 @@ public final class U04SessionContractTest {
         verifyHeldRb56Admission();
         for (final String invalid : new String[] {"01", "+1", "-0", "1.0", "1e3", " 1", "1 ", "9223372036854775808", "-9223372036854775809", "", "NaN"})
             reject(new Attempt() { public void run() { new PlayerLaunchRequest("LED_INDICATOR", invalid, "EASY"); }});
-        for (final String profile : new String[] {"HARD", "PSYCHOTIC", "easy", "", "quick-play"})
+        for (final String profile : new String[] {"PSYCHOTIC", "easy", "", "quick-play"})
             reject(new Attempt() { public void run() { new PlayerLaunchRequest("LED_INDICATOR", "0", profile); }});
         for (final String replay : new String[] {"tsj-alpha/0/EASY/LED_INDICATOR/0", "tsj-alpha/1/EASY/UNKNOWN/0", "tsj-alpha/1/EASY/LED_INDICATOR/0/x", "", "tsj-alpha/1/EASY/LED_INDICATOR/"})
             reject(new Attempt() { public void run() { PlayerLaunchRequest.parse(replay); }});
@@ -301,7 +301,7 @@ public final class U04SessionContractTest {
 
     private static void verifyHeldRb56Admission() {
         check(PlayerFamilyCatalog.isNormalPlayerEnabled(Rb56Plan.FAMILY_ID),
-            "normal MEDIUM RB56 is enabled before the native hold fixture");
+            "normal HARD RB56 is enabled before the native hold fixture");
         try (HeldFamilyCatalogFixture held = new HeldFamilyCatalogFixture(Rb56Plan.FAMILY_ID)) {
         check(PlayerFamilyCatalog.isRegistered(Rb56Plan.FAMILY_ID) &&
             !PlayerFamilyCatalog.isNormalPlayerEnabled(Rb56Plan.FAMILY_ID) &&
@@ -309,12 +309,12 @@ public final class U04SessionContractTest {
             "RB56 remains registered but held outside normal-player selection");
         reject(new Attempt() { public void run() { PlayerFamilyCatalog.requireNormalPlayerEnabled(Rb56Plan.FAMILY_ID); }});
         reject(new Attempt() { public void run() { new PlayerLaunchRequest(Rb56Plan.FAMILY_ID, "-1022", "HARD"); }});
-        reject(new Attempt() { public void run() { new PlayerLaunchRequest(Rb56Plan.FAMILY_ID, "-1022", "MEDIUM").generation(); }});
-        reject(new Attempt() { public void run() { PlayerLaunchRequest.random(Rb56Plan.FAMILY_ID, "-1022", "MEDIUM"); }});
+        reject(new Attempt() { public void run() { new PlayerLaunchRequest(Rb56Plan.FAMILY_ID, "-1022", "HARD").generation(); }});
+        reject(new Attempt() { public void run() { PlayerLaunchRequest.random(Rb56Plan.FAMILY_ID, "-1022", "HARD"); }});
         }
-        PlayerLaunchRequest normal = PlayerLaunchRequest.random(Rb56Plan.FAMILY_ID, "-1022", "MEDIUM");
+        PlayerLaunchRequest normal = PlayerLaunchRequest.random(Rb56Plan.FAMILY_ID, "-1022", "HARD");
         check(normal.generation().candidateCount() == 4 && PlayerFamilyCatalog.families().contains(Rb56Plan.FAMILY_ID),
-            "scoped hold restores the actual normal MEDIUM candidate path");
+            "scoped hold restores the actual normal HARD candidate path");
     }
 
     /** Snapshot only session fields; no electrical graph, admission or controller calls. */
@@ -371,9 +371,11 @@ public final class U04SessionContractTest {
                 "complete E12 resistor catalogs for every actual procedural lead geometry");
             check(resistors.looseCount() == 0, "installed resistors are not counted as loose stock");
             int resistorOptionCount = resistors.entries().size();
-            check(resistors.label(find(resistors, "R_CATALOG_330", "SPAN_220")).startsWith("330 Ohm +/-5%") &&
-                resistors.label(find(resistors, "R_CATALOG_1000", "SPAN_220")).startsWith("1000 Ohm +/-5%") &&
-                resistors.label(find(resistors, "R_CATALOG_10000000", "SPAN_220")).startsWith("10000000 Ohm +/-5%"),
+            // Lead spacing is a seeded part of each board, so ask for the spacing this one offers.
+            String span = resistors.entries().firstElement().geometry.getVariantKey();
+            check(resistors.label(find(resistors, "R_CATALOG_330", span)).startsWith("330 Ohm +/-5%") &&
+                resistors.label(find(resistors, "R_CATALOG_1000", span)).startsWith("1000 Ohm +/-5%") &&
+                resistors.label(find(resistors, "R_CATALOG_10000000", span)).startsWith("10000000 Ohm +/-5%"),
                 "public catalog retains selected specifications across the value range and procedural fit labels");
             resistors.entries().clear(); shop.categories().clear();
             check(shop.categories().size() == physicalTypes.size() &&
@@ -382,8 +384,17 @@ public final class U04SessionContractTest {
             reject(new Attempt() { public void run() { shop.category("RLOAD"); } });
             reject(new Attempt() { public void run() { shop.category("RESISTOR").entry("R_CATALOG_UNKNOWN"); } });
         }
-        GeneratedBoardInstance npn = new PlayerLaunchRequest("NPN_LOW_SIDE_SWITCH", "0", "EASY")
-            .generation().resolve(new GenerationRequest.PlanCache()).construct().instance;
+        // Lead spacing is seeded per board, so take the first seed that mixes both spacings.
+        GeneratedBoardInstance npn = null;
+        for (int seed = 0; seed < 16; seed++) {
+            npn = new PlayerLaunchRequest("NPN_LOW_SIDE_SWITCH", Integer.toString(seed), "EASY")
+                .generation().resolve(new GenerationRequest.PlanCache()).construct().instance;
+            java.util.HashSet<String> mixed = new java.util.HashSet<String>();
+            for (String component : new String[] {"RLOAD", "RB", "RPD"})
+                mixed.add(npn.getPhysicalBoardRuntime().getSlot(component)
+                    .getGeometryRealization().getVariantKey());
+            if (mixed.size() > 1) break;
+        }
         PlayerShopCatalog.Category resistors = new PlayerShopCatalog(npn).category("RESISTOR");
         // Normal NPN geometry is now procedural. Inspect the independently owned
         // slot geometry instead of asserting the retired template's 240/260 pair.
@@ -439,15 +450,15 @@ public final class U04SessionContractTest {
         for (final String seed : new String[] {"9007199254740993",
                 "-9007199254740993", "-9223372036854775808", "9223372036854775807"}) {
             PlayerLaunchRequest launch = PlayerLaunchRequest.random(Rb30Plan.FAMILY_ID,
-                seed, "MEDIUM");
+                seed, "HARD");
             GenerationRequest search = launch.generation();
             check(launch.seed == Long.parseLong(seed) && launch.candidateSearch &&
-                launch.profile == DifficultyProfile.MEDIUM && search.candidateCount() == 4 &&
+                launch.profile == DifficultyProfile.HARD && search.candidateCount() == 4 &&
                 search.getDescriptor().getRootSeed() == Long.parseLong(seed) &&
                 search.getExecutionPolicy() == GenerationExecutionPolicy.NORMAL_MEDIUM &&
                 MediumBoardNormalAdmission.IDENTITY.equals(
                     search.getRequiredPhysicalAdmissionIdentity()),
-                "Q30 public launch preserves exact seed and admitted MEDIUM capability");
+                "Q30 public launch preserves exact seed and admitted HARD capability");
 
             long acceptedSeed = search.candidate(3).getDescriptor().getRootSeed();
             PlayerLaunchRequest accepted = launch.accepted(acceptedSeed);
@@ -461,7 +472,7 @@ public final class U04SessionContractTest {
             PlayerLaunchRequest replay = PlayerLaunchRequest.parse(accepted.replay());
             GenerationRequest exact = replay.generation();
             check(!replay.candidateSearch && replay.familyId.equals(Rb30Plan.FAMILY_ID) &&
-                replay.seed == acceptedSeed && replay.profile == DifficultyProfile.MEDIUM &&
+                replay.seed == acceptedSeed && replay.profile == DifficultyProfile.HARD &&
                 replay.replay().equals(accepted.replay()) && exact.candidateCount() == 1 &&
                 exact.getDescriptor().getRootSeed() == acceptedSeed &&
                 exact.getExecutionPolicy() == GenerationExecutionPolicy.NORMAL_MEDIUM &&

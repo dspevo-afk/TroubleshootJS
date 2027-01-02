@@ -55,7 +55,7 @@ public final class E07TimerContractTest {
         configure(new Q30ServiceFlowContractTest.NativeServiceCirSim());
         for (long seed = 0; seed < 4; seed++) {
             PlayerLaunchRequest exact = PlayerLaunchRequest.parse(
-                "tsj-alpha/7/EASY/" + Timer555Generator.FAMILY_ID + "/" + seed);
+                "tsj-alpha/8/EASY/" + Timer555Generator.FAMILY_ID + "/" + seed);
             GeneratedBoardInstance board = exact.generation()
                 .resolve(new GenerationRequest.PlanCache()).construct().instance;
             board.requireNormalPhysicalAdmission();

@@ -59,7 +59,7 @@ public final class PcbTraceWidthProfileContractTest {
         Rb56Plan saved12 = Rb56Plan.resolve(seed, Rb56Placement.ROLE_WIDTHS_VERSION12);
         Rb56Plan saved13 = Rb56Plan.resolve(seed, Rb56Placement.NEAREST_VACANCY_VERSION13);
         Rb56Plan saved14 = Rb56Plan.resolve(seed, Rb56Placement.CANVAS_OWNER_VERSION14);
-        Rb56Plan current15 = Rb56Plan.resolve(seed, Rb56Placement.CURRENT_VERSION);
+        Rb56Plan current15 = Rb56Plan.resolve(seed, Rb56Placement.DENSITY_VERSION15);
         TroubleshootBoard savedBoard = saved11.board();
         TroubleshootBoard saved12Board = saved12.board();
         TroubleshootBoard saved13Board = saved13.board();

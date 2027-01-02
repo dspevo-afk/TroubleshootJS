@@ -418,7 +418,8 @@ public final class ImportedCircuitContractTest {
     }
 
     static GeneratedBoardInstance prepare(long seed) {
-        GenerationRequest request = PlayerLaunchRequest.random(FAMILY, Long.toString(seed), "EASY")
+        GenerationRequest request = PlayerLaunchRequest.random(FAMILY, Long.toString(seed),
+            PlayerFamilyCatalog.candidateProfile(FAMILY).name())
             .generation().candidate(0);
         check(request.canonical().indexOf("fnv1a=") > 0, "the request names the design");
         GenerationRequest.ConstructionSession session =

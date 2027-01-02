@@ -191,8 +191,14 @@ public final class PhysicalCopperObservationContractTest {
         }
         set(result.layout, "routingLayer", board.getPlacementConstraints().routingLayer);
         int platedHoles = 0;
-        for (PcbBoardHole hole : pcb.getHoles())
-            if (hole.kind != PcbBoardHole.Kind.NON_PLATED) platedHoles++;
+        boolean twoFace = board.getPlacementConstraints().usesSharedLayout();
+        set(result.layout, "twoFace", Boolean.valueOf(twoFace));
+        @SuppressWarnings("unchecked")
+        Vector<int[]> vias = (Vector<int[]>) field(result.layout, "vias").get(result.layout);
+        for (PcbBoardHole hole : pcb.getHoles()) {
+            if (twoFace && hole.kind == PcbBoardHole.Kind.VIA) vias.add(new int[] { hole.x, hole.y });
+            else if (hole.kind != PcbBoardHole.Kind.NON_PLATED) platedHoles++;
+        }
         set(result.layout, "platedHoleCount", Integer.valueOf(platedHoles));
         for (PcbPadPlacement pad : pcb.getPads())
             addLayoutPad(result.layout, pad.getPadId(), pad.getX(), pad.getY());

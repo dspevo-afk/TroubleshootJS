@@ -12,6 +12,30 @@ instruments, valid repair behavior and answer privacy remain required. The
 [current task report](CODEX_TASK_REPORT.md) records qualification and limitations;
 older evidence packets describe their own historical candidates.
 
+## Shared board layout and difficulty (2027-01-01)
+
+This section is current; older passages below that describe single-face small
+boards, per-family EASY/MEDIUM labels or developer-only two-face layouts are history.
+
+One layout rule set serves every playable board. A family declares only parts,
+regions, anchors, barriers and trace widths; `asSharedLayout()` supplies the rest:
+two-face P07 routing with `MEDIUM_BOARD@1`, a seeded preferred face per net (a cost
+preference, so a blocked net still uses the other face), a squeeze that pulls parts
+together and crops the outline before routing, and one final edge trim. Placement
+uses the row packer. The graph placer is used only when a board declares an
+isolation barrier. Connectors stay outermost on their edge, sit level with the
+parts they wire to, and groups pack toward their connectors. No rule depends on
+part count. A seeded spread after the squeeze and a seeded choice between routed
+layouts of similar size give seeds their variety, and routing goes on through all
+six arrangements until one routes. RB56 placement interpretation 16 is the shared one; 1-15 remain saved
+private interpretations.
+
+Difficulty is a part-count range: EASY 1-7, MEDIUM 8-16, HARD 17-60. PSYCHOTIC is
+not available. `PlayerLaunchRequest.randomBoard` deals a circuit of the chosen
+level from one entropy value; the diagnostic proof still gates every board but no
+longer chooses its level (assessment version 4). The layout version is 27, the
+dependency epoch v31 and the replay epoch `tsj-alpha/8`.
+
 ## Audit corrections and current execution boundaries
 
 The native-only PrefixViaFirstRequestStudy evidence adapter reflectively invokes
@@ -2301,11 +2325,11 @@ records historical launches and replays under the rejected Q30 deadline.
 ## Production physical qualification (P09)
 
 `SupportedEnvelope` is the versioned normal physical-policy registry. The current
-`THT_SINGLE_FACE@1` admits bounded top-mounted, unrotated catalog through-hole
-packages on exactly one declared copper face. Top and bottom are alternatives,
-not permission to mix layers. Board dimensions/aspect, catalog multiplicities,
+`THT_TWO_FACE@1` admits bounded top-mounted, unrotated catalog through-hole
+packages with copper on either or both faces, up to the router's via bound.
+Every hole must be a via joining its net's copper on both faces. Board dimensions/aspect, catalog multiplicities,
 terminal/net counts and degree, placement domains, route cost, probe/land/trace
-floors and deterministic work limits are explicit. Vias, factory links, extra
+floors and deterministic work limits are explicit. Factory links, extra
 drills, covered traces, isolated domains, SMD and new pose mixes are not qualified
 for normal production. Existing P06/P07 developer prototypes remain separate.
 
@@ -2421,8 +2445,8 @@ actual via/underside mouse measurements, face isolation and owner restoration.
 Cuts remain immutable comparison snapshots; disagreement with the actual solver
 graph rejects. That bench has no live repair; player cuts and jumpers on the
 cracked-trace indicator family are owned by the E08 live adapter instead.
-`GeneratedBoardInstance` rejects mixed-layer/via layouts outside developer-only
-construction; P09 does not qualify mixed-layer/via normal adoption.
+Two-face layouts were developer-only at that stage; the shared layout section
+above records their normal adoption.
 
 The frozen RB30/56/100 comparisons are structural, not playable customer boards.
 A second layer helps some RB30 requests but does not rescue the tested 56/100

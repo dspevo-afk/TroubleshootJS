@@ -368,8 +368,8 @@
     if (privateSession()) {
       append(note, 'p', 'This retained private board uses the ordinary ticket, workbench, Shop and customer retest. Normal catalog admission, HARD, new generation and replay remain unavailable.' + (sessionPersistence() ? ' Private session files require this exact qualification board.' : ' Session files remain unavailable.')); return;
     }
-    append(note, 'p', 'Thirty-two board families, from a 3-part indicator to a 56-part AC-powered control board. The indicator boards are the easiest place to start.');
-    append(note, 'p', 'EASY and MEDIUM boards are checked before play. HARD and PSYCHOTIC are not available yet. These boards are simulations for learning, not a guide to working on real mains equipment. Use Main menu to save or load a session file. Loading restarts dynamic state; retest the board afterward. An update may stop older session files and replay codes from working.');
+    append(note, 'p', 'Thirty-five circuits, from a 3-part indicator to an AC-powered control board with more than 50 parts. Difficulty sets how many parts a board has and which circuits can appear.');
+    append(note, 'p', 'Every board is checked before play. PSYCHOTIC is not available yet. These boards are simulations for learning, not a guide to working on real mains equipment. Use Main menu to save or load a session file. Loading restarts dynamic state; retest the board afterward. An update may stop older session files and replay codes from working.');
     append(note, 'p', 'TroubleshootJS is free software under the GNU General Public License, version 2 or later, with no warranty. It is built on CircuitJS1 by Paul Falstad and Iain Sharp.');
   }
 
@@ -694,11 +694,22 @@
       var choices = append(form, 'div', undefined, 'tsj-product-choices');
       var profile = field(choices, 'Difficulty', 'select');
       var draft = menuDraft;
-      ['EASY', 'MEDIUM', 'HARD', 'PSYCHOTIC'].forEach(function (name) {
-        var option = append(profile, 'option', name + (name === 'HARD' || name === 'PSYCHOTIC' ? ' — unavailable' : ''));
-        option.value = name; option.disabled = name === 'HARD' || name === 'PSYCHOTIC';
+      [['EASY', '3 to 7 parts'], ['MEDIUM', '8 to 16 parts'], ['HARD', '17 to 60 parts'], ['PSYCHOTIC', 'unavailable']].forEach(function (level) {
+        var option = append(profile, 'option', level[0] + ' — ' + level[1]);
+        option.value = level[0]; option.disabled = level[0] === 'PSYCHOTIC';
       });
-      var family = field(choices, 'Board family', 'select');
+      if (draft.profile) profile.value = draft.profile;
+      var token = snapshot.token, view = lease;
+      button(form, 'Play', function () {
+        // Only the difficulty is chosen here. Entropy is not a board seed: the Java launch
+        // owner deals the circuit, then selects and publishes the actual seed.
+        invoke(token, view, 'random', '', randomSeed(), profile.value);
+      }, 'tsj-product-button tsj-product-primary');
+      append(form, 'p', 'You get a random circuit on a newly laid-out board. Every board is checked before its ticket appears, and the largest ones take longer to prepare.', 'tsj-product-hint');
+      var exact = append(form, 'details', undefined, 'tsj-product-exact');
+      exact.open = draft.exactOpen; listen(exact, 'toggle', function () { draft.exactOpen = exact.open; });
+      append(exact, 'summary', 'Choose a specific board');
+      var family = field(exact, 'Board family', 'select');
       function updateFamilies() {
         var selected = family.value || draft.family;
         family.replaceChildren();
@@ -708,20 +719,12 @@
           if (item.id === selected) option.selected = true;
         });
       }
-      if (draft.profile) profile.value = draft.profile;
       listen(profile, 'change', function () { updateFamilies(); draft.profile = profile.value; draft.family = family.value; });
       listen(family, 'change', function () { draft.family = family.value; });
       updateFamilies();
-      var token = snapshot.token, view = lease;
-      button(form, 'New board', function () {
-        // Entropy is not a board seed. The Java launch owner selects and publishes
-        // the actual seed through its qualified envelope for this family/profile.
+      button(exact, 'New board of this family', function () {
         invoke(token, view, 'random', family.value, randomSeed(), profile.value);
-      }, 'tsj-product-button tsj-product-primary');
-      append(form, 'p', 'Every listed family uses procedural placement and routing. New boards try up to four candidate seeds within shared preparation limits; only a fully checked, distinct board reaches its customer ticket.', 'tsj-product-hint');
-      var exact = append(form, 'details', undefined, 'tsj-product-exact');
-      exact.open = draft.exactOpen; listen(exact, 'toggle', function () { draft.exactOpen = exact.open; });
-      append(exact, 'summary', 'Enter an exact seed');
+      }, 'tsj-product-button');
       var seed = field(exact, 'Exact seed (signed decimal integer)');
       seed.type = 'text'; seed.value = draft.seed; seed.required = true;
       listen(seed, 'input', function () { draft.seed = seed.value; });

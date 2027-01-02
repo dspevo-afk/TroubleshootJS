@@ -13,7 +13,7 @@ public final class PcbNormalPackingIdentityContractTest {
         verifyProceduralDeclarationAndFaceConversion();
         verifyNormalAndPrivateProviders();
         verifyPublicReplayEpochAndSignedSeeds();
-        check(SeededPcbLayoutGenerator.CURRENT_VERSION == 26,
+        check(SeededPcbLayoutGenerator.CURRENT_VERSION == 27,
             "current layout algorithm identity is 26");
         System.out.println("PASS: PCB normal packing identity contracts assertions=" + assertions +
             " packing=" + PcbPlacementConstraints.CONNECTED_POCKET_PACKING_VERSION +
@@ -121,7 +121,7 @@ public final class PcbNormalPackingIdentityContractTest {
             MediumBoardPhysicalPolicy.selected(normal) && normal.requiresTwoLayerRouting,
             "RB30 normal provider opts into connected-pocket packing and its admitted route");
         PcbPlacementConstraints privateLegacy = Rb56Plan.resolve(0L,
-            GenerationRequest.RB56_PLACEMENT_INTERPRETATION_CURRENT).board()
+            GenerationRequest.RB56_PLACEMENT_INTERPRETATION_DENSITY15).board()
             .getPlacementConstraints();
         check(privateLegacy.getPlacementPackingVersion() == 1,
             "private RB56 retains legacy packing interpretation 1");
@@ -141,10 +141,11 @@ public final class PcbNormalPackingIdentityContractTest {
         for (final String stale : new String[] {
                 "tsj-alpha/5/EASY/LED_INDICATOR/0",
                 "tsj-alpha/6/EASY/LED_INDICATOR/0",
-                "tsj-alpha/8/EASY/LED_INDICATOR/0",
-                "tsj-alpha/7/EASY/LED_INDICATOR/+1",
-                "tsj-alpha/7/EASY/LED_INDICATOR/01",
-                "tsj-alpha/7/EASY/LED_INDICATOR/9223372036854775808" }) {
+                "tsj-alpha/7/EASY/LED_INDICATOR/0",
+                "tsj-alpha/9/EASY/LED_INDICATOR/0",
+                "tsj-alpha/8/EASY/LED_INDICATOR/+1",
+                "tsj-alpha/8/EASY/LED_INDICATOR/01",
+                "tsj-alpha/8/EASY/LED_INDICATOR/9223372036854775808" }) {
             reject(new Attempt() { public void run() {
                 PlayerLaunchRequest.parse(stale);
             } }, "stale, unknown or malformed public replay accepted: " + stale);

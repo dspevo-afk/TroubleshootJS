@@ -301,8 +301,8 @@ final class SegmentDisplayGenerator {
                 connector ? "Connectors" : display ? "Display" : "Resistors", "board",
                 connector ? PcbPlacementConstraints.Anchor.EDGE : PcbPlacementConstraints.Anchor.NONE, 20));
         }
-        return ProceduralPcbLayout.toBottomRoutingConstraints(new PcbPlacementConstraints(parts,
-            new Vector<PcbPlacementConstraints.Barrier>()).withConnectedPocketPacking());
+        return new PcbPlacementConstraints(parts,
+            new Vector<PcbPlacementConstraints.Barrier>()).asSharedLayout();
     }
 
     private BoardPhysicalSpecifications createSpecifications(SevenSegmentSpecification display,

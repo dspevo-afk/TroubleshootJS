@@ -344,8 +344,8 @@ final class LevelMonitorGenerator {
                 connector ? "Connectors" : lamp ? "Lamps" : "Comparator", "board",
                 connector ? PcbPlacementConstraints.Anchor.EDGE : PcbPlacementConstraints.Anchor.NONE, 20));
         }
-        return ProceduralPcbLayout.toBottomRoutingConstraints(new PcbPlacementConstraints(parts,
-            new Vector<PcbPlacementConstraints.Barrier>()).withConnectedPocketPacking());
+        return new PcbPlacementConstraints(parts,
+            new Vector<PcbPlacementConstraints.Barrier>()).asSharedLayout();
     }
 
     private BoardPhysicalSpecifications createSpecifications(double supplyVoltage, double ledResistor) {

@@ -189,7 +189,7 @@ final class Rb56QualificationVerifier {
             originalDebug = sim.troubleshootDebug;
             originalVerifierRunning = sim.developerVerifierRunning;
             normalLaunch = normalPopulation ? PlayerLaunchRequest.random(
-                Rb56Plan.FAMILY_ID, Long.toString(seed), "MEDIUM") : null;
+                Rb56Plan.FAMILY_ID, Long.toString(seed), "HARD") : null;
             request = normalPopulation ? GenerationRequest.player(normalLaunch) :
                 GenerationRequest.forFamilyQualification(Rb56Plan.FAMILY_ID, seed);
             acceptedSeed = seed;
@@ -444,13 +444,12 @@ final class Rb56QualificationVerifier {
                 put(report, "difficultyFeatureExtractionMillis", System.currentTimeMillis() - featureStart);
                 if (collectMediumProfile) {
                     DifficultyAssessment assessment = DifficultyAssessment.assess(published, proof);
-                    assessment.require(DifficultyProfile.MEDIUM);
-                    require(assessment.profile == DifficultyProfile.MEDIUM &&
-                        !DifficultyProfile.HARD.isAvailable() && !DifficultyProfile.PSYCHOTIC.isAvailable(),
-                        "Current owner did not qualify MEDIUM with higher bands unavailable");
+                    assessment.require(DifficultyProfile.HARD);
+                    require(assessment.profile == DifficultyProfile.HARD && !DifficultyProfile.PSYCHOTIC.isAvailable(),
+                        "Current owner did not qualify HARD with the higher band unavailable");
                     put(report, "normalProfileAssessment", assessment.canonical());
                     put(report, "normalProfileAssessmentVersion", DifficultyAssessment.VERSION);
-                    put(report, "normalProfileValidated", "MEDIUM");
+                    put(report, "normalProfileValidated", "HARD");
                     put(report, "normalPublicationGranted", normalPopulation);
                 }
                 // Private, opt-in qualification data only. Export observable

@@ -16,7 +16,7 @@ public final class E12LampDriverContractTest {
             check(new LampDriverDiagnosticProvider(2L).getObservationProgram() != null,
                 "the diagnostic recipe builds");
             check(PlayerFamilyCatalog.candidateProfile(LampDriverGenerator.FAMILY_ID) ==
-                DifficultyProfile.EASY, "a two-channel driver diagnosis is offered as EASY");
+                DifficultyProfile.MEDIUM, "a ten-part driver board is offered as MEDIUM");
             routingOverJobSteps();
         } finally { CircuitElm.sim = prior; }
         System.out.println("PASS: E12 lamp driver contracts assertions=" + assertions);

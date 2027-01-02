@@ -1079,7 +1079,10 @@ public final class P07TwoLayerContractTest {
         reject(new Runnable(){public void run(){wrong.validateRoutingGeometry(f.board);}},"wrong-net via rejected");
         final PcbBoardLayout invisible=copy(f,result.layout,true,false);
         reject(new Runnable(){public void run(){invisible.validateRoutingGeometry(f.board);}},"omitted underside cannot satisfy required connectivity");
-        reject(new Runnable(){public void run(){PcbTwoLayerRules.requireDeveloperAdmission(result.layout,false);}},"normal admission rejects prototype copper");
+        boolean refused=false;
+        try { SupportedEnvelope.current().requireBounds(f.board,result.layout); }
+        catch(SupportedEnvelope.Rejected expected) { refused=true; }
+        require(refused,"normal admission rejects the prototype's unqualified packages");
         PcbLayerRoutingPrototype.Result exhausted=PcbLayerRoutingPrototype.route(f.board,f.layout,
             PcbLayerRoutingPrototype.Policy.RESTRICTED_TWO_LAYER,P06FactoryLinkFixtures.OBSERVER,1);
         require(!exhausted.accepted() && exhausted.expansions==1 && f.layout.getTraces().isEmpty() &&

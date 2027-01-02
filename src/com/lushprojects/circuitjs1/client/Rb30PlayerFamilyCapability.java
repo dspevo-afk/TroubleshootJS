@@ -5,7 +5,7 @@ final class Rb30PlayerFamilyCapability implements StagedFamilyCapability {
     public String familyId() { return Rb30Plan.FAMILY_ID; }
     public String displayName() { return "Multi-rail control board"; }
     public String routeId() { return "multirail-control"; }
-    public DifficultyProfile candidateProfile() { return DifficultyProfile.MEDIUM; }
+    public DifficultyProfile candidateProfile() { return DifficultyProfile.HARD; }
     public GenerationExecutionPolicy executionPolicy() { return GenerationExecutionPolicy.NORMAL_MEDIUM; }
     public String physicalAdmissionIdentity() { return MediumBoardNormalAdmission.IDENTITY; }
     public boolean supportsPrivateQualification() { return true; }

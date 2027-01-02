@@ -11,6 +11,14 @@ final class PlayerFamilyCatalog {
         "led", "diode", "parallel", "rc", "timer", "level", "interlock", "toggle", "counter", "digit", "driver", "warning", "battery", "selector", "motor", "reversing", "alarm", "shift", "jk", "aclamp", "amp", "mcu", "npn", "nmos", "relay", "intermittent", "warm-rail", "twin-lamp", "timed-lamp",
         "sensor-control", "control-board", "led-trace", "controlled-indicator"
     };
+    /** Circuits with at most seven parts; every generated board's count is checked again. */
+    private static final Vector<String> EASY_FAMILIES = new Vector<String>(java.util.Arrays.asList(
+        QuickPlayFamilyRegistry.LED_INDICATOR, QuickPlayFamilyRegistry.LED_TRACE_REPAIR,
+        QuickPlayFamilyRegistry.DIODE_PROTECTED_INDICATOR,
+        QuickPlayFamilyRegistry.PARALLEL_DUAL_INDICATOR, QuickPlayFamilyRegistry.RC_DELAY,
+        QuickPlayFamilyRegistry.SUPPLY_WARNING, QuickPlayFamilyRegistry.BATTERY_CHECK,
+        QuickPlayFamilyRegistry.SEGMENT_DISPLAY, QuickPlayFamilyRegistry.MOTOR_DRIVER,
+        QuickPlayFamilyRegistry.NPN_LOW_SIDE_SWITCH, QuickPlayFamilyRegistry.NMOS_LOW_SIDE_SWITCH));
     private static final RegistrationBoundary CURRENT = currentRegistration();
 
     private PlayerFamilyCatalog() { }
@@ -30,6 +38,15 @@ final class PlayerFamilyCatalog {
 
     /** Enabled families shown by the ordinary player menu. */
     static Vector<String> families() { return CURRENT.families(); }
+
+    /** Every circuit one difficulty can deal. A player's own imported circuit is never dealt. */
+    static Vector<String> families(DifficultyProfile profile) {
+        Vector<String> result = new Vector<String>();
+        for (String id : families())
+            if (!ImportedBoardGenerator.FAMILY_ID.equals(id) && candidateProfile(id) == profile)
+                result.add(id);
+        return result;
+    }
 
     /** Every installed family identity, including providers held from normal admission. */
     static Vector<String> registeredFamilies() { return CURRENT.registeredFamilies(); }
@@ -137,13 +154,7 @@ final class PlayerFamilyCatalog {
             if (!isRegistered(id)) throw new IllegalArgumentException("Unknown player family");
             StagedFamilyCapability capability = stagedCapability(id);
             DifficultyProfile profile = capability != null ? capability.candidateProfile() :
-                ControlledIndicatorBlockContributions.FAMILY_ID.equals(id) ||
-                    QuickPlayFamilyRegistry.PUSH_TOGGLE.equals(id) ||
-                    QuickPlayFamilyRegistry.PUSH_COUNTER.equals(id) ||
-                    QuickPlayFamilyRegistry.SIGNAL_AMP.equals(id) ||
-                    QuickPlayFamilyRegistry.WARM_RAIL.equals(id) ||
-                    QuickPlayFamilyRegistry.TIMED_LAMP.equals(id) ?
-                    DifficultyProfile.MEDIUM : DifficultyProfile.EASY;
+                EASY_FAMILIES.contains(id) ? DifficultyProfile.EASY : DifficultyProfile.MEDIUM;
             GenerationExecutionPolicy policy = capability != null ? capability.executionPolicy() :
                 GenerationExecutionPolicy.SMALL_BOARD;
             String physicalAdmission = capability != null ? capability.physicalAdmissionIdentity() :

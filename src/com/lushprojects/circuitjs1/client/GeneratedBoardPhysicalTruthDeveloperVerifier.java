@@ -213,6 +213,9 @@ final class GeneratedBoardPhysicalTruthDeveloperVerifier {
     private static final class LayoutSnapshot {
         PcbCopperLayer routingLayer;
         int platedHoleCount;
+        /** Shared-layout boards route on both faces; vias are then the only copper between them. */
+        boolean twoFace;
+        final Vector<int[]> vias = new Vector<int[]>();
         final Vector<LayoutPadObservation> pads = new Vector<LayoutPadObservation>();
         final Vector<LayoutComponentObservation> components =
             new Vector<LayoutComponentObservation>();
@@ -222,6 +225,9 @@ final class GeneratedBoardPhysicalTruthDeveloperVerifier {
             LayoutSnapshot result = new LayoutSnapshot();
             result.routingLayer = routingLayer;
             result.platedHoleCount = platedHoleCount;
+            result.twoFace = twoFace;
+            for (int[] via : vias)
+                result.vias.add(new int[] { via[0], via[1] });
             for (LayoutPadObservation pad : pads)
                 result.pads.add(pad.copy());
             for (LayoutComponentObservation component : components)
@@ -788,8 +794,12 @@ final class GeneratedBoardPhysicalTruthDeveloperVerifier {
         }
 
         result.layout.routingLayer = board.getPlacementConstraints().routingLayer;
-        for (PcbBoardHole hole : layout.getHoles())
-            if (hole.kind != PcbBoardHole.Kind.NON_PLATED) result.layout.platedHoleCount++;
+        result.layout.twoFace = board.getPlacementConstraints().usesSharedLayout();
+        for (PcbBoardHole hole : layout.getHoles()) {
+            if (result.layout.twoFace && hole.kind == PcbBoardHole.Kind.VIA)
+                result.layout.vias.add(new int[] { hole.x, hole.y });
+            else if (hole.kind != PcbBoardHole.Kind.NON_PLATED) result.layout.platedHoleCount++;
+        }
         for (PcbPadPlacement pad : layout.getPads()) {
             LayoutPadObservation observation = new LayoutPadObservation();
             observation.padId = pad.getPadId();
@@ -1274,8 +1284,8 @@ final class GeneratedBoardPhysicalTruthDeveloperVerifier {
     }
 
     private static int validateAllTraces(LogicalBoardSnapshot logical, LayoutSnapshot layout) {
-        // This oracle covers the current single-face profiles. Layer/via
-        // routing has a separate contract; do not flatten it into this proof.
+        // Copper of different faces only meets at a via or a through-hole pad.
+        // Other plated drills remain outside this proof.
         require(layout.routingLayer != null && layout.platedHoleCount == 0,
             "task43p-copper-single-face-scope");
         HashSet<String> layoutPadIds = new HashSet<String>();
@@ -1297,7 +1307,8 @@ final class GeneratedBoardPhysicalTruthDeveloperVerifier {
                 require(trace.sourceId.charAt(index) >= 32 && trace.sourceId.charAt(index) != 127,
                     "task43p-invalid-copper-source-character");
             require(sources.add(trace.sourceId), "task43p-duplicate-copper-source:" + trace.sourceId);
-            require(trace.layer == layout.routingLayer, "task43p-copper-single-face-layer");
+            require(layout.twoFace ? trace.layer != null : trace.layer == layout.routingLayer,
+                "task43p-copper-single-face-layer");
             requireId(trace.netId, "raw copper net");
             require(netIds.contains(trace.netId),
                 "task43p-trace-net-invalid:" + trace.netId);
@@ -1350,12 +1361,21 @@ final class GeneratedBoardPhysicalTruthDeveloperVerifier {
             if (trace.endPadId == null)
                 requireJunctionContact(layout, trace, trace.xPoints.length - 1);
             for (int second = first + 1; second < traceCount; second++)
-                if (copperTracesTouch(trace, layout.traces.get(second)))
+                if (trace.layer == layout.traces.get(second).layer &&
+                        copperTracesTouch(trace, layout.traces.get(second)))
                     joinCopper(parents, first, second);
             for (int pad = 0; pad < layout.pads.size(); pad++) {
                 LayoutPadObservation observed = layout.pads.get(pad);
                 if (copperTraceContains(trace, observed.x, observed.y))
                     joinCopper(parents, first, traceCount + pad);
+            }
+        }
+        for (int[] via : layout.vias) {
+            int joined = -1;
+            for (int index = 0; index < traceCount; index++) {
+                if (!copperTraceContains(layout.traces.get(index), via[0], via[1])) continue;
+                if (joined >= 0) joinCopper(parents, joined, index);
+                joined = index;
             }
         }
         HashMap<Integer, String> physicalNets = new HashMap<Integer, String>();
@@ -1385,8 +1405,15 @@ final class GeneratedBoardPhysicalTruthDeveloperVerifier {
     private static void requireJunctionContact(LayoutSnapshot layout, TraceObservation trace, int point) {
         for (TraceObservation other : layout.traces)
             if (other != trace && same(trace.netId, other.netId) &&
+                    (other.layer == trace.layer || hasVia(layout, trace.xPoints[point], trace.yPoints[point])) &&
                     copperTraceContains(other, trace.xPoints[point], trace.yPoints[point])) return;
         require(false, "task43p-copper-junction-unwitnessed:" + trace.sourceId);
+    }
+
+    private static boolean hasVia(LayoutSnapshot layout, int x, int y) {
+        for (int[] via : layout.vias)
+            if (via[0] == x && via[1] == y) return true;
+        return false;
     }
 
     private static boolean copperTraceContains(TraceObservation trace, int x, int y) {

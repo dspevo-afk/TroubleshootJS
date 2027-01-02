@@ -26,7 +26,7 @@ public final class U06SessionSaveContractTest {
     /** Frozen independent wire bytes for a compiled-environment parity consumer. */
     static String crossEnvironmentFixture() {
         return "tsj-session/1\ntsj-session-model/1\nrestart\n" +
-            "47:tsj-alpha/7/EASY/LED_INDICATOR/9007199254740993\n" +
+            "47:tsj-alpha/8/EASY/LED_INDICATOR/9007199254740993\n" +
             "13:fixture-build\n19:fixture-realization\n13:fixture-state\n" +
             "HISTORY\n1\n5:RESET\n0:\n0:\n0:\n" +
             "SOURCES\n1\n4:MAIN\n9:CONNECTED\n16:3fd0000000000000\n" +
@@ -44,7 +44,7 @@ public final class U06SessionSaveContractTest {
         stress.add(new PlayerSessionSave.Stress("R1", .5, 4, false, Double.NaN));
         Vector<PlayerSessionSave.Fuse> fuses = new Vector<PlayerSessionSave.Fuse>();
         fuses.add(new PlayerSessionSave.Fuse("F1", .125, false));
-        return new PlayerSessionSave("tsj-alpha/7/EASY/LED_INDICATOR/9007199254740993",
+        return new PlayerSessionSave("tsj-alpha/8/EASY/LED_INDICATOR/9007199254740993",
             "fixture-build", "fixture-realization", "fixture-state", operations, sources, stress, fuses);
     }
 
@@ -67,7 +67,7 @@ public final class U06SessionSaveContractTest {
             "3fd0000000000000".equals(PlayerSessionSave.number(.25)), "numeric bits have independent expectations");
         for (String seed : new String[] {"0", "-1", "9007199254740993", "-9007199254740993",
                 "-9223372036854775808", "9223372036854775807"}) {
-            PlayerSessionSave exact = new PlayerSessionSave("tsj-alpha/7/EASY/LED_INDICATOR/" + seed,
+            PlayerSessionSave exact = new PlayerSessionSave("tsj-alpha/8/EASY/LED_INDICATOR/" + seed,
                 "build", "realization\nwith:delimiters", "signature\nHISTORY\n0\nEND\n",
                 save.getHistory(), save.getSources(), save.getStress(), save.getFuses());
             PlayerSessionSave restored = PlayerSessionSave.parse(exact.encode());
@@ -103,10 +103,12 @@ public final class U06SessionSaveContractTest {
             GenerationRequest.RB56_PLACEMENT_INTERPRETATION_NEAREST_VACANCY);
         GenerationRequest canvasRequest = currentRequest.withRb56PlacementInterpretationVersion(
             GenerationRequest.RB56_PLACEMENT_INTERPRETATION_CANVAS);
+        GenerationRequest density15Request = currentRequest.withRb56PlacementInterpretationVersion(
+            GenerationRequest.RB56_PLACEMENT_INTERPRETATION_DENSITY15);
         GenerationRequest[] requests = new GenerationRequest[] {
             legacyRequest, compactRequest, realismRequest, denseRequest, largeRequest, singleRequest,
             guardedRequest, narrowRequest, connectedRequest, localRequest, vacancyRequest,
-            roleWidthsRequest, nearestVacancyRequest, canvasRequest, currentRequest
+            roleWidthsRequest, nearestVacancyRequest, canvasRequest, density15Request, currentRequest
         };
         String[] expected = new String[] {
             "tsj-private-session/1/" + GenerationDependencyContext.INTERPRETATION_EPOCH +
@@ -138,7 +140,9 @@ public final class U06SessionSaveContractTest {
             "tsj-private-session/14/" + GenerationDependencyContext.INTERPRETATION_EPOCH +
                 "/rb56-placement-14/RB56_CONTROL/77",
             "tsj-private-session/15/" + GenerationDependencyContext.INTERPRETATION_EPOCH +
-                "/rb56-placement-15/RB56_CONTROL/77"
+                "/rb56-placement-15/RB56_CONTROL/77",
+            "tsj-private-session/16/" + GenerationDependencyContext.INTERPRETATION_EPOCH +
+                "/rb56-placement-16/RB56_CONTROL/77"
         };
         for (int i = 0; i < requests.length; i++) {
             final GenerationRequest request = requests[i];
@@ -159,7 +163,7 @@ public final class U06SessionSaveContractTest {
         }
         check(currentRequest.getRb56PlacementInterpretationVersion() ==
                 GenerationRequest.RB56_PLACEMENT_INTERPRETATION_CURRENT,
-            "new private RB56 requests default to placement 15");
+            "new private RB56 requests default to placement 16");
         check(canvasRequest.getRb56PlacementInterpretationVersion() ==
                 GenerationRequest.RB56_PLACEMENT_INTERPRETATION_CANVAS,
             "saved canvas-owner interpretation remains explicitly selectable as placement 14");
@@ -226,9 +230,9 @@ public final class U06SessionSaveContractTest {
         for (final String broken : new String[] {
                 valid + "x", valid + "END\n", valid.replace("tsj-session/1", "tsj-session/0"),
                 valid.replace("tsj-session-model/1", "tsj-session-model/2"),
-                valid.replace("restart\n", "exact\n"), valid.replace("tsj-alpha/7", "tsj-alpha/5"),
-                valid.replace("tsj-alpha/7", "tsj-alpha/4"),
-                valid.replace("tsj-alpha/7", "tsj-alpha/6"),
+                valid.replace("restart\n", "exact\n"), valid.replace("tsj-alpha/8", "tsj-alpha/5"),
+                valid.replace("tsj-alpha/8", "tsj-alpha/4"),
+                valid.replace("tsj-alpha/8", "tsj-alpha/6"), valid.replace("tsj-alpha/8", "tsj-alpha/7"),
                 valid.replace("47:", "047:"), valid.replace("47:", "-1:"),
                 valid.replace("47:", "2147483648:"), valid.replace("47:", "48:"),
                 valid.replace("HISTORY\n1\n", "HISTORY\n01\n"),
@@ -656,7 +660,7 @@ public final class U06SessionSaveContractTest {
     private static PlayerSessionSave create(Vector<PlayerSessionSave.Operation> history,
             Vector<PlayerSessionSave.Source> sources, Vector<PlayerSessionSave.Stress> stress,
             Vector<PlayerSessionSave.Fuse> fuses) {
-        return new PlayerSessionSave("tsj-alpha/7/EASY/LED_INDICATOR/0", "build", "realization", "state", history, sources, stress, fuses);
+        return new PlayerSessionSave("tsj-alpha/8/EASY/LED_INDICATOR/0", "build", "realization", "state", history, sources, stress, fuses);
     }
     private static String repeated(char character, int count) {
         char[] chars = new char[count]; java.util.Arrays.fill(chars, character); return new String(chars);

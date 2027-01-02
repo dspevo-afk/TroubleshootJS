@@ -67,9 +67,9 @@ public final class MediumBoardNormalAdmissionContractTest {
             }, "failed policy result is rejected");
             reject(new Runnable() {
                 public void run() {
-                    PcbTwoLayerRules.requireDeveloperAdmission(accepted.getLayout(), false);
+                    SupportedEnvelope.current().requireBounds(routedBoard, accepted.getLayout());
                 }
-            }, "P09 developer-only two-layer guard remains unchanged");
+            }, "a medium route cannot pass as a small board");
         } finally {
             for (CircuitElm element : candidate.elements()) element.delete();
         }

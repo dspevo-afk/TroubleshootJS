@@ -29,7 +29,7 @@ public final class E08EveryBoardCopperContractTest {
                 exercise(sim, "RB30_" + seed, new Rb30Generator().generate(seed));
             // The 56-part board is routed over several steps before it exists.
             GenerationRequest.ConstructionSession routed = new PlayerLaunchRequest(Rb56Plan.FAMILY_ID, "0",
-                DifficultyProfile.MEDIUM.name()).generation().resolve(new GenerationRequest.PlanCache())
+                DifficultyProfile.HARD.name()).generation().resolve(new GenerationRequest.PlanCache())
                 .beginConstruction();
             while (!routed.advance()) { }
             exercise(sim, "RB56", routed.result().instance);
@@ -275,7 +275,16 @@ public final class E08EveryBoardCopperContractTest {
     /** As a player does, give charged capacitors and coils time before touching the board. */
     private static void waitForDischarge(BoardSim sim, GeneratedBoardInstance owner) {
         for (int wait = 0; wait < 4000 && !sim.boardModificationController.isDetachmentReady(); wait++) {
-            sim.solverExecutor.advanceSteps(500);
+            try {
+                sim.solverExecutor.advanceSteps(500);
+            } catch (RuntimeException unsolved) {
+                // The game's own loop catches this too and switches a reworked board off.
+                check(large(owner), "a small board always settles while discharging: " + unsolved);
+                trips++;
+                check(sim.tripReworkedBoard(unsolved), "the board switches off while discharging: " + unsolved);
+                solve(sim, owner);
+                sim.reworkTripArmed = true;
+            }
             owner.getPhysicalBoardRuntime().observeSimulationTime(sim.t);
         }
     }

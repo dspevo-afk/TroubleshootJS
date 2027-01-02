@@ -18,7 +18,7 @@ final class PcbPlacementPlanner {
      * this threshold a generic demand rule instead of a family or component
      * exception so new 20-40 part providers use the same planner.
      */
-    private static final int MEDIUM_MIN_PARTS=20;
+    static int MEDIUM_MIN_PARTS=20;
     private static final int MEDIUM_BORDER=80;
     private static final int MEDIUM_STEP=40;
     private static final int MEDIUM_CHAIN_GAP=120;
@@ -395,11 +395,7 @@ final class PcbPlacementPlanner {
                 SeededPcbLayoutGenerator.hasRepeatedControlRegions(constraints))algorithmCandidate=0;
         int offset = constraints.routingLayer == PcbCopperLayer.BOTTOM ?
             (int)((seed ^ (seed >>> 32)) & 0x7fffffffL) % OUTLINE_CANDIDATES : 0;
-        // Give the root-selected small-board shape several ordering attempts
-        // before changing aspect. Otherwise the easiest shape wins every seed.
-        int shapeAttempt=constraints.routingLayer==PcbCopperLayer.BOTTOM &&
-            board.getComponentIds().size()<=5 ? candidate/OUTLINE_CANDIDATES : candidate;
-        int variant=(shapeAttempt + offset) % OUTLINE_CANDIDATES;
+        int variant=(candidate + offset) % OUTLINE_CANDIDATES;
         Random random=new Random(seed ^ (0x632be59bd9b4e019L*(algorithmCandidate+1)));
         TreeMap<String,Region> groups=new TreeMap<String,Region>(); Vector<Item> anchors=new Vector<Item>();
         long demandArea=0,courtyardArea=0; int maxWidth=0,anchorWidth=0;
@@ -428,7 +424,11 @@ final class PcbPlacementPlanner {
         }
         if (demandArea>MAX_AREA/2) throw new Rejected("DEMAND_LIMIT");
         anchorWidth=align(anchorWidth); maxWidth=align(maxWidth);
-        if (board.getComponentIds().size()>=MEDIUM_MIN_PARTS)
+        // Playable boards take the row packer below whatever their part count. Only an
+        // electrical isolation barrier needs the graph planner, which keeps domains apart.
+        // Older structural fixtures keep the selection they declared.
+        if (constraints.usesSharedLayout() ? !constraints.getBarriers().isEmpty() :
+                board.getComponentIds().size()>=MEDIUM_MIN_PARTS)
             return planMedium(board,constraints,seed,candidate,algorithmCandidate,useCompact,groups,anchors,
                 demandArea,courtyardArea,maxWidth,anchorWidth,diagnosticSink);
         boolean leftAnchored=false,rightAnchored=false;
@@ -437,10 +437,7 @@ final class PcbPlacementPlanner {
             leftAnchored |= side==PcbPlacementConstraints.Anchor.LEFT;
             rightAnchored |= side==PcbPlacementConstraints.Anchor.RIGHT;
         }
-        // Tiny circuits need both single-column and single-row candidates.
-        double[] aspects=constraints.routingLayer==PcbCopperLayer.BOTTOM &&
-                board.getComponentIds().size()<=5 ?
-            new double[]{1.0,2.4,3.6,5.0,3.0,4.2} : new double[]{1.4,1.9,1.0,2.4,1.2,1.65};
+        double[] aspects=new double[]{1.4,1.9,1.0,2.4,1.2,1.65};
         int contentWidth=align((int)Math.ceil(Math.sqrt(demandArea*aspects[variant])));
         contentWidth=Math.max(maxWidth+CHANNEL,contentWidth);
         int width=align(contentWidth+(leftAnchored?anchorWidth:0)+(rightAnchored?anchorWidth:0)+80);
@@ -451,6 +448,15 @@ final class PcbPlacementPlanner {
         if (variant%2==1) Collections.reverse(regions);
         // Seed whole functional regions from the first attempt, not only after failed canonical layouts.
         if(constraints.routingLayer==PcbCopperLayer.BOTTOM) NamedRandomStreams.shuffle(regions,random);
+        // Groups wired to a left connector pack first and those wired to a right one last.
+        if(constraints.usesSharedLayout()) {
+            final TreeMap<String,Integer> lean=new TreeMap<String,Integer>();
+            for(Region region:regions) lean.put(region.key,
+                Integer.valueOf(sideLean(region,anchors,topology,seed,candidate)));
+            Collections.sort(regions,new Comparator<Region>() { public int compare(Region a,Region b) {
+                return lean.get(a.key).compareTo(lean.get(b.key));
+            }});
+        }
         int left=40+(leftAnchored?anchorWidth:0), x=left,y=50,rowHeight=0;
         Vector<PcbFootprint> placed=new Vector<PcbFootprint>(); int evaluations=0;
         for (Region region : regions) {
@@ -499,8 +505,33 @@ final class PcbPlacementPlanner {
             leftAnchorY+=align(leftFree*random.nextInt(5)/4);
             rightAnchorY+=align(rightFree*random.nextInt(5)/4);
         }
+        final TreeMap<String,Integer> level=new TreeMap<String,Integer>();
+        if (constraints.usesSharedLayout()) {
+            // Each edge connector sits level with the parts it wires to, in that order down the edge.
+            for (Item item : anchors) level.put(item.demand.componentId,
+                Integer.valueOf(connectedLevel(item.footprint,placed,topology)));
+            Collections.sort(anchors,new Comparator<Item>() { public int compare(Item a,Item b) {
+                int c=level.get(a.demand.componentId).compareTo(level.get(b.demand.componentId));
+                return c!=0 ? c : a.demand.componentId.compareTo(b.demand.componentId);
+            }});
+            leftAnchorY=50; rightAnchorY=50;
+        }
+        int leftLeft=leftStack,rightLeft=rightStack;
         for (Item item : anchors) {
             PcbPlacementConstraints.Anchor side=resolvedAnchor(item.demand,seed,candidate);
+            if (constraints.usesSharedLayout()) {
+                // Slide down toward the wanted level while the connectors below still fit.
+                boolean right=side==PcbPlacementConstraints.Anchor.RIGHT;
+                int current=right ? rightAnchorY : leftAnchorY;
+                int latest=Math.max(current,y+rowHeight-(right ? rightLeft : leftLeft));
+                // A seeded spread of up to half its height keeps boards from repeating.
+                int wanted=level.get(item.demand.componentId).intValue()-item.envelope.height/2+
+                    (random.nextInt(5)-2)*item.envelope.height/4;
+                int chosen=align(Math.max(current,Math.min(latest,wanted)));
+                if (right) rightAnchorY=chosen; else leftAnchorY=chosen;
+                int span=item.envelope.height+CHANNEL+constraints.margin(item.demand.domainId)*2;
+                if (right) rightLeft-=span; else leftLeft-=span;
+            }
             int anchorY=side==PcbPlacementConstraints.Anchor.RIGHT ? rightAnchorY : leftAnchorY;
             int ax=side==PcbPlacementConstraints.Anchor.RIGHT ? width-40-item.envelope.width : 40;
             item.footprint=item.footprint.translated(align(ax-item.envelope.x),align(anchorY-item.envelope.y));
@@ -539,6 +570,39 @@ final class PcbPlacementPlanner {
         }
         for (String id : members.keySet()) navigation.add(new PcbLayoutRegion(id,labels.get(id),members.get(id)));
         return new Plan(outline,placed,navigation,courtyardArea,demandArea,variant,evaluations);
+    }
+
+    /** Wire weight from a group to right-edge connectors, less that to left-edge ones. */
+    private static int sideLean(Region region,Vector<Item> anchors,TopologyPlacementGraph topology,
+            long seed,int candidate) {
+        int lean=0;
+        for (Item anchor : anchors) {
+            int toward=resolvedAnchor(anchor.demand,seed,candidate)==
+                PcbPlacementConstraints.Anchor.RIGHT ? 1 : -1;
+            for (TopologyPlacementGraph.PadLink link : topology.getLinksFor(anchor.demand.componentId))
+                for (Item item : region.items)
+                    for (PcbPadPlacement pad : item.footprint.getPads())
+                        if (pad.getPadId().equals(link.getOtherPadId()))
+                            lean+=toward*(int)Math.round(link.getWeight()*100);
+        }
+        return lean;
+    }
+
+    /** Mean height of the already placed parts this connector wires to, or mid-board. */
+    private static int connectedLevel(PcbFootprint anchor,Vector<PcbFootprint> placed,
+            TopologyPlacementGraph topology) {
+        String id=anchor.getPlacement().getComponentId();
+        double sum=0,weight=0;
+        for (TopologyPlacementGraph.PadLink link : topology.getLinksFor(id))
+            for (PcbFootprint other : placed)
+                for (PcbPadPlacement pad : other.getPads())
+                    if (pad.getPadId().equals(link.getOtherPadId())) {
+                        sum+=link.getWeight()*pad.getY(); weight+=link.getWeight();
+                    }
+        int bottom=50;
+        for (PcbFootprint other : placed)
+            bottom=Math.max(bottom,other.getPlacement().getRoutingCourtyard().y);
+        return weight==0 ? bottom/2 : (int)Math.round(sum/weight);
     }
 
     /**
@@ -605,7 +669,8 @@ final class PcbPlacementPlanner {
         boolean connectedPacking=placementVersion>=9 && candidate==0 &&
             !SeededPcbLayoutGenerator.hasRepeatedControlRegions(constraints);
         if(connectedPacking) { aspect=1.0; useGrouped=false; }
-        int partCount=board.getComponentIds().size();
+        // Part count never changes the room given to a playable board.
+        int partCount=constraints.usesSharedLayout() ? 0 : board.getComponentIds().size();
         double spacingFactor=3.0;
         if(partCount>40)
             spacingFactor+=Math.min(6.0,(partCount-40)*.10);
@@ -712,6 +777,10 @@ final class PcbPlacementPlanner {
     /** A bounded placement-only pass; the existing router still proves copper. */
     /** Extra routing room kept between neighbouring access envelopes by gravity compaction. */
     static final int GRAVITY_GAP = 20;
+    /** Access envelopes already keep probes, labels and a trace apart, and copper has two faces. */
+    static int SHARED_GAP = 0;
+    static final int SPREAD_STEPS = 5;
+    static int SHARED_BORDER = 40;
 
     /**
      * Gravity compaction: every part slides toward the outline origin, one axis
@@ -724,8 +793,7 @@ final class PcbPlacementPlanner {
      */
     static Plan compactGravity(TroubleshootBoard board, PcbPlacementConstraints constraints,
             Plan input, int gap) {
-        if (constraints.compactionVersion != PcbPlacementConstraints.GRAVITY_COMPACTION_VERSION)
-            return input;
+        if (constraints.compactionVersion == 0) return input;
         if (gap < 0) throw new IllegalArgumentException("Negative gravity gap");
         GenerationWorkScope.check();
         if (input.evaluations >= MEDIUM_MAX_EVALUATIONS) return input;
@@ -755,9 +823,14 @@ final class PcbPlacementPlanner {
                     Rectangle e = envelope(source, demand.accessMargin);
                     int start = xAxis ? e.x : e.y;
                     long limit = (long)start - ((xAxis ? outline.x : outline.y) + 10);
-                    // EDGE parts keep their declared edge position; RIGHT strips trail on X.
-                    if (demand.anchor == PcbPlacementConstraints.Anchor.EDGE) continue;
-                    boolean trailingAnchor = xAxis && demand.anchor == PcbPlacementConstraints.Anchor.RIGHT;
+                    // Connectors on the left edge stay there; ones on the right edge trail every
+                    // other part on X, so closing the gap never pulls them off their edge.
+                    // Saved placement interpretations keep their edge connectors where they are.
+                    boolean edge = demand.anchor == PcbPlacementConstraints.Anchor.EDGE;
+                    boolean onRight = demand.anchor == PcbPlacementConstraints.Anchor.RIGHT ||
+                        edge && 2L * e.x + e.width > 2L * outline.x + outline.width;
+                    if (edge && (!constraints.usesSharedLayout() || xAxis && !onRight)) continue;
+                    boolean trailingAnchor = xAxis && onRight;
                     for (int j = 0; j < placed.size(); j++) if (j != index) {
                         PcbFootprint peer = placed.get(j);
                         Rectangle o = envelope(peer, constraints.get(peer.getPlacement().getComponentId()).accessMargin);
@@ -765,6 +838,18 @@ final class PcbPlacementPlanner {
                         boolean across = xAxis ?
                             o.y < e.y + e.height + gap && e.y < o.y + o.height + gap :
                             o.x < e.x + e.width + gap && e.x < o.x + o.width + gap;
+                        // Connectors stay outermost: no other part slides past one on the left edge.
+                        PcbPlacementConstraints.Anchor peerAnchor = constraints.get(
+                            peer.getPlacement().getComponentId()).anchor;
+                        if (xAxis && constraints.usesSharedLayout() &&
+                                demand.anchor == PcbPlacementConstraints.Anchor.NONE &&
+                                (peerAnchor == PcbPlacementConstraints.Anchor.LEFT ||
+                                 peerAnchor == PcbPlacementConstraints.Anchor.EDGE &&
+                                    2L * o.x + o.width <= 2L * outline.x + outline.width) && o.x <= start)
+                            limit = Math.min(limit, (long)start - o.x);
+                        // A trailing connector may not slide back past anything that sticks out further.
+                        if (trailingAnchor && constraints.usesSharedLayout() && oEnd > start)
+                            limit = Math.min(limit, Math.max(0, (long)start + e.width - oEnd));
                         // A trailing connector strip keeps every other envelope before it.
                         if ((across || trailingAnchor) && oEnd <= start)
                             limit = Math.min(limit, (long)start - oEnd - gap);
@@ -818,6 +903,59 @@ final class PcbPlacementPlanner {
             if (courtyard.contains(ex, ey)) return true;
         }
         return false;
+    }
+
+    /**
+     * Gives each seed its own breathing room after the squeeze: a part may move a few steps
+     * right or down if that stays legal and never passes a connector on the right edge.
+     */
+    static Plan spread(PcbPlacementConstraints constraints, Plan input, Random random) {
+        Vector<PcbFootprint> placed = new Vector<PcbFootprint>(input.footprints);
+        // The squeeze leaves no slack, so the spread borrows some; the later crop returns what is unused.
+        int room = (SPREAD_STEPS - 1) * GRID;
+        Rectangle outline = new Rectangle(input.outline.x, input.outline.y,
+            input.outline.width + room, input.outline.height + room);
+        int edge = outline.x + outline.width;
+        for (PcbFootprint part : placed) {
+            Rectangle e = envelope(part, constraints.get(part.getPlacement().getComponentId()).accessMargin);
+            if (constraints.get(part.getPlacement().getComponentId()).anchor !=
+                    PcbPlacementConstraints.Anchor.NONE &&
+                    2L * e.x + e.width > 2L * input.outline.x + input.outline.width)
+                edge = Math.min(edge, e.x + e.width);
+        }
+        for (int i = 0; i < placed.size(); i++) {
+            PcbFootprint part = placed.get(i);
+            int dx = random.nextInt(SPREAD_STEPS) * GRID, dy = random.nextInt(SPREAD_STEPS) * GRID;
+            PcbPlacementConstraints.Part demand = constraints.get(part.getPlacement().getComponentId());
+            // A connector only slides along its edge.
+            if (demand.anchor != PcbPlacementConstraints.Anchor.NONE) dx = 0;
+            PcbComponentPlacement pose = part.getPlacement();
+            PcbFootprint trial = part.translated(pose.getX() + dx, pose.getY() + dy);
+            Rectangle moved = envelope(trial, demand.accessMargin);
+            if (moved.x + moved.width <= edge &&
+                    legalGravityMove(constraints, outline, placed, i, trial))
+                placed.set(i, trial);
+        }
+        return new Plan(outline, placed, input.regions, input.courtyardArea,
+            input.demandArea, input.candidate, input.evaluations);
+    }
+
+    /** Crops the routing area to the parts plus a border for copper that runs around them. */
+    static Plan cropped(PcbPlacementConstraints constraints, Plan input) {
+        Rectangle used = null;
+        for (PcbFootprint part : input.footprints) {
+            Rectangle e = envelope(part, constraints.get(part.getPlacement().getComponentId()).accessMargin);
+            used = used == null ? e : union(used, e);
+        }
+        Rectangle o = input.outline;
+        // Whole grid steps keep every pad on the routing grid.
+        int left = Math.max(0, (used.x - SHARED_BORDER - o.x) / GRID * GRID);
+        int top = Math.max(0, (used.y - SHARED_BORDER - o.y) / GRID * GRID);
+        int right = Math.max(0, (o.x + o.width - used.x - used.width - SHARED_BORDER) / GRID * GRID);
+        int bottom = Math.max(0, (o.y + o.height - used.y - used.height - SHARED_BORDER) / GRID * GRID);
+        return new Plan(new Rectangle(o.x + left, o.y + top, o.width - left - right,
+            o.height - top - bottom), input.footprints, input.regions, input.courtyardArea,
+            input.demandArea, input.candidate, input.evaluations);
     }
 
     static Plan compactConnectedVacancies(TroubleshootBoard board,

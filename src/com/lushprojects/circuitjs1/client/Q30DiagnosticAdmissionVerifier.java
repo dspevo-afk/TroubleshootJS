@@ -17,7 +17,7 @@ import java.util.Vector;
  */
 final class Q30DiagnosticAdmissionVerifier {
     private static final String REQUEST_CANONICAL =
-        "tsj-q30-normal-d01-qualification-request@1;family=RB30;profile=MEDIUM";
+        "tsj-q30-normal-d01-qualification-request@1;family=RB30;profile=HARD";
     private static final int EXPECTED_HYPOTHESIS_COUNT = 5;
     private static final String SOURCE_CONTEXT_INPUT = "MAIN12";
     private static Runner active;

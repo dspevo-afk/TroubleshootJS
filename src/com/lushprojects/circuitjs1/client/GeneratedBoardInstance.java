@@ -163,9 +163,7 @@ class GeneratedBoardInstance {
                  !suppliedDiagnosticSolvabilityContract.isDeveloperFixture()))
             throw new IllegalArgumentException(
                 "Supplied diagnostic contract must be an explicit developer fixture");
-        if (physicalAdmission == null) {
-            PcbTwoLayerRules.requireDeveloperAdmission(pcbLayout,developerOnlyFaultRoute);
-        } else {
+        if (physicalAdmission != null) {
             if (developerOnlyFaultRoute)
                 throw new IllegalArgumentException("Normal physical admission cannot be developer-only");
             physicalAdmission.requireConstruction(board, pcbLayout);

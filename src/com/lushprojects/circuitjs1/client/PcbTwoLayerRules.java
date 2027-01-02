@@ -79,20 +79,6 @@ final class PcbTwoLayerRules {
         }
         return true;
     }
-    /** P07 is evidence, not normal customer-challenge admission; policy adoption belongs to P09. */
-    static void requireDeveloperAdmission(PcbBoardLayout layout,boolean developerOnly) {
-        if(layout==null || developerOnly) return;
-        boolean top=false,bottom=false;
-        for(PcbTraceGeometry trace:layout.getTraces()) {
-            top|=trace.getLayer()==PcbCopperLayer.TOP;
-            bottom|=trace.getLayer()==PcbCopperLayer.BOTTOM;
-        }
-        boolean via=false;
-        for(PcbBoardHole hole:layout.getHoles()) via|=hole.kind==PcbBoardHole.Kind.VIA;
-        if(top && bottom || via)
-            throw new IllegalArgumentException("Two-layer routing requires developer-only construction outside the P09 production envelope");
-    }
-
     /**
      * Physical rules for the separately versioned normal-medium admission.
      * This does not modify P09's single-face envelope or developer routing.
@@ -154,8 +140,8 @@ final class PcbTwoLayerRules {
             top |= trace.getLayer() == PcbCopperLayer.TOP;
             bottom |= trace.getLayer() == PcbCopperLayer.BOTTOM;
         }
-        if (!top || !bottom)
-            throw new IllegalArgumentException("Normal medium admission requires routed copper on both faces");
+        if (!top && !bottom)
+            throw new IllegalArgumentException("Normal medium admission requires routed copper");
 
         int vias = 0;
         for (PcbBoardHole hole : layout.getHoles()) {
@@ -163,7 +149,7 @@ final class PcbTwoLayerRules {
                 throw new IllegalArgumentException("Normal medium admission does not allow extra drills");
             vias++;
         }
-        if (vias < 1 || vias > maximumVias)
+        if (vias > maximumVias)
             throw new IllegalArgumentException("Normal medium via count is outside the qualified P07 bound");
 
         for (PcbPadPlacement pad : layout.getPads()) {

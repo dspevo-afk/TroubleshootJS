@@ -33,12 +33,17 @@ instrument, or a guide to working on real mains equipment.
 
 ## What is playable
 
+Pick a difficulty and press **Play** for a random circuit on a newly laid-out
+board. Difficulty is how many parts the board has.
+
 | Difficulty | Boards |
 | --- | --- |
-| EASY (27) | Indicator, protected indicator, dual indicator, twin lamp panel, timing, 555 timer, level warning, guard interlock, digit display, lamp driver, supply warning, battery check, signal selector, motor driver, relay reversing, alarm latch, shift light, JK control, AC lamp switch, fan controller, BJT output driver, MOSFET output driver, relay output, intermittent faults, sensor control, procedural control, indicator B |
-| MEDIUM (8) | Delayed lamp, push-button light, button counter, signal preamp, shared rail, two-channel controller, multi-rail control (about 30 parts), isolated AC control (about 56 parts) |
+| EASY, 3-7 parts (11) | Indicator, indicator B, protected indicator, dual indicator, timing, supply warning, battery check, digit display, motor driver, BJT output driver, MOSFET output driver |
+| MEDIUM, 8-16 parts (22) | Twin lamp panel, 555 timer, level warning, guard interlock, lamp driver, signal selector, relay reversing, alarm latch, shift light, JK control, AC lamp switch, fan controller, relay output, intermittent faults, sensor control, procedural control, delayed lamp, push-button light, button counter, signal preamp, shared rail, two-channel controller |
+| HARD, 17 parts and up (2) | Multi-rail control (about 30 parts), isolated AC control (about 56 parts) |
 
-HARD and PSYCHOTIC are listed but not available.
+PSYCHOTIC is listed but not available. You can also choose a specific circuit or
+enter an exact seed.
 
 **Your own circuit:** the main menu's **Import a circuit** takes CircuitJS
 "Export As Text" made of one or two DC sources, resistors, default LEDs, silicon

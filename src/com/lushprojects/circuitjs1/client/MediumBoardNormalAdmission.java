@@ -16,7 +16,7 @@ final class MediumBoardNormalAdmission implements GeneratedPhysicalAdmission {
     private static final int MAX_PARTS = 40;
     private static final int MAX_VIAS = PcbLayerRoutingPrototype.Policy.FULLER_TWO_LAYER.vias;
     private static final int MAX_ROUTING_EXPANSIONS =
-        MediumBoardPhysicalPolicy.ROUTING_CANDIDATES * 2 *
+        MediumBoardPhysicalPolicy.ROUTING_LIMIT * 2 *
             PcbRoutingWork.Limits.MAX_EXPANSIONS;
 
     static final String RB56_IDENTITY = "RB56_BOARD_NORMAL@1";
@@ -59,7 +59,7 @@ final class MediumBoardNormalAdmission implements GeneratedPhysicalAdmission {
         field(value, "board-declaration", boardDeclaration);
         field(value, "layout-geometry", layoutGeometry);
         field(value, "bounds", "parts=" + contract.minimumParts + ".." + contract.maximumParts +
-            ";vias=1.." + MAX_VIAS + ";factory-links=0;both-faces=EXPOSED" +
+            ";vias=0.." + MAX_VIAS + ";factory-links=0;both-faces=EXPOSED" +
             ";pad-floor=" + SupportedEnvelope.MIN_PAD +
             ";probe-floor=" + SupportedEnvelope.MIN_PROBE +
             ";route-expansions=" + MAX_ROUTING_EXPANSIONS +
@@ -122,13 +122,13 @@ final class MediumBoardNormalAdmission implements GeneratedPhysicalAdmission {
                 statistics.placementRejections < 0 ||
                 statistics.placementRejections > MediumBoardPhysicalPolicy.PLACEMENT_CANDIDATES ||
                 statistics.routeAttempts < 1 ||
-                statistics.routeAttempts > MediumBoardPhysicalPolicy.ROUTING_CANDIDATES * 2 ||
+                statistics.routeAttempts > MediumBoardPhysicalPolicy.ROUTING_LIMIT * 2 ||
                 statistics.oneFaceAttempts < 0 ||
-                statistics.oneFaceAttempts > MediumBoardPhysicalPolicy.ROUTING_CANDIDATES ||
+                statistics.oneFaceAttempts > MediumBoardPhysicalPolicy.ROUTING_LIMIT ||
                 statistics.oneFaceSuccesses < 0 ||
                 statistics.oneFaceSuccesses > statistics.oneFaceAttempts ||
                 statistics.twoLayerAttempts < 1 ||
-                statistics.twoLayerAttempts > MediumBoardPhysicalPolicy.ROUTING_CANDIDATES ||
+                statistics.twoLayerAttempts > MediumBoardPhysicalPolicy.ROUTING_LIMIT ||
                 statistics.twoLayerSuccesses < 1 ||
                 statistics.twoLayerSuccesses > statistics.twoLayerAttempts ||
                 statistics.selectedPlacementAttempt < 0 ||

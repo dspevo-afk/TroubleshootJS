@@ -23,8 +23,8 @@ final class QuickPlayGateDeveloperVerifier {
             throw new IllegalStateException("Gate is busy or the cancellation fixture is invalid");
         if(controlledNegative && (!Long.toString(CONTROLLED_P09_ROOT).equals(seed) || cancelAfter>=0))
             throw new IllegalArgumentException("Controlled P09 negative is predeclared only for its exact root without cancellation");
-        final PlayerLaunchRequest launch=search?PlayerLaunchRequest.random(Rb15Plan.FAMILY_ID,seed,"EASY"):
-            new PlayerLaunchRequest(Rb15Plan.FAMILY_ID,seed,"EASY");
+        final PlayerLaunchRequest launch=search?PlayerLaunchRequest.random(Rb15Plan.FAMILY_ID,seed,"MEDIUM"):
+            new PlayerLaunchRequest(Rb15Plan.FAMILY_ID,seed,"MEDIUM");
         final Task41SimulationSnapshot snapshot=Task41SimulationSnapshot.capture(sim);
         final GeneratedBoardInstance original=sim.getGeneratedBoardInstance();
         final Object originalGraph=sim.elmList;

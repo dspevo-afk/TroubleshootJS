@@ -178,7 +178,7 @@ public final class PartStressContractTest {
     }
 
     private static void saveFormat() {
-        String replay = "tsj-alpha/7/EASY/LED_INDICATOR/0";
+        String replay = "tsj-alpha/8/EASY/LED_INDICATOR/0";
         Vector<PlayerSessionSave.Wear> wear = new Vector<PlayerSessionSave.Wear>();
         PlayerSessionSave unworn = save(replay, wear);
         check(unworn.encode().indexOf("WEAR") < 0, "an unworn board writes no wear section");

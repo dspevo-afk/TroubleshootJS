@@ -94,8 +94,8 @@ final class U06SessionDeveloperVerifier {
                 verifier.check(Rb56Plan.FAMILY_ID.equals(family) &&
                     PlayerFamilyCatalog.isRegistered(family) &&
                     PlayerFamilyCatalog.stagedCapability(family).supportsPrivateQualification() &&
-                    !DifficultyProfile.HARD.isAvailable(),
-                    "private RB56 restore requires its private-capable provider and keeps HARD unavailable");
+                    !DifficultyProfile.PSYCHOTIC.isAvailable(),
+                    "private RB56 restore requires its private-capable provider and keeps PSYCHOTIC unavailable");
                 long exactSeed = Long.parseLong(seed);
                 verifier.check(Long.toString(exactSeed).equals(seed), "private restore requires canonical exact seed");
                 verifier.qualificationRequest = GenerationRequest.forFamilyQualification(family, exactSeed);
@@ -1002,7 +1002,7 @@ final class U06SessionDeveloperVerifier {
         check(rollbackSaved.stateSignature.equals(PlayerSessionState.semanticSignature(sim)),
             "both failed restores preserve full protected semantic signature");
         check(PlayerFamilyCatalog.isNormalPlayerEnabled(Rb56Plan.FAMILY_ID) == normalRb56EnabledAtStart &&
-            qualificationRequest.isPrivateDiagnosticQualification() && !DifficultyProfile.HARD.isAvailable(),
+            qualificationRequest.isPrivateDiagnosticQualification() && !DifficultyProfile.PSYCHOTIC.isAvailable(),
             "private round trip preserves catalog enablement and grants no public identity");
         finished = true;
     }
@@ -1180,7 +1180,7 @@ final class U06SessionDeveloperVerifier {
             "compiled SHA256 two-block standard vector");
         // These bytes are deliberately also frozen in the independent native contract test.
         String wire = "tsj-session/1\ntsj-session-model/1\nrestart\n" +
-            "47:tsj-alpha/7/EASY/LED_INDICATOR/9007199254740993\n" +
+            "47:tsj-alpha/8/EASY/LED_INDICATOR/9007199254740993\n" +
             "13:fixture-build\n19:fixture-realization\n13:fixture-state\n" +
             "HISTORY\n1\n5:RESET\n0:\n0:\n0:\n" +
             "SOURCES\n1\n4:MAIN\n9:CONNECTED\n16:3fd0000000000000\n" +

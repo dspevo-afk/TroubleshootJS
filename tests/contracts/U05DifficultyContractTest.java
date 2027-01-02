@@ -22,8 +22,8 @@ public final class U05DifficultyContractTest {
         check(binary.readings == 2 && binary.bestSingleRemaining == 2, "two independent binary readings distinguish four repairs");
         DiagnosticReduction direct = new DiagnosticReduction(observations(new int[][] {{0,1,2,3}}), new int[] {0,1,2,3});
         check(direct.readings == 1 && direct.bestSingleRemaining == 1, "one-probe solution is measured honestly");
-        check(DifficultyAssessment.classify(16, 4, 4, direct.readings, 13, 4, 6, 6, 4, true) == DifficultyProfile.EASY,
-            "one-probe diagnostic solution cannot earn MEDIUM from other large counters");
+        check(DifficultyAssessment.classify(16, 4, 4, direct.readings, 13, 4) == DifficultyProfile.MEDIUM,
+            "a one-probe solution does not move a board out of its part-count level");
         DiagnosticReduction sameRepair = new DiagnosticReduction(observations(new int[][] {{0,0,0,0}}), new int[] {0,0,0,0});
         check(sameRepair.readings == 0, "equivalent repairs need no forced human route");
         boolean rejected = false;
@@ -34,26 +34,23 @@ public final class U05DifficultyContractTest {
         try { new DiagnosticReduction(new boolean[][][] {{{true,false},{true,true}}}, new int[] {0,1}); }
         catch (IllegalArgumentException expected) { rejected = true; }
         check(rejected, "asymmetric comparison rejects");
-        for (int parts : new int[] {3, 5, 16, 20}) {
-            check(DifficultyAssessment.classify(parts, 1, 1, 0, 4, 2, 2, 1, 0, false) == DifficultyProfile.EASY,
-                "adding inert part count cannot raise difficulty");
-            check(DifficultyAssessment.classify(parts, 2, 3, 2, 8, 2, 4, 2, 0, true) == DifficultyProfile.MEDIUM,
-                "parallel-path interaction independent of package count");
+        int[][] levels = {{1,0}, {3,0}, {7,0}, {8,1}, {16,1}, {17,2}, {40,2}, {60,2}};
+        DifficultyProfile[] bands = {DifficultyProfile.EASY, DifficultyProfile.MEDIUM, DifficultyProfile.HARD};
+        for (int[] level : levels) {
+            check(DifficultyAssessment.classify(level[0], 1, 1, 0, 4, 2) == bands[level[1]],
+                "the part count alone selects the level");
+            check(DifficultyAssessment.classify(level[0], 4, 5, 3, 100, 3) == bands[level[1]],
+                "diagnostic counts never move a board to another level");
         }
-        rejected = false;
-        try { DifficultyAssessment.classify(21, 2, 3, 2, 8, 2, 4, 2, 0, true); }
-        catch (IllegalArgumentException expected) { rejected = true; }
-        check(rejected, "synthetic difficulty classification remains inside its 20-part calibration envelope");
-        check(!DifficultyProfile.HARD.isAvailable() && !DifficultyProfile.PSYCHOTIC.isAvailable(), "advanced bands remain unavailable");
-        check(DifficultyAssessment.classify(16, 2, 3, 2, 100, 3, 100, 100, 0, false) == DifficultyProfile.EASY,
-            "large proof-route and target-list counts cannot fabricate interaction");
-        check(DifficultyAssessment.classify(16, 2, 3, 2, 1, 3, 4, 1, 0, true) == DifficultyProfile.MEDIUM,
-            "proof-route category depth does not set the label");
-        check(DifficultyAssessment.classify(5, 2, 2, 1, 2, 2, 2, 4, 0, true) == DifficultyProfile.EASY,
-            "a certified two-observation route does not reclassify the catalogued easy parallel board");
+        for (int badParts : new int[] {0, -1, 61}) {
+            rejected = false;
+            try { DifficultyAssessment.classify(badParts, 1, 1, 0, 4, 2); }
+            catch (IllegalArgumentException expected) { rejected = true; }
+            check(rejected, "a part count outside every level rejects");
+        }
         for (int badModes : new int[] {0, -1}) {
             rejected = false;
-            try { DifficultyAssessment.classify(16, 2, 3, 1, 8, badModes, 4, 2, 0, false); }
+            try { DifficultyAssessment.classify(16, 2, 3, 1, 8, badModes); }
             catch (IllegalArgumentException expected) { rejected = true; }
             check(rejected, "missing instrument cannot earn profile");
         }
@@ -63,22 +60,22 @@ public final class U05DifficultyContractTest {
             "profile changes admission only, electrical generation inputs remain exact");
         check(!easy.generation().canonical().equals(medium.generation().canonical()), "requested profile participates in proof dependencies");
         PlayerLaunchRequest q30 = PlayerLaunchRequest.random(Rb30Plan.FAMILY_ID,
-            "9007199254740993", "MEDIUM");
+            "9007199254740993", "HARD");
         GenerationRequest q30Search = q30.generation();
         check(q30.seed == 9007199254740993L && q30.candidateSearch &&
-            q30.profile == DifficultyProfile.MEDIUM && q30Search.candidateCount() == 4 &&
+            q30.profile == DifficultyProfile.HARD && q30Search.candidateCount() == 4 &&
             q30Search.getExecutionPolicy() == GenerationExecutionPolicy.NORMAL_MEDIUM &&
             MediumBoardNormalAdmission.IDENTITY.equals(
                 q30Search.getRequiredPhysicalAdmissionIdentity()) &&
-            q30Search.canonical().contains("difficulty=MEDIUM@" + DifficultyProfile.VERSION) &&
+            q30Search.canonical().contains("difficulty=HARD@" + DifficultyProfile.VERSION) &&
             q30Search.canonical().contains("assessment=" + DifficultyAssessment.VERSION),
-            "Q30 MEDIUM label requires its current proof epoch and versioned normal physical admission");
+            "Q30 HARD label requires its current proof epoch and versioned normal physical admission");
         for (int ordinal = 0; ordinal < q30Search.candidateCount(); ordinal++) {
             GenerationRequest candidate = q30Search.candidate(ordinal);
             check(candidate.getDescriptor().getRootSeed() ==
                     QuickPlayAdmission.candidateSeed(q30.seed, ordinal) &&
                 candidate.getExecutionPolicy() == GenerationExecutionPolicy.NORMAL_MEDIUM &&
-                candidate.getDifficulty() == DifficultyProfile.MEDIUM,
+                candidate.getDifficulty() == DifficultyProfile.HARD,
                 "Q30 difficulty assessment input follows each exact bounded candidate");
         }
         calibrationFeatureContracts();
@@ -162,17 +159,17 @@ public final class U05DifficultyContractTest {
             check(features.components == 60,
                 "normal assessment boundary uses an actual maximum-size RB56 physical owner");
             DifficultyAssessment oneProbe = DifficultyAssessment.assess(owner, receipt);
-            check(oneProbe.profile == DifficultyProfile.EASY && oneProbe.readings == 1,
-                "even a 60-package current owner cannot earn MEDIUM from a one-probe answer");
+            check(oneProbe.profile == DifficultyProfile.HARD && oneProbe.readings == 1,
+                "a 60-package current owner is HARD even with a one-probe answer");
             GeneratedDiagnosticProofReceipt twoReadingReceipt = proofReceipt(owner, controller,
                 program, mathematicalEvidence(owner, program, true, true), trusted, false);
             DifficultyAssessment twoReadings = DifficultyAssessment.assess(owner, twoReadingReceipt);
-            check(twoReadings.profile == DifficultyProfile.MEDIUM && twoReadings.readings == 2 &&
+            check(twoReadings.profile == DifficultyProfile.HARD && twoReadings.readings == 2 &&
                     twoReadings.repairClasses == 5 && twoReadings.components == 60,
-                "current admitted 60-package owner can qualify MEDIUM from two-reading evidence");
-            twoReadings.require(DifficultyProfile.MEDIUM);
+                "current admitted 60-package owner stays HARD with two-reading evidence");
+            twoReadings.require(DifficultyProfile.HARD);
             rejectUnavailable(twoReadings, DifficultyProfile.EASY);
-            rejectUnavailable(twoReadings, DifficultyProfile.HARD);
+            rejectUnavailable(twoReadings, DifficultyProfile.MEDIUM);
             rejectUnavailable(twoReadings, DifficultyProfile.PSYCHOTIC);
             reject("foreign normal assessment owner", assessmentAttempt(foreignOwner, twoReadingReceipt));
             reject("developer-only normal assessment owner", assessmentAttempt(developerOwner, twoReadingReceipt));

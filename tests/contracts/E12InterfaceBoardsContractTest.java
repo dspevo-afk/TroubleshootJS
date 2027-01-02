@@ -17,8 +17,9 @@ public final class E12InterfaceBoardsContractTest {
                     healthy(FAMILIES[board], seed);
                     faults(FAMILIES[board], seed, FAULTS[board]);
                 }
-                check(PlayerFamilyCatalog.candidateProfile(FAMILIES[board]) == DifficultyProfile.EASY,
-                    FAMILIES[board] + " is offered as EASY");
+                check(PlayerFamilyCatalog.candidateProfile(FAMILIES[board]) == (board < 2 ?
+                    DifficultyProfile.EASY : DifficultyProfile.MEDIUM),
+                    FAMILIES[board] + " is offered at its part-count level");
                 routingOverJobSteps(FAMILIES[board]);
             }
             supervisorThresholds();

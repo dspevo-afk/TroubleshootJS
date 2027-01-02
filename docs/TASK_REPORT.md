@@ -1,23 +1,30 @@
 # Task report — current checkpoint
 
-**Date:** 2027-01-01 · **Branch:** `master` · **Task:** V04, board variety.
+**Date:** 2027-01-01 · **Branch:** `master` · **Task:** P10, one layout for every board.
 The previous checkpoint is in
-[archive/2026-12-31-visual-pass-checkpoint.md](archive/2026-12-31-visual-pass-checkpoint.md).
+[archive/2027-01-01-v04-checkpoint.md](archive/2027-01-01-v04-checkpoint.md).
 
 ## Outcome
 
-Boards come in six colours and five outlines, with mounting holes and printed markings. Paint
-only; see the [V04 record](task-evidence/V04/README.md). Full gate: PASS, 253 Java suites.
+One set of layout rules for all boards, copper on both faces, and a difficulty-then-Play
+start screen. Boards are 20-34% smaller. See the [P10 record](task-evidence/P10/README.md).
 
-## Not verified
+## Gates
 
-Purple and brown boards were not looked at in the browser. `verify-browser.ps1` was not run.
+Full gate: PASS, 254 Java suites.
+
+## Open
+
+- The 56-part board takes 54-67 s to prepare in the browser, against a 90 s limit.
+- Older saves and replay codes are refused.
+- The out-of-date browser acceptance script and 56-part qualification reader remain.
 
 ## Resources
 
+- A preview server is running on port 8899; stop it with `.\scripts\stop-preview.ps1`.
 - Untouched: 8 stashes, `C:\tmp\tsj-audit-20261027` and 4 unmerged local branches.
 - Gmail not connected, so no completion email.
 
 ## Next action
 
-The owner reviews the boards. 3D is later and unscheduled.
+The owner plays a few boards at each difficulty.

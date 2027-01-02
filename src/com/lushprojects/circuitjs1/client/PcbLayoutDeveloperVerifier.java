@@ -142,8 +142,11 @@ class PcbLayoutDeveloperVerifier {
             "PCB content is too sparse for its derived outline: " +
                 layout.getCompactnessMetric());
         int minimumEdgeMargin = 26;
-        for (PcbPlacementConstraints.Part part : board.getPlacementConstraints().getParts())
-            minimumEdgeMargin = Math.max(minimumEdgeMargin, part.accessMargin + 30);
+        // The shared layout ends every board with the same final edge trim; other
+        // declarations keep the wider service margin they were routed with.
+        if (!board.getPlacementConstraints().usesSharedLayout())
+            for (PcbPlacementConstraints.Part part : board.getPlacementConstraints().getParts())
+                minimumEdgeMargin = Math.max(minimumEdgeMargin, part.accessMargin + 30);
         // The routed planner may add room for an actual lead/escape envelope.
         // Compactness and the normal physical envelope independently cap size.
         require(layout.getLargestEdgeMargin() >= minimumEdgeMargin,
@@ -179,7 +182,11 @@ class PcbLayoutDeveloperVerifier {
                         contact=true;
                 }
             }
-            require(contact,"branch lacks real same-layer/same-net trunk contact"); return;
+            // Copper may change face here: a via of this net joins the branch to its trunk.
+            for (PcbBoardHole via : layout.getHoles())
+                if (via.kind == PcbBoardHole.Kind.VIA && trace.getNetId().equals(via.netId) &&
+                        via.x == bx[endpoint] && via.y == by[endpoint]) contact=true;
+            require(contact,"branch lacks real same-net trunk or via contact"); return;
         }
         PcbPadPlacement pad = layout.getPad(padId);
         // A plated through-hole land may be routed from the opposite face;
@@ -405,7 +412,11 @@ class PcbLayoutDeveloperVerifier {
             String netId, String[] padIds) {
         int traceCount=0;
         for (PcbTraceGeometry trace : layout.getTraces()) if (netId.equals(trace.getNetId())) traceCount++;
-        require(traceCount == padIds.length-1,"multi-pad net does not form its minimal tree");
+        // Each via splits one branch into a trace per face.
+        int viaCount=0;
+        for (PcbBoardHole via : layout.getHoles()) if (netId.equals(via.netId)) viaCount++;
+        require(traceCount >= padIds.length-1 && traceCount <= padIds.length-1+viaCount,
+            "multi-pad net does not form its minimal tree");
         for (String id : padIds)
             require(board.getPad(id) != null && netId.equals(board.getPad(id).getNetId()),
                 "multi-pad net is missing its stable pad: " + id);

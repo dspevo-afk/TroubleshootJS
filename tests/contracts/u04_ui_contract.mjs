@@ -123,7 +123,7 @@ check(f.d.querySelector('#native-toolbar').classList.contains('tsj-workbench-too
 check([...f.d.querySelectorAll('.tsj-workbench-shell svg')].length === 6 && [...f.d.querySelectorAll('.tsj-workbench-shell svg')].every(icon => icon.getAttribute('aria-hidden') === 'true' && icon.getAttribute('focusable') === 'false' && !icon.querySelector('text, title, a, use, image')), 'product identity and all five navigation glyphs are decorative and add no focus stops or external resources');
 check([...f.d.querySelectorAll('.tsj-ui-strip button')].map(button => button.textContent).join('|') === 'Main menu|Shop|Resources|Settings|Run customer retest', 'decorative navigation retains all existing visible action names and order');
 check([...f.d.querySelectorAll('.tsj-ui-strip button')].every(button => button.getAttribute('aria-label') === button.textContent && button.title === button.textContent && button.querySelector('.tsj-button-label')), 'all navigation actions retain full accessible names and tooltips when compact CSS hides their visual labels');
-check([...f.d.querySelectorAll('option')].filter(n => n.disabled).map(n => n.value).join(',') === 'HARD,PSYCHOTIC', 'advanced profiles unavailable');
+check([...f.d.querySelectorAll('option')].filter(n => n.disabled).map(n => n.value).join(',') === 'PSYCHOTIC', 'only the unbuilt level is unavailable');
 // Session controls now precede the board setup form. Start from its first
 // visible keyboard control so this still tests the actual reverse-wrap edge.
 const menuFirst = byText(f.d, 'Load session'), disclosure = f.d.querySelector('.tsj-product-identity');
@@ -151,10 +151,12 @@ check(reportDisclosure.querySelector('[role=status]').textContent === 'Report se
 check(f.calls.length === initialCalls && f.w.localStorage.length === initialStorage, 'Select report triggers no session action or storage write');
 reportDisclosure.open = false;
 disclosure.open = false;
+click(f, 'Play');
+check(f.calls.at(-1).name === 'random' && f.calls.at(-1).args[0] === '' && f.calls.at(-1).args[2] === 'EASY', 'Play sends the difficulty alone; Java deals the circuit');
 const profile = f.d.querySelector('select'); profile.value = 'MEDIUM'; profile.dispatchEvent(new f.w.Event('change'));
 check(f.d.querySelectorAll('select')[1].value === 'control', 'family options follow public profile catalog');
-click(f, 'New board');
-check(f.calls.at(-1).name === 'random' && f.calls.at(-1).args[0] === 'control' && f.calls.at(-1).args[2] === 'MEDIUM', 'normal New board uses Java random admission, never exact launch');
+click(f, 'New board of this family');
+check(f.calls.at(-1).name === 'random' && f.calls.at(-1).args[0] === 'control' && f.calls.at(-1).args[2] === 'MEDIUM', 'choosing a family still uses Java random admission, never exact launch');
 const entropyText = f.calls.at(-1).args[1];
 check(typeof entropyText === 'string' && /^-?(0|[1-9]\d*)$/.test(entropyText) && String(BigInt(entropyText)) === entropyText && BigInt(entropyText) >= -(1n << 63n) && BigInt(entropyText) < (1n << 63n), 'random admission receives canonical exact signed 64-bit decimal entropy');
 const seed = f.d.querySelector('input[type=text]'); seed.value = '-9223372036854775808'; seed.focus(); seed.setSelectionRange(1, 6);
@@ -304,8 +306,8 @@ f.close();
 // Public problem-report composition stays inside Share pristine challenge.
 // These fixtures cover only the DOM adapter; they do not exercise the real browser.
 const reportFixture = await fixture();
-const minReplay = 'tsj-alpha/7/EASY/NPN_LOW_SIDE_SWITCH/-9223372036854775808';
-const publicEpoch = 'tsj-alpha/7', publicBuild = 'alpha7-public-build-test';
+const minReplay = 'tsj-alpha/8/EASY/NPN_LOW_SIDE_SWITCH/-9223372036854775808';
+const publicEpoch = 'tsj-alpha/8', publicBuild = 'alpha8-public-build-test';
 await reportFixture.update({ screen: 'TICKET', token: 2, hasBoard: true, ready: true,
   replay: minReplay, epoch: publicEpoch, build: publicBuild,
   complaint: '<img src=x onerror=alert(1)> public complaint', retestInstruction: 'Check the output under load',

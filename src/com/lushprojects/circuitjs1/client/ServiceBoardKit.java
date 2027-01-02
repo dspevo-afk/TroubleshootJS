@@ -438,9 +438,8 @@ final class ServiceBoardKit {
             placed.add(new PcbPlacementConstraints.Part(id, group.toLowerCase(), group, "board",
                 connector ? PcbPlacementConstraints.Anchor.EDGE : PcbPlacementConstraints.Anchor.NONE, 20));
         }
-        board.setPlacementConstraints(ProceduralPcbLayout.toBottomRoutingConstraints(
-            new PcbPlacementConstraints(placed, new Vector<PcbPlacementConstraints.Barrier>())
-                .withConnectedPocketPacking()));
+        board.setPlacementConstraints(new PcbPlacementConstraints(placed,
+            new Vector<PcbPlacementConstraints.Barrier>()).asSharedLayout());
         return board;
     }
 }
