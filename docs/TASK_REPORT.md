@@ -1,13 +1,13 @@
 # Task report — current checkpoint
 
-**Date:** 2027-01-01 · **Branch:** `master` · **Task:** P10, one layout for every board.
+**Date:** 2027-01-02 · **Branch:** `master` · **Task:** faster preparation of the 56-part board.
 The previous checkpoint is in
-[archive/2027-01-01-v04-checkpoint.md](archive/2027-01-01-v04-checkpoint.md).
+[archive/2027-01-01-p10-checkpoint.md](archive/2027-01-01-p10-checkpoint.md).
 
 ## Outcome
 
-One set of layout rules for all boards, copper on both faces, and a difficulty-then-Play
-start screen. Boards are 20-34% smaller. See the [P10 record](task-evidence/P10/README.md).
+56-part preparation in the browser fell from 54-69 s to 41-50 s on three seeds. See the
+follow-up in the [P10 record](task-evidence/P10/README.md).
 
 ## Gates
 
@@ -15,8 +15,11 @@ Full gate: PASS, 254 Java suites.
 
 ## Open
 
-- The 56-part board takes 54-67 s to prepare in the browser, against a 90 s limit.
-- Older saves and replay codes are refused.
+- About 30 s of preparation is the measurement and repair proof.
+- `E10ButtonCounterContractTest` fails about 1 run in 12 on a solver deadline, before and
+  after this change.
+- Cutting every trace on a 56-part board takes minutes on about half of seeds, before
+  and after this change; the all-cuts test now uses a fast seed (1, not 0).
 - The out-of-date browser acceptance script and 56-part qualification reader remain.
 
 ## Resources
@@ -27,4 +30,4 @@ Full gate: PASS, 254 Java suites.
 
 ## Next action
 
-The owner plays a few boards at each difficulty.
+The owner decides whether to work further on preparation time.

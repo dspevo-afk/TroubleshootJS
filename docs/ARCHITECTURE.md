@@ -25,9 +25,9 @@ together and crops the outline before routing, and one final edge trim. Placemen
 uses the row packer. The graph placer is used only when a board declares an
 isolation barrier. Connectors stay outermost on their edge, sit level with the
 parts they wire to, and groups pack toward their connectors. No rule depends on
-part count. A seeded spread after the squeeze and a seeded choice between routed
-layouts of similar size give seeds their variety, and routing goes on through all
-six arrangements until one routes. RB56 placement interpretation 16 is the shared one; 1-15 remain saved
+part count. The six arrangements are ordered smallest first with a seeded leeway and
+the first that routes is kept. That choice, a seeded spread after the squeeze and a
+seeded top-to-bottom mirror give seeds their variety. RB56 placement interpretation 16 is the shared one; 1-15 remain saved
 private interpretations.
 
 Difficulty is a part-count range: EASY 1-7, MEDIUM 8-16, HARD 17-60. PSYCHOTIC is

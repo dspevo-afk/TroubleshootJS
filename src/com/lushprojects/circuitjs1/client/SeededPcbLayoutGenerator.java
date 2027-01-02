@@ -485,8 +485,18 @@ class SeededPcbLayoutGenerator {
         result = PcbPlacementPlanner.cropped(constraints, PcbPlacementPlanner.spread(constraints,
             PcbPlacementCompactor.compactStrips(board, constraints, result),
             new java.util.Random(seed ^ 0x94d049bb133111ebL * (attempt + 1L))));
+        // Half the seeds mirror the placement top to bottom; it costs no area.
+        if (new java.util.Random(seed * 0x2545f4914f6cdd1dL + attempt).nextBoolean())
+            result = PcbPlacementPlanner.mirrored(board, constraints, result);
         PcbPlacementPlanner.validate(board, constraints, result.outline, result.footprints);
         return result;
+    }
+
+    private static long seededArea(MediumBoardPhysicalPolicy.PlacementCandidate c, long seed) {
+        long mixed = seed + 0x9e3779b97f4a7c15L * (c.attempt + 1L);
+        mixed = (mixed ^ (mixed >>> 30)) * 0xbf58476d1ce4e5b9L;
+        mixed ^= mixed >>> 31;
+        return (long)c.plan.outline.width * c.plan.outline.height * (100L + ((mixed >>> 1) % 60L));
     }
 
     /** One seeded coin per net. Part count and family never enter this choice. */
@@ -654,12 +664,17 @@ class SeededPcbLayoutGenerator {
         session.mediumPlacements = MediumBoardPhysicalPolicy.rank(session.mediumPlacements);
         if (session.board.getPlacementConstraints().usesSharedLayout() &&
                 !session.mediumPlacements.isEmpty()) {
-            // Only a few candidates are routed, so the seed chooses where in the ranking to
-            // start. Otherwise the same tidiest arrangements win for every seed.
-            long turns = ((session.seed ^ (session.seed >>> 29)) & 0x7fffffffL) %
-                session.mediumPlacements.size();
-            for (int turn = 0; turn < turns; turn++)
-                session.mediumPlacements.add(session.mediumPlacements.remove(0));
+            // Only the first arrangement that routes is kept, so the choice is made here: smallest
+            // first, with a seeded leeway so that seeds do not all draw the same tidiest one.
+            final long pick = session.seed;
+            java.util.Collections.sort(session.mediumPlacements,
+                    new java.util.Comparator<MediumBoardPhysicalPolicy.PlacementCandidate>() {
+                public int compare(MediumBoardPhysicalPolicy.PlacementCandidate x,
+                        MediumBoardPhysicalPolicy.PlacementCandidate y) {
+                    long p = seededArea(x, pick), q = seededArea(y, pick);
+                    return p < q ? -1 : p > q ? 1 : x.attempt - y.attempt;
+                }
+            });
         }
         for (MediumBoardPhysicalPolicy.PlacementCandidate candidate : session.mediumPlacements) {
             session.mediumRankedAttempts.add(Integer.valueOf(candidate.attempt));
@@ -697,8 +712,11 @@ class SeededPcbLayoutGenerator {
                 twoLayer,constraints.requiresTwoLayerRouting);
         int limit = Math.min(MediumBoardPhysicalPolicy.ROUTING_CANDIDATES,
             routeCandidates.size());
-        if (constraints.usesSharedLayout() && twoLayer && session.mediumTwoLayerSuccesses == 0)
-            limit = routeCandidates.size();
+        // A shared-layout board keeps the first arrangement that routes. The order above already
+        // made the choice, and routing the rest only to compare sizes is most of the wait.
+        if (constraints.usesSharedLayout() && twoLayer)
+            limit = session.mediumTwoLayerSuccesses == 0 ? routeCandidates.size() :
+                session.mediumRouteAttempt;
         if (twoLayer && session.mediumOneFaceSuccesses > 0 &&
                 !constraints.requiresTwoLayerRouting)
             limit = Math.min(1, limit);
@@ -1190,13 +1208,11 @@ class SeededPcbLayoutGenerator {
         boolean preferCompact = compactPlacementInterpretation(session.board.getPlacementConstraints());
         int placementVersion=session.board.getPlacementConstraints().placementDensityVersion;
         boolean preferDensePacking = placementVersion >= 4 && placementVersion < 8;
-        Long choiceSeed = session.board.getPlacementConstraints().usesSharedLayout() ?
-            Long.valueOf(session.seed) : null;
         if (twoLayer) {
             if (mediumRouteCandidateBetter(score, area, majorSide, candidate,
                     session.mediumTwoLayerLayout, session.mediumTwoLayerQuality,
                     session.mediumTwoLayerArea, session.mediumTwoLayerPlacementAttempt,
-                    session.mediumTwoLayerPlacementScore, preferCompact, preferDensePacking, choiceSeed)) {
+                    session.mediumTwoLayerPlacementScore, preferCompact, preferDensePacking)) {
                 session.mediumTwoLayerLayout = layout;
                 session.mediumTwoLayerPlan = routed.plan;
                 session.mediumTwoLayerQuality = score;
@@ -1207,7 +1223,7 @@ class SeededPcbLayoutGenerator {
         } else if (mediumRouteCandidateBetter(score, area, majorSide, candidate,
                 session.mediumOneFaceLayout, session.mediumOneFaceQuality,
                 session.mediumOneFaceArea, session.mediumOneFacePlacementAttempt,
-                session.mediumOneFacePlacementScore, preferCompact, preferDensePacking, choiceSeed)) {
+                session.mediumOneFacePlacementScore, preferCompact, preferDensePacking)) {
             session.mediumOneFaceLayout = layout;
             session.mediumOneFacePlan = routed.plan;
             session.mediumOneFaceQuality = score;
@@ -1221,7 +1237,7 @@ class SeededPcbLayoutGenerator {
             MediumBoardPhysicalPolicy.PlacementCandidate candidate,
             PcbBoardLayout current, double currentQuality, long currentArea,
             int currentAttempt, long currentPlacementScore, boolean preferCompact,
-            boolean preferDensePacking, Long choiceSeed) {
+            boolean preferDensePacking) {
         if (current == null) return true;
         if (preferDensePacking) {
             Rectangle currentBounds = current.getBoardOutline();
@@ -1234,11 +1250,6 @@ class SeededPcbLayoutGenerator {
         }
         // Every candidate already passed the physical and route-quality guards.
         // New compact boards prioritize occupied outline area among those legal choices.
-        if (preferCompact && choiceSeed != null) {
-            long weighed = seededArea(area, choiceSeed.longValue(), candidate.attempt);
-            long held = seededArea(currentArea, choiceSeed.longValue(), currentAttempt);
-            if (weighed != held) return weighed < held;
-        }
         if (preferCompact && area != currentArea) return area < currentArea;
         if (quality < currentQuality) return true;
         if (quality > currentQuality) return false;
@@ -1247,14 +1258,6 @@ class SeededPcbLayoutGenerator {
         if (candidate.cheapScore < currentPlacementScore) return true;
         if (candidate.cheapScore > currentPlacementScore) return false;
         return candidate.attempt < currentAttempt;
-    }
-
-    /** Smaller boards tend to win; the seed decides between layouts of comparable size. */
-    private static long seededArea(long area, long seed, int attempt) {
-        long mixed = seed + 0x9e3779b97f4a7c15L * (attempt + 1L);
-        mixed = (mixed ^ (mixed >>> 30)) * 0xbf58476d1ce4e5b9L;
-        mixed ^= mixed >>> 31;
-        return area * (100L + ((mixed >>> 1) % 60L));
     }
 
     private static long routeQualityMilli(double quality) {

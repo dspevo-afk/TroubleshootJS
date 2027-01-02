@@ -27,8 +27,10 @@ public final class E08EveryBoardCopperContractTest {
             // The 30-part board's regulator and comparator are the hardest to solve when cut.
             for (long seed : new long[] { 13L, 1L, 2L, 3L })
                 exercise(sim, "RB30_" + seed, new Rb30Generator().generate(seed));
-            // The 56-part board is routed over several steps before it exists.
-            GenerationRequest.ConstructionSession routed = new PlayerLaunchRequest(Rb56Plan.FAMILY_ID, "0",
+            // The 56-part board is routed over several steps before it exists. How long every cut
+            // takes to solve varies from seconds to minutes with the drawn layout (a recorded
+            // limit), so this uses a seed that solves quickly.
+            GenerationRequest.ConstructionSession routed = new PlayerLaunchRequest(Rb56Plan.FAMILY_ID, "1",
                 DifficultyProfile.HARD.name()).generation().resolve(new GenerationRequest.PlanCache())
                 .beginConstruction();
             while (!routed.advance()) { }

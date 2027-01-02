@@ -940,6 +940,21 @@ final class PcbPlacementPlanner {
             input.demandArea, input.candidate, input.evaluations);
     }
 
+    /** Swaps top for bottom. Parts keep their own orientation; an illegal result is dropped. */
+    static Plan mirrored(TroubleshootBoard board, PcbPlacementConstraints constraints, Plan input) {
+        Vector<PcbFootprint> placed = new Vector<PcbFootprint>();
+        for (PcbFootprint part : input.footprints) {
+            Rectangle e = envelope(part, constraints.get(part.getPlacement().getComponentId()).accessMargin);
+            int dy = (2 * input.outline.y + input.outline.height - 2 * e.y - e.height) / GRID * GRID;
+            PcbComponentPlacement pose = part.getPlacement();
+            placed.add(part.translated(pose.getX(), pose.getY() + dy));
+        }
+        try { validate(board, constraints, input.outline, placed); }
+        catch (Rejected illegal) { return input; }
+        return new Plan(input.outline, placed, input.regions, input.courtyardArea,
+            input.demandArea, input.candidate, input.evaluations);
+    }
+
     /** Crops the routing area to the parts plus a border for copper that runs around them. */
     static Plan cropped(PcbPlacementConstraints constraints, Plan input) {
         Rectangle used = null;

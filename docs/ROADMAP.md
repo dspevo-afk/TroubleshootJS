@@ -81,26 +81,30 @@ as a scoped task to build a large-board routing policy and envelope, not as more
 
 Found or confirmed by the 2026-12-28 audit, most important first.
 
-1. **The 56-part board is still slow to prepare.** Since the shared layout (P10) two
-   browser runs took 54 s and 67 s against the 90 s limit. Before it: 16-58 s, median 40, against
+1. **The 56-part board is still slow to prepare.** Three browser runs took 41-50 s against
+   the 90 s limit after the routing follow-up to P10; about 30 s of that is the measurement
+   and repair proof. Before P10: 16-58 s, median 40, against
    a 90 s limit (30 release seeds plus four others, all passed). Shortening the
    healthy and repair power-up wait took about 10% off. The 30-part board takes
    8-24 s (from 23-85 s) and the timing board about 1 s. Measured in a browser
    pane on the reference PC; a slower PC was never measured. Matrix reordering
    would take about 28% off but stalls some seeds.
-2. **Keyboard probing works** through the Board view panel's lists; the
+2. **Some 56-part boards simulate slowly once many traces are cut.** The all-cuts test
+   takes minutes on about half of seeds ([P10](task-evidence/P10/README.md)); the effect of
+   a few cuts in play is not measured.
+3. **Keyboard probing works** through the Board view panel's lists; the
    2026-12-28 audit first reported it missing. Closing that panel also switches
    the trace cut tool off, by design.
-3. **Recorded earlier and not rerun:** slow signals overrun the scope history
+4. **Recorded earlier and not rerun:** slow signals overrun the scope history
    ([U09](task-evidence/U09/README.md)); empty footprints are not clickable and
    one-sided boards show no copper in the default view
    ([playability pass](task-evidence/playability-pass/README.md)); capacitors cannot be
    fitted reversed and reverse breakdown of diodes is not modelled.
    Resistor overheating runs at the slow board clock, so on a steady board it takes far
    longer than damage to other parts ([X02](task-evidence/X02/README.md)).
-4. **Unused meter buttons** (HOLD, RANGE, MIN/MAX and duty) are drawn
+5. **Unused meter buttons** (HOLD, RANGE, MIN/MAX and duty) are drawn
    greyed and not implemented. Milliamps and part temperature work.
-5. **Testing gaps:** `U04SessionContractTest` fails when run alone; the GitHub
+6. **Testing gaps:** `U04SessionContractTest` fails when run alone; the GitHub
    check has never passed because its self-hosted runner is not set up; the
    jsdom UI tests have not run on the reference PC.
 
